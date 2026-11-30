@@ -1,7 +1,7 @@
 <template>
 	<div class="homepage">
 		<div class="homepage-container">
-			<img class="homepage-banner" :src="getImgURL('background', 'background_beta')" alt="DinoRPG" />
+			<img class="homepage-banner" :src="getImgURL('background', 'background_hispano')" alt="DinoRPG" />
 			<div class="homepage-content">
 				<div class="homepage-menu">
 					<div>
@@ -73,79 +73,19 @@ export default defineComponent({
 						fighter: {
 							props: [],
 							dino: true,
-							life: 280,
-							maxLife: 280,
-							name: 'Matthieu83600',
+							life: 130,
+							maxLife: 130,
+							name: 'TESTEO',
 							side: true,
-							scale: 2.8,
+							scale: 2.4,
 							fid: 0,
-							gfx: 'D9GXZgEZbBrLU000',
+							gfx: '262uKoQjGgjcM000',
 							entrance: EntranceEffect.GROW
 						}
 					},
 					{
-						action: DinoAction.ADD,
-						fighter: {
-							props: [],
-							dino: true,
-							life: 230,
-							maxLife: 230,
-							name: 'CcobraxX',
-							side: true,
-							scale: 1.8,
-							fid: 1,
-							gfx: '80tKclAvjjR7i010',
-							entrance: EntranceEffect.JUMP
-						}
-					},
-					{
-						action: DinoAction.ADD,
-						fighter: {
-							props: [],
-							dino: true,
-							life: 170,
-							name: 'Riri',
-							maxLife: 170,
-							side: true,
-							scale: 1.7,
-							fid: 2,
-							gfx: 'D9MSk6bDjUgBN000',
-							entrance: EntranceEffect.GROUND
-						}
-					},
-					{
-						action: DinoAction.ADD,
-						fighter: {
-							props: [],
-							dino: true,
-							life: 250,
-							maxLife: 250,
-							name: 'Degimboss',
-							side: true,
-							scale: 2.5,
-							fid: 3,
-							gfx: 'B9YUA2uXLiMtI000',
-							entrance: EntranceEffect.GROUND
-						}
-					},
-					{
-						action: DinoAction.ADD,
-						fighter: {
-							props: [],
-							dino: true,
-							life: 280,
-							maxLife: 280,
-							name: 'Sonilax',
-							side: true,
-							scale: 2.8,
-							fid: 4,
-							gfx: '99Ypn3EsHV8k3000',
-							entrance: EntranceEffect.GROUND
-						}
-					},
-					{
 						action: DinoAction.WAIT,
-						time: 1000
+						time: 800
 					},
 					{
 						action: DinoAction.TEXT,
@@ -156,53 +96,95 @@ export default defineComponent({
 						message: this.$t('homepage.fight.message2')
 					},
 					{
-						action: DinoAction.TEXT,
-						message: this.$t('homepage.fight.message3')
-					},
-					{
 						action: DinoAction.SHAKE,
-						force: 20,
+						force: 10,
 						frict: 0.9
-					},
-					{
-						action: DinoAction.WAIT,
-						time: 500
-					},
-					{
-						action: DinoAction.EMOTE,
-						fids: [0, 1, 2],
-						emote: EmoteList.Question,
-						behaviour: EmoteBehaviour.Float
-					},
-					{
-						action: DinoAction.WAIT,
-						time: 1000
 					},
 					{
 						action: DinoAction.ADD,
 						fighter: {
 							props: [],
 							dino: false,
-							life: 100,
-							maxLife: 100,
-							name: 'Mandragore',
+							life: 20,
+							maxLife: 20,
+							name: 'Gupión',
 							side: false,
 							scale: 1,
-							fid: -1,
-							gfx: 'mandragore',
-							entrance: 1,
-							x: 325,
-							y: 260
+							fid: 1,
+							gfx: 'goupi',
+							entrance: EntranceEffect.RUN
 						}
 					},
 					{
-						action: DinoAction.TALK,
-						fid: -1,
-						message: this.$t('homepage.fight.message4')
+						action: DinoAction.TEXT,
+						message: this.$t('homepage.fight.message3')
+					},
+					{
+						action: DinoAction.EMOTE,
+						fids: [0],
+						emote: EmoteList.Angry,
+						behaviour: EmoteBehaviour.Bounce
+					},
+					{
+						action: DinoAction.WAIT,
+						time: 600
+					},
+					{
+						action: DinoAction.GOTO,
+						fid: 0,
+						tid: 1
+					},
+					{
+						action: DinoAction.DAMAGES,
+						fid: 0,
+						tid: 1,
+						damages: 8
+					},
+					{
+						action: DinoAction.RETURN,
+						fid: 0
+					},
+					{
+						action: DinoAction.GOTO,
+						fid: 1,
+						tid: 0
+					},
+					{
+						action: DinoAction.DAMAGES,
+						fid: 1,
+						tid: 0,
+						damages: 3
+					},
+					{
+						action: DinoAction.RETURN,
+						fid: 1
+					},
+					{
+						action: DinoAction.GOTO,
+						fid: 0,
+						tid: 1
+					},
+					{
+						action: DinoAction.DAMAGES,
+						fid: 0,
+						tid: 1,
+						damages: 12
+					},
+					{
+						action: DinoAction.DEAD,
+						fid: 1
+					},
+					{
+						action: DinoAction.RETURN,
+						fid: 0
 					},
 					{
 						action: DinoAction.TALK,
-						fid: -1,
+						fid: 0,
+						message: this.$t('homepage.fight.message4')
+					},
+					{
+						action: DinoAction.TEXT,
 						message: this.$t('homepage.fight.message5')
 					},
 					{
@@ -211,8 +193,8 @@ export default defineComponent({
 					},
 					{
 						action: DinoAction.FINISH,
-						left: FinishState.RUN,
-						right: FinishState.ESCAPE
+						left: FinishState.STAND,
+						right: FinishState.STAND
 					}
 				]
 			};

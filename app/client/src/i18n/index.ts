@@ -42,7 +42,7 @@ export const Locales: Record<string, LangInfos> = {
 		short: Language.EN
 	},
 	[Language.ES]: {
-		caption: 'Spanish',
+		caption: 'Español',
 		icon: '/src/assets/lang/lang_es.webp',
 		short: Language.ES
 	},
@@ -53,11 +53,11 @@ export const Locales: Record<string, LangInfos> = {
 	}
 };
 
-export const defaultLocale = Language.FR;
+export const defaultLocale = Language.ES;
 
 export const initI18n = async () => {
 	i18n = createI18n({
-		locale: localStore().getLanguage || Language.FR,
+		locale: localStore().getLanguage || Language.ES,
 		fallbackLocale: defaultLocale,
 		silentFallbackWarn: true,
 		silentTranslationWarn: true,

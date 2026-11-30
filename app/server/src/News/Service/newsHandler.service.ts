@@ -23,7 +23,7 @@ export async function getNewsListHandler(req: FastifyRequest, reply: FastifyRepl
 	const { lang: requestedLang } = newsLanguageQuerySchema.parse(req.query);
 	const user = (req as AuthenticatedRequest).user;
 
-	const lang = requestedLang ?? user?.profile?.language ?? Language.FR;
+	const lang = requestedLang ?? user?.profile?.language ?? Language.ES;
 
 	const news = await newsService.getPublicNews(page);
 

@@ -2,7 +2,7 @@ import { Language } from '../config/language.js';
 import { NewsTranslation } from './news.js';
 import { PollOptionTranslation } from './poll.js';
 
-export const NEWS_LANGUAGE_FALLBACK_ORDER: Language[] = [Language.FR, Language.EN, Language.ES, Language.DE];
+export const NEWS_LANGUAGE_FALLBACK_ORDER: Language[] = [Language.ES, Language.FR, Language.EN, Language.DE];
 
 export function resolveNewsTranslation(translations: NewsTranslation[], lang: Language): NewsTranslation | undefined {
 	const exact = translations.find(translation => translation.lang === lang);

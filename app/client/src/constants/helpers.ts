@@ -1,1 +1,1 @@
-export const helpers = ['Eternaltwin DinoRPG contributors', 'DinoRPG WebGamesArchives Motion Twin'];
+export const helpers = ['DinoRPG Remastered', 'Eternaltwin DinoRPG contributors', 'DinoRPG WebGamesArchives Motion Twin'];

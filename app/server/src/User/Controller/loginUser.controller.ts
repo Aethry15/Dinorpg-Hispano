@@ -26,8 +26,8 @@ export async function loginUser(
 		throw new ExpectedError('Account_banned_until', {
 			statusCode: 403,
 			params: {
-				date: user.bannedUntil.toLocaleDateString('fr-FR'),
-				time: user.bannedUntil.toLocaleTimeString('fr-FR'),
+				date: user.bannedUntil.toLocaleDateString('es-ES'),
+				time: user.bannedUntil.toLocaleTimeString('es-ES'),
 				reason: user.banReason || 'Non spécifiée'
 			}
 		});
