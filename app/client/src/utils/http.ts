@@ -114,13 +114,13 @@ export const api = {
 		return unwrapData(apiClient.get<T>(url, config));
 	},
 	post<T, Body = unknown>(url: string, body?: Body, config?: AxiosRequestConfig): Promise<T> {
-		return unwrapData(apiClient.post<T>(url, body, config));
+		return unwrapData(apiClient.post<T>(url, body ?? {}, config));
 	},
 	put<T, Body = unknown>(url: string, body?: Body, config?: AxiosRequestConfig): Promise<T> {
-		return unwrapData(apiClient.put<T>(url, body, config));
+		return unwrapData(apiClient.put<T>(url, body ?? {}, config));
 	},
 	patch<T, Body = unknown>(url: string, body?: Body, config?: AxiosRequestConfig): Promise<T> {
-		return unwrapData(apiClient.patch<T>(url, body, config));
+		return unwrapData(apiClient.patch<T>(url, body ?? {}, config));
 	},
 	delete<T>(url: string, config?: AxiosRequestConfig): Promise<T> {
 		return unwrapData(apiClient.delete<T>(url, config));

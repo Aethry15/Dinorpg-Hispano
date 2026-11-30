@@ -9,46 +9,45 @@ import weightedRandom from '../fight/weightedRandom.js';
  * @returns Box type
  */
 export function selectBox(completion: number) {
+	// DinoRPG Hispano: las cajas raras y épicas aparecen con menos % de completado
 	let boxOdds = [];
-
-	if (completion < 15) {
-		boxOdds = [{ type: Item.BOX_COMMON, odds: 10 }];
-	} else if (completion < 30) {
+	if (completion < 10) {
 		boxOdds = [
-			{ type: Item.BOX_COMMON, odds: 8 },
-			{ type: Item.BOX_RARE, odds: 2 }
+			{ type: Item.BOX_COMMON, odds: 7 },
+			{ type: Item.BOX_RARE, odds: 3 }
 		];
-	} else if (completion < 45) {
+	} else if (completion < 20) {
 		boxOdds = [
 			{ type: Item.BOX_COMMON, odds: 5 },
-			{ type: Item.BOX_RARE, odds: 5 }
+			{ type: Item.BOX_RARE, odds: 4 },
+			{ type: Item.BOX_EPIC, odds: 1 }
 		];
-	} else if (completion < 60) {
+	} else if (completion < 35) {
 		boxOdds = [
 			{ type: Item.BOX_COMMON, odds: 3 },
 			{ type: Item.BOX_RARE, odds: 5 },
 			{ type: Item.BOX_EPIC, odds: 2 }
 		];
-	} else if (completion < 70) {
+	} else if (completion < 50) {
 		boxOdds = [
-			{ type: Item.BOX_RARE, odds: 4 },
-			{ type: Item.BOX_EPIC, odds: 5 },
+			{ type: Item.BOX_RARE, odds: 5 },
+			{ type: Item.BOX_EPIC, odds: 4 },
 			{ type: Item.BOX_LEGENDARY, odds: 1 }
 		];
-	} else if (completion < 80) {
+	} else if (completion < 65) {
 		boxOdds = [
 			{ type: Item.BOX_RARE, odds: 3 },
 			{ type: Item.BOX_EPIC, odds: 6 },
 			{ type: Item.BOX_LEGENDARY, odds: 1 }
 		];
-	} else if (completion < 90) {
+	} else if (completion < 80) {
 		boxOdds = [
 			{ type: Item.BOX_RARE, odds: 2 },
 			{ type: Item.BOX_EPIC, odds: 6 },
 			{ type: Item.BOX_LEGENDARY, odds: 2 }
 		];
 	} else {
-		// 90 to 100%
+		// 80 a 100%
 		boxOdds = [
 			{ type: Item.BOX_EPIC, odds: 7 },
 			{ type: Item.BOX_LEGENDARY, odds: 3 }

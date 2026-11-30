@@ -133,10 +133,17 @@ export const boxProbabilities: BoxOpening[] = [
 				item: itemList[Item.WANWAN_EGG],
 				quantity: 1,
 				odds: 1
+			},
+			// DinoRPG Hispano: huevo de Kabuki ~2% (0,53 / 26,53)
+			{
+				item: itemList[Item.KABUKI_EGG],
+				quantity: 1,
+				odds: 0.53
 			}
 		]
 	},
 	{
+		// DinoRPG Hispano: + esferas y huevos de Feros, Kabuki, Mahamuti, Visper, Smog y Polvorón
 		boxType: BoxType.EPIC,
 		items: [
 			{
@@ -218,6 +225,61 @@ export const boxProbabilities: BoxOpening[] = [
 				item: itemList[Item.FUCA_PILL],
 				quantity: 5,
 				odds: 2
+			},
+			{
+				item: itemList[Item.FIRE_SPHERE],
+				quantity: 1,
+				odds: 1
+			},
+			{
+				item: itemList[Item.WOOD_SPHERE],
+				quantity: 1,
+				odds: 1
+			},
+			{
+				item: itemList[Item.WATER_SPHERE],
+				quantity: 1,
+				odds: 1
+			},
+			{
+				item: itemList[Item.LIGHTNING_SPHERE],
+				quantity: 1,
+				odds: 1
+			},
+			{
+				item: itemList[Item.AIR_SPHERE],
+				quantity: 1,
+				odds: 1
+			},
+			{
+				item: itemList[Item.FEROSS_EGG],
+				quantity: 1,
+				odds: 1
+			},
+			{
+				item: itemList[Item.KABUKI_EGG],
+				quantity: 1,
+				odds: 1
+			},
+			{
+				item: itemList[Item.MAHAMUTI_EGG],
+				quantity: 1,
+				odds: 1
+			},
+			{
+				item: itemList[Item.SOUFFLET_EGG],
+				quantity: 1,
+				odds: 1
+			},
+			{
+				item: itemList[Item.SMOG_EGG],
+				quantity: 1,
+				odds: 1
+			},
+			{
+				item: itemList[Item.SANTAZ_EGG],
+				quantity: 1,
+				odds: 1
 			}
 		]
 	},

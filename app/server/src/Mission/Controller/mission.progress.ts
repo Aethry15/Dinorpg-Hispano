@@ -309,21 +309,18 @@ export async function advanceGroupDinozMissionsOnFightWon(
 			tracking: activeMission.savedMission.tracking
 		});
 	}
-	let currentCandidateIndex = 0;
-	// Chaque monstre est traité une seule fois.
-	for (const monsterKey of params.defeatedMonsterKeys) {
-		const candidate = candidates[currentCandidateIndex];
-		if (!candidate) {
-			break;
-		}
+	// DinoRPG Hispano: cada monstruo vencido cuenta para TODOS los Dinos del grupo
+	// (el líder y sus seguidores), en vez de repartirse entre ellos.
+	for (const candidate of candidates) {
 		const expectedMonsterKeys = candidate.goal.kill.monsterKeys;
-		if (expectedMonsterKeys?.length && !expectedMonsterKeys.includes(monsterKey)) {
-			continue;
-		}
-		candidate.tracking += 1;
-		// La mission KILL est terminée : priorité au Dinoz suivant.
-		if (candidate.tracking >= candidate.goal.kill.count) {
-			currentCandidateIndex += 1;
+		for (const monsterKey of params.defeatedMonsterKeys) {
+			if (candidate.tracking >= candidate.goal.kill.count) {
+				break;
+			}
+			if (expectedMonsterKeys?.length && !expectedMonsterKeys.includes(monsterKey)) {
+				continue;
+			}
+			candidate.tracking += 1;
 		}
 	}
 	const results: NonNullable<MissionProgressResult>[] = [];
