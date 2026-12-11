@@ -28,29 +28,11 @@ export function selectBox(completion: number) {
 			{ type: Item.BOX_RARE, odds: 5 },
 			{ type: Item.BOX_EPIC, odds: 2 }
 		];
-	} else if (completion < 50) {
-		boxOdds = [
-			{ type: Item.BOX_RARE, odds: 5 },
-			{ type: Item.BOX_EPIC, odds: 4 },
-			{ type: Item.BOX_LEGENDARY, odds: 1 }
-		];
-	} else if (completion < 65) {
-		boxOdds = [
-			{ type: Item.BOX_RARE, odds: 3 },
-			{ type: Item.BOX_EPIC, odds: 6 },
-			{ type: Item.BOX_LEGENDARY, odds: 1 }
-		];
-	} else if (completion < 80) {
-		boxOdds = [
-			{ type: Item.BOX_RARE, odds: 2 },
-			{ type: Item.BOX_EPIC, odds: 6 },
-			{ type: Item.BOX_LEGENDARY, odds: 2 }
-		];
 	} else {
-		// 80 a 100%
+		// Mejores recompensas: desde 35% de completado, 80% legendaria y 20% épica
 		boxOdds = [
-			{ type: Item.BOX_EPIC, odds: 7 },
-			{ type: Item.BOX_LEGENDARY, odds: 3 }
+			{ type: Item.BOX_EPIC, odds: 2 },
+			{ type: Item.BOX_LEGENDARY, odds: 8 }
 		];
 	}
 
