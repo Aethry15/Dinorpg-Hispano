@@ -2,6 +2,8 @@ import { clanActionDefinitions, getClanActionDefinition } from '@dinorpg/core/mo
 import { ExpectedError } from '@dinorpg/core/models/utils/expectedError.js';
 import { FastifyReply, FastifyRequest } from 'fastify';
 
+import { assertNoActiveMtDungeon } from '../../Dungeon/mtDungeonMembership.js';
+import { useStoredAction } from '../../Dinoz/Controller/updateDinoz.controller.js';
 import { prisma } from '../../prisma.js';
 import { clanIdParamSchema } from '../Schema/clan.schema.js';
 import { clanActionContributionSchema, clanActionParamsSchema } from '../Schema/clanAction.schema.js';
@@ -112,13 +114,7 @@ export async function contributeToClanAction(userId: string, clanId: number, act
 				throw new ExpectedError('clanAction.dinozUnavailable', { statusCode: 409 });
 			}
 
-			const activeDungeon = await tx.mtDungeonRun.findFirst({
-				where: { userId, leaderDinozId: dinoz.leaderId ?? dinozId },
-				select: { id: true }
-			});
-			if (activeDungeon) {
-				throw new ExpectedError('clanAction.dinozUnavailable', { statusCode: 409 });
-			}
+			await assertNoActiveMtDungeon(userId, [dinozId], tx, 'clanAction.dinozUnavailable');
 
 			const where = { clanId_actionKey: { clanId, actionKey } };
 			const current = await tx.clanActionProgress.findUnique({ where });
@@ -127,7 +123,7 @@ export async function contributeToClanAction(userId: string, clanId: number, act
 			}
 
 			// MT : give="action:1". Une action de Dinoz, pas une Potion d'Irma.
-			// On conserve remaining/gather : le renouvellement passe par le flux existant.
+			// Une action stockée (potions x5) prend le relais aussitôt, voir useStoredAction.
 			const consumed = await tx.dinoz.updateMany({
 				where: {
 					id: dinozId,
@@ -143,6 +139,7 @@ export async function contributeToClanAction(userId: string, clanId: number, act
 			if (consumed.count !== 1) {
 				throw new ExpectedError('clanAction.dinozUnavailable', { statusCode: 409 });
 			}
+			await useStoredAction([dinozId], tx);
 
 			const nextProgress = (current?.progress ?? 0) + 1;
 			const completedAt = nextProgress === definition.requiredActions ? new Date() : null;

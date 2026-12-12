@@ -1,11 +1,17 @@
+import type { Prisma } from '../../../../prisma/index.js';
 import { prisma } from '../../prisma.js';
 
-export async function getDinozFightDataRequest(dinozId: number, userId: string) {
-	const user = await prisma.user.findUnique({
+export async function getDinozFightDataRequest(
+	dinozId: number,
+	userId: string,
+	db: Pick<Prisma.TransactionClient, 'user'> = prisma
+) {
+	const user = await db.user.findUnique({
 		where: { id: userId },
 		select: {
 			id: true,
 			name: true,
+			monislDungeonCompletions: { select: { dungeonId: true } },
 			wallets: {
 				where: { type: 'GOLD' },
 				select: { amount: true }
@@ -27,6 +33,7 @@ export async function getDinozFightDataRequest(dinozId: number, userId: string) 
 					level: true,
 					life: true,
 					maxLife: true,
+					clanEggRank: true,
 					experience: true,
 					nbrUpFire: true,
 					nbrUpWood: true,

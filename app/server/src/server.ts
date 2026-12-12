@@ -6,7 +6,7 @@ import { UserRole } from '@dinorpg/core/models/user/userRole.js';
 import { ExpectedError } from '@dinorpg/core/models/utils/expectedError.js';
 import fCookie from '@fastify/cookie';
 import cors from '@fastify/cors';
-import fjwt, { FastifyJWT } from '@fastify/jwt';
+import fjwt from '@fastify/jwt';
 import multipart from '@fastify/multipart';
 import rateLimit from '@fastify/rate-limit';
 import swagger from '@fastify/swagger';
@@ -22,11 +22,18 @@ import {
 	type ZodTypeProvider
 } from 'fastify-type-provider-zod';
 
-import { Role } from '../../prisma/index.js';
 import { adminRoutes } from './Admin/Routes/admin.routes.js';
+import type { AdmissionQaPolicy, OfficialAdmissionPolicy } from './Admission/admission.js';
+import { admissionQaRoutes, officialAdmissionRoutes } from './Admission/routes.js';
+import { verifyOfficialDeployment } from './config/officialDeployment.js';
 import { bankRoutes } from './Bank/Routes/bank.routes.js';
 import { clanRoutes } from './Clan/Routes/clan.routes.js';
+import { clanBattleRoutes } from './Clan/Routes/clanBattle.routes.js';
+import { CLAN_BATTLE_JOB_KEY, settleDueClanBattles } from './Clan/Service/clanBattle.service.js';
+import { advanceClanChampionships } from './Clan/Service/clanChampionship.service.js';
 import { loadConfig } from './config/config.js';
+import gameConfig from './config/game.config.js';
+import { ACCESS_TOKEN_COOKIE } from './config/cookie.js';
 import { healthcheckResponseSchema } from './config/healthcheck.schema.js';
 import { configRoutes } from './config/Routes/config.routes.js';
 import { devourerRoutes } from './Devourer/Routes/devourer.routes.js';
@@ -52,7 +59,7 @@ import { rechargeScalesJob } from './jobs/handlers/rechargeScales.js';
 import { refreshBankExchangeRateJob } from './jobs/handlers/refreshBankExchangeRate.js';
 import { resetDinozShopAtMidnight } from './jobs/handlers/resetDinozShop.js';
 import { resetDojoChallenge } from './jobs/handlers/resetDojoChallenge.js';
-import { startScheduler } from './jobs/scheduler.js';
+import { startScheduler, type JobHandler } from './jobs/scheduler.js';
 import { levelRoutes } from './Level/Routes/level.routes.js';
 import { appDiscordClient } from './logger/appDiscordClient.js';
 import { getMaintenanceMode } from './Maintenance/Controller/maintenance.controller.js';
@@ -62,15 +69,22 @@ import { messagingRoutes } from './Messaging/Routes/messaging.routes.js';
 import { missionsRoutes } from './Mission/Routes/mission.routes.js';
 import { MonsterHuntManager } from './MonsterHunt/Controller/monsterHuntManager.controller.js';
 import { newsRoutes } from './News/Routes/news.routes.js';
+import { officialNewsRoutes } from './News/Routes/officialNews.routes.js';
+import { officialEventSources } from './News/Service/officialEventNews.catalog.js';
+import { withOfficialEventNews } from './News/Service/officialEventNews.service.js';
 import { notificationRoutes } from './Notification/Routes/notification.routes.js';
 import { prisma } from './prisma.js';
 import { rankingRoutes } from './Ranking/Routes/ranking.routes.js';
 import { reportRoutes } from './Report/Routes/report.routes.js';
 import { roadmapRoutes } from './Roadmap/Routes/roadmap.routes.js';
 import { shopRoutes } from './Shop/Routes/shop.routes.js';
+import type { StaffQaPolicy } from './Staff/access.js';
+import { staffQaRoutes } from './Staff/routes.js';
 import { trainingCenterRoutes } from './TrainingCenter/Routes/trainingCenter.routes.js';
 import { tutorialRoutes } from './Tutorial/Routes/tutorial.routes.js';
 import { userRoutes } from './User/Routes/user.routes.js';
+import type { AccountMail } from './User/Service/accountRecovery.service.js';
+import { resolveOrdinarySession } from './User/Service/accountSession.service.js';
 import { TournamentManager } from './utils/tournamentManager.js';
 import version from './utils/version.js';
 import { versionRoutes } from './Version/Routes/version.routes.js';
@@ -81,15 +95,50 @@ const GAME_RULES_EXEMPT_PATHS = new Set(['/api/users/me', '/api/users/me/rules/a
 
 export interface BuildServerOptions {
 	startBackgroundJobs?: boolean;
+	accountMail?: AccountMail;
+	staffQa?: StaffQaPolicy;
+	admissionQa?: AdmissionQaPolicy;
+	official?: OfficialAdmissionPolicy;
+	officialNewsSources?: unknown;
 }
 
 async function buildServer(options: BuildServerOptions = {}) {
-	const { startBackgroundJobs = true } = options;
+	const { startBackgroundJobs = true, accountMail, staffQa, admissionQa, official } = options;
+	const clanChampionshipEnabled = gameConfig.world.clanChampionshipEnabled === true;
+	const publicBeta = Boolean(admissionQa?.publicBeta);
+	const playerOnly = publicBeta || Boolean(official);
+	if (official) {
+		if (
+			admissionQa ||
+			staffQa ||
+			!accountMail ||
+			cfg.selfUrl.origin !== official.origin ||
+			(official.registrationEnabled && (!/^[a-f\d]{64}$/u.test(official.documentsSha256 ?? '') || !official.siteKey))
+		)
+			throw new Error('Invalid official production options');
+		await verifyOfficialDeployment(official.origin);
+	}
+	if (accountMail && !official && process.env.NODE_ENV !== 'test')
+		throw new Error('Account mail transport is limited to isolated operation');
+	if (staffQa && (process.env.NODE_ENV !== 'test' || startBackgroundJobs)) {
+		throw new Error('Administrative TOTP routes require isolated QA without background jobs');
+	}
+	if (publicBeta && (staffQa || startBackgroundJobs || !accountMail || cfg.selfUrl.origin !== admissionQa?.origin)) {
+		throw new Error('Public beta requires its isolated player-only server');
+	}
+	if (admissionQa && !publicBeta && (!staffQa || admissionQa.origin !== staffQa.origin)) {
+		throw new Error('Admission routes require the isolated staff policy and matching origin');
+	}
 	const server = Fastify({
 		logger: {
 			level: process.env.LOG_LEVEL ?? 'info',
 			redact: {
-				paths: ['req.headers.authorization', 'req.headers.cookie', 'res.headers["set-cookie"]'],
+				paths: [
+					'req.headers.authorization',
+					'req.headers.cookie',
+					'req.body.invitationCode',
+					'res.headers["set-cookie"]'
+				],
 				censor: '[REDACTED]'
 			}
 		},
@@ -127,6 +176,13 @@ async function buildServer(options: BuildServerOptions = {}) {
 	//-------------------------------------------------------
 	server.setValidatorCompiler(validatorCompiler);
 	server.setSerializerCompiler(serializerCompiler);
+	if (playerOnly) {
+		server.addHook('onRequest', async (req, reply) => {
+			if (!['GET', 'HEAD'].includes(req.method) && req.headers.origin !== (official?.origin ?? admissionQa?.origin)) {
+				return reply.code(403).send({ code: 'originRejected' });
+			}
+		});
+	}
 
 	//-------------------------------------------------------
 	// 1. CORS
@@ -176,7 +232,7 @@ async function buildServer(options: BuildServerOptions = {}) {
 				path: '/',
 				httpOnly: true,
 				sameSite: 'lax',
-				secure: cfg.isProduction,
+				secure: cfg.isProduction || publicBeta,
 				maxAge: 60 * 60 * 24 * 400
 			});
 		}
@@ -203,46 +259,17 @@ async function buildServer(options: BuildServerOptions = {}) {
 	// 5. Décorateur d’authentification
 	//------------------------------------------------------
 	server.decorate('authenticate', async (req: FastifyRequest, reply: FastifyReply) => {
-		const token = req.cookies.access_token;
+		const token = req.cookies[ACCESS_TOKEN_COOKIE];
 		if (!token) {
 			return reply.status(401).send({ message: 'Authentication required' });
 		}
 		try {
-			const decoded = req.jwt.verify<FastifyJWT['user']>(token);
-			req.user = decoded;
+			const session = await resolveOrdinarySession(token);
+			if (!session) return reply.status(401).send({ message: 'Invalid token' });
+			req.user = session;
 			const requestPath = req.url.split('?')[0];
 			const isGameRulesExempt = GAME_RULES_EXEMPT_PATHS.has(requestPath);
-			const dbUser = await prisma.user.findUnique({
-				where: {
-					id: decoded.id
-				},
-				select: {
-					role: true,
-					bannedUntil: true
-				}
-			});
-			if (!dbUser) {
-				return reply.status(401).send({
-					message: 'Invalid token'
-				});
-			}
-			if (dbUser.bannedUntil && dbUser.bannedUntil > new Date()) {
-				return reply.status(403).send({
-					message: 'Account is banned'
-				});
-			}
-			/*
-			 * Le rôle peut avoir changé depuis la création du JWT.
-			 *
-			 * On utilise donc toujours le rôle actuel provenant
-			 * de la base pour les contrôles d'autorisation.
-			 */
-			req.user = {
-				...decoded,
-				role: dbUser.role
-			};
-
-			if (!isGameRulesExempt && decoded.gameRulesAcceptedVersion !== GAME_RULES_VERSION) {
+			if (!isGameRulesExempt && session.gameRulesAcceptedVersion !== GAME_RULES_VERSION) {
 				return reply.status(403).send({
 					code: GAME_RULES_ACCEPTANCE_REQUIRED_CODE,
 					currentVersion: GAME_RULES_VERSION
@@ -253,13 +280,9 @@ async function buildServer(options: BuildServerOptions = {}) {
 		}
 	});
 	server.decorate('noAuth', async (req: FastifyRequest, _reply: FastifyReply) => {
-		const token = req.cookies.access_token;
-		if (!token) {
-			return;
-		}
 		try {
-			const decoded = req.jwt.verify<FastifyJWT['user']>(token);
-			req.user = decoded;
+			const session = await resolveOrdinarySession(req.cookies[ACCESS_TOKEN_COOKIE]);
+			if (session) req.user = session;
 		} catch {
 			return;
 		}
@@ -276,6 +299,14 @@ async function buildServer(options: BuildServerOptions = {}) {
 			return reply.code(403).send({ message: 'Forbidden' });
 		}
 	});
+	if (playerOnly) {
+		server.addHook('onRoute', route => {
+			const handlers = Array.isArray(route.preHandler) ? route.preHandler : [route.preHandler];
+			if (handlers.includes(server.admin) || handlers.includes(server.moderator)) {
+				route.onRequest = async (_req, reply) => reply.code(404).send();
+			}
+		});
+	}
 	//------------------------------------------------------
 	// 5.bis Maintenance mode
 	//------------------------------------------------------
@@ -285,24 +316,13 @@ async function buildServer(options: BuildServerOptions = {}) {
 			pathname.startsWith('/api/maintenance/') ||
 			pathname === '/api/users/login' ||
 			pathname === '/api/users/logout' ||
+			pathname === '/api/users/logout/all' ||
 			pathname === '/api/users/me' ||
 			pathname === '/api/users/me/rules/accept' ||
 			pathname.startsWith('/api/version') ||
 			pathname.startsWith('/docs') ||
 			pathname === '/healthcheck'
 		);
-	}
-	async function isAdminMaintenanceBypass(req: FastifyRequest) {
-		const token = req.cookies.access_token;
-		if (!token) {
-			return false;
-		}
-		try {
-			const decoded = req.jwt.verify<FastifyJWT['user']>(token);
-			return decoded.role === Role.ADMIN || decoded.role === Role.SUPER_ADMIN;
-		} catch {
-			return false;
-		}
 	}
 	server.addHook('preHandler', async (req, reply) => {
 		const pathname = req.url.split('?')[0];
@@ -314,9 +334,6 @@ async function buildServer(options: BuildServerOptions = {}) {
 		}
 		const maintenance = await getMaintenanceMode();
 		if (!maintenance.enabled) {
-			return;
-		}
-		if (await isAdminMaintenanceBypass(req)) {
 			return;
 		}
 		return reply.code(503).send({
@@ -363,15 +380,16 @@ async function buildServer(options: BuildServerOptions = {}) {
 		transform: jsonSchemaTransform,
 		transformObject: jsonSchemaTransformObject
 	});
-	await server.register(swaggerUI, {
-		routePrefix: '/docs',
-		uiConfig: {
-			docExpansion: 'full',
-			deepLinking: false
-		},
-		staticCSP: true,
-		transformStaticCSP: header => header
-	});
+	if (!playerOnly)
+		await server.register(swaggerUI, {
+			routePrefix: '/docs',
+			uiConfig: {
+				docExpansion: 'full',
+				deepLinking: false
+			},
+			staticCSP: true,
+			transformStaticCSP: header => header
+		});
 	//------------------------------------------------------
 	// 7. Healthcheck
 	//------------------------------------------------------
@@ -394,7 +412,15 @@ async function buildServer(options: BuildServerOptions = {}) {
 	// 9. Routes
 	//------------------------------------------------------
 	server.register(configRoutes, { prefix: 'api' });
-	server.register(userRoutes, { prefix: 'api/users' });
+	server.register(userRoutes, {
+		prefix: 'api/users',
+		accountMail,
+		admission: Boolean(admissionQa),
+		publicBeta,
+		official
+	});
+	if (admissionQa) server.register(admissionQaRoutes, { prefix: 'api/admission', policy: admissionQa });
+	if (official) server.register(officialAdmissionRoutes, { prefix: 'api/admission', policy: official });
 	server.register(rankingRoutes, { prefix: 'api/ranking' });
 	server.register(inventoryRoutes, { prefix: 'api/inventory' });
 	server.register(shopRoutes, { prefix: 'api/shop' });
@@ -404,10 +430,14 @@ async function buildServer(options: BuildServerOptions = {}) {
 	server.register(fightRoutes, { prefix: 'api/fight' });
 	server.register(levelRoutes, { prefix: 'api/level' });
 	server.register(gatherRoutes, { prefix: 'api/gather' });
-	server.register(newsRoutes, { prefix: 'api/news' });
+	const newsSources = official ? officialEventSources.parse(options.officialNewsSources ?? []) : [];
+	if (official) server.register(officialNewsRoutes, { prefix: 'api/news', sources: newsSources });
+	else server.register(newsRoutes, { prefix: 'api/news' });
 	server.register(roadmapRoutes, { prefix: 'api/roadmap' });
 	server.register(dialogRoutes, { prefix: 'api/dialog' });
-	server.register(adminRoutes, { prefix: 'api/admin' });
+	if (!playerOnly) server.register(adminRoutes, { prefix: 'api/admin' });
+	if (staffQa)
+		server.register(staffQaRoutes, { prefix: 'api/staff', policy: staffQa, admission: Boolean(admissionQa) });
 	server.register(missionsRoutes, { prefix: 'api/missions' });
 	server.register(messagingRoutes, { prefix: 'api/messaging' });
 	server.register(reportRoutes, { prefix: 'api/reports' });
@@ -415,9 +445,10 @@ async function buildServer(options: BuildServerOptions = {}) {
 	server.register(marketRoutes, { prefix: 'api/market' });
 	server.register(forcebrutRoutes, { prefix: 'api/forcebrut' });
 	server.register(clanRoutes, { prefix: 'api/clan' });
+	if (clanChampionshipEnabled) server.register(clanBattleRoutes, { prefix: 'api/clan-battle' });
 	server.register(devourerRoutes, { prefix: 'api/devourer' });
 	server.register(dojoRoutes, { prefix: 'api/dojo' });
-	server.register(forumRoutes, { prefix: 'api/forum' });
+	server.register(forumRoutes, { prefix: 'api/forum', playerModeration: playerOnly });
 	server.register(notificationRoutes, { prefix: 'api/notifications' });
 	server.register(tutorialRoutes, { prefix: 'api/tutorial' });
 	server.register(maintenanceRoutes, { prefix: 'api/maintenance' });
@@ -426,8 +457,18 @@ async function buildServer(options: BuildServerOptions = {}) {
 	// 10. Scheduler
 	//------------------------------------------------------
 	if (startBackgroundJobs) {
-		await ensureJobsExist();
+		await ensureJobsExist(clanChampionshipEnabled);
 		await ensureSecretsExist(server.log);
+		const eventJobs: Record<string, JobHandler> = {
+			'check-event-news': () => checkEventNews(),
+			...TournamentManager.HANDLERS,
+			...MonsterHuntManager.HANDLERS
+		};
+		const eventHandlers = official
+			? Object.fromEntries(
+					Object.entries(eventJobs).map(([key, handler]) => [key, () => withOfficialEventNews(newsSources, handler)])
+				)
+			: eventJobs;
 		const stopScheduler = startScheduler(
 			{
 				'reset-dinoz-shop': resetDinozShopAtMidnight,
@@ -448,11 +489,15 @@ async function buildServer(options: BuildServerOptions = {}) {
 				},
 				[MARKET_EXPIRATION_JOB_KEY]: () => expireDueMarketOffersJob(server.log),
 				[GAME_LOG_MAINTENANCE_JOB_KEY]: () => gameLogMaintenanceJob(server.log),
-				[BANK_EXCHANGE_RATE_JOB_KEY]: () => refreshBankExchangeRateJob(server.log),
+				[BANK_EXCHANGE_RATE_JOB_KEY]: () => refreshBankExchangeRateJob(),
 				'reset-dojo-challenge': () => resetDojoChallenge(),
-				'check-event-news': () => checkEventNews(),
-				...TournamentManager.HANDLERS,
-				...MonsterHuntManager.HANDLERS
+				...(clanChampionshipEnabled && {
+					[CLAN_BATTLE_JOB_KEY]: async () => {
+						await settleDueClanBattles();
+						await advanceClanChampionships();
+					}
+				}),
+				...eventHandlers
 			},
 			server.log
 		);
@@ -463,22 +508,24 @@ async function buildServer(options: BuildServerOptions = {}) {
 	//------------------------------------------------------
 	// EXTRA: Tests
 	//------------------------------------------------------
-	server.post('/test-upload', async (req, reply) => {
-		const file = await req.file();
-		console.log('UPLOAD:', {
-			filename: file?.filename,
-			mimetype: file?.mimetype,
-			truncated: file?.file.truncated
+	if (!official)
+		server.post('/test-upload', async (req, reply) => {
+			const file = await req.file();
+			console.log('UPLOAD:', {
+				filename: file?.filename,
+				mimetype: file?.mimetype,
+				truncated: file?.file.truncated
+			});
+			reply.send({ ok: true });
 		});
-		reply.send({ ok: true });
-	});
-	server.get('/debug-device', async req => {
-		return {
-			cookieIn: req.cookies?.dz_device ?? null,
-			deviceId: (req as FastifyRequest & { deviceId?: string }).deviceId ?? null,
-			ip: req.ip
-		};
-	});
+	if (!official)
+		server.get('/debug-device', async req => {
+			return {
+				cookieIn: req.cookies?.dz_device ?? null,
+				deviceId: (req as FastifyRequest & { deviceId?: string }).deviceId ?? null,
+				ip: req.ip
+			};
+		});
 	//------------------------------------------------------
 	// EXTRA: Errors
 	//------------------------------------------------------
@@ -514,13 +561,14 @@ async function buildServer(options: BuildServerOptions = {}) {
 		}
 		// 3) Fallback 500
 		const errorId = randomUUID();
-		req.log.error({ err, errorId }, 'Unhandled server error');
-		appDiscordClient.sendError(err, {
-			scope: 'server.errorHandler',
-			errorId,
-			req,
-			reply
-		});
+		req.log.error(official ? { errorId } : { err, errorId }, 'Unhandled server error');
+		if (!official)
+			appDiscordClient.sendError(err, {
+				scope: 'server.errorHandler',
+				errorId,
+				req,
+				reply
+			});
 		return reply.code(500).send({
 			code: 'server.internalError',
 			message: 'Internal Server Error',

@@ -163,6 +163,16 @@ export enum Item {
 	BATTERY = 142,
 	VOID_SPHERE = 143,
 	SCALE_DISCHARGED = 145,
+	// Ranked eggs won in the Clan Championship.
+	CLAN_EGG_F = 150,
+	CLAN_EGG_E = 151,
+	CLAN_EGG_D = 152,
+	CLAN_EGG_C = 153,
+	CLAN_EGG_B = 154,
+	CLAN_EGG_A = 155,
+	CLAN_EGG_S = 156,
+	CLAN_EGG_SS = 157,
+	CLAN_EGG_SSS = 158,
 	BOX_HANDLER = 992,
 	BOX_COMMON = 993,
 	BOX_RARE = 994,
@@ -213,6 +223,15 @@ export const itemNames = [
 	'EMBER',
 	'SCALE',
 	'SCALE_DISCHARGED',
+	'CLAN_EGG_F',
+	'CLAN_EGG_E',
+	'CLAN_EGG_D',
+	'CLAN_EGG_C',
+	'CLAN_EGG_B',
+	'CLAN_EGG_A',
+	'CLAN_EGG_S',
+	'CLAN_EGG_SS',
+	'CLAN_EGG_SSS',
 	'BEER',
 	'ENCYCLOPEDIA',
 	'ANTICHROMATIC',
@@ -2556,6 +2575,159 @@ export const itemList: Readonly<Record<Item, ItemFiche>> = {
 		sellable: true,
 		price: 10000, // TODO double check
 		display: 'void_sphere'
+	},
+	// Clan Championship egg, rank F
+	[Item.CLAN_EGG_F]: {
+		itemId: 150,
+		name: 'clan_egg_f',
+		canBeEquipped: false,
+		canBeUsedNow: true,
+		itemType: ItemType.CLASSIC,
+		isRare: true,
+		effect: {
+			category: ItemEffect.EGG,
+			rank: 'F'
+		},
+		maxQuantity: 99,
+		sellable: false,
+		price: 0,
+		display: ''
+	},
+	// Clan Championship egg, rank E
+	[Item.CLAN_EGG_E]: {
+		itemId: 151,
+		name: 'clan_egg_e',
+		canBeEquipped: false,
+		canBeUsedNow: true,
+		itemType: ItemType.CLASSIC,
+		isRare: true,
+		effect: {
+			category: ItemEffect.EGG,
+			rank: 'E'
+		},
+		maxQuantity: 99,
+		sellable: false,
+		price: 0,
+		display: ''
+	},
+	// Clan Championship egg, rank D
+	[Item.CLAN_EGG_D]: {
+		itemId: 152,
+		name: 'clan_egg_d',
+		canBeEquipped: false,
+		canBeUsedNow: true,
+		itemType: ItemType.CLASSIC,
+		isRare: true,
+		effect: {
+			category: ItemEffect.EGG,
+			rank: 'D'
+		},
+		maxQuantity: 99,
+		sellable: false,
+		price: 0,
+		display: ''
+	},
+	// Clan Championship egg, rank C
+	[Item.CLAN_EGG_C]: {
+		itemId: 153,
+		name: 'clan_egg_c',
+		canBeEquipped: false,
+		canBeUsedNow: true,
+		itemType: ItemType.CLASSIC,
+		isRare: true,
+		effect: {
+			category: ItemEffect.EGG,
+			rank: 'C'
+		},
+		maxQuantity: 99,
+		sellable: false,
+		price: 0,
+		display: ''
+	},
+	// Clan Championship egg, rank B
+	[Item.CLAN_EGG_B]: {
+		itemId: 154,
+		name: 'clan_egg_b',
+		canBeEquipped: false,
+		canBeUsedNow: true,
+		itemType: ItemType.CLASSIC,
+		isRare: true,
+		effect: {
+			category: ItemEffect.EGG,
+			rank: 'B'
+		},
+		maxQuantity: 99,
+		sellable: false,
+		price: 0,
+		display: ''
+	},
+	// Clan Championship egg, rank A
+	[Item.CLAN_EGG_A]: {
+		itemId: 155,
+		name: 'clan_egg_a',
+		canBeEquipped: false,
+		canBeUsedNow: true,
+		itemType: ItemType.CLASSIC,
+		isRare: true,
+		effect: {
+			category: ItemEffect.EGG,
+			rank: 'A'
+		},
+		maxQuantity: 99,
+		sellable: false,
+		price: 0,
+		display: ''
+	},
+	// Clan Championship egg, rank S
+	[Item.CLAN_EGG_S]: {
+		itemId: 156,
+		name: 'clan_egg_s',
+		canBeEquipped: false,
+		canBeUsedNow: true,
+		itemType: ItemType.CLASSIC,
+		isRare: true,
+		effect: {
+			category: ItemEffect.EGG,
+			rank: 'S'
+		},
+		maxQuantity: 99,
+		sellable: false,
+		price: 0,
+		display: ''
+	},
+	// Clan Championship egg, rank SS
+	[Item.CLAN_EGG_SS]: {
+		itemId: 157,
+		name: 'clan_egg_ss',
+		canBeEquipped: false,
+		canBeUsedNow: true,
+		itemType: ItemType.CLASSIC,
+		isRare: true,
+		effect: {
+			category: ItemEffect.EGG,
+			rank: 'SS'
+		},
+		maxQuantity: 99,
+		sellable: false,
+		price: 0,
+		display: ''
+	},
+	// Clan Championship egg, rank SSS
+	[Item.CLAN_EGG_SSS]: {
+		itemId: 158,
+		name: 'clan_egg_sss',
+		canBeEquipped: false,
+		canBeUsedNow: true,
+		itemType: ItemType.CLASSIC,
+		isRare: true,
+		effect: {
+			category: ItemEffect.EGG,
+			rank: 'SSS'
+		},
+		maxQuantity: 99,
+		sellable: false,
+		price: 0,
+		display: ''
 	},
 	// Handler Box
 	[Item.BOX_HANDLER]: {

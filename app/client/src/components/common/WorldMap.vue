@@ -19,6 +19,15 @@
 		@touchmove="drag($event)"
 		@mousemove="isMouseDevice ? parallax($event) : null"
 	>
+		<button
+			v-if="pendingTower"
+			type="button"
+			class="towerRecovery"
+			:disabled="movingTower"
+			@click="moveTo(PlaceEnum.TOUR_SOMBRE_ENTREE)"
+		>
+			{{ $t('bankR6.retryTower') }}
+		</button>
 		<div
 			v-if="mapReady"
 			class="full_map"
@@ -81,6 +90,7 @@ import { DINOZ_STATE } from '@dinorpg/core/models/dinoz/dinozState.js';
 import { formatText } from '../../utils/formatText.js';
 import { PlaceEnum } from '@dinorpg/core/models/enums/PlaceEnum.js';
 import { DinozStatusId } from '@dinorpg/core/models/dinoz/statusList.js';
+import { fightReceiptHash } from '../../utils/fightReceiptRecovery.js';
 import { errorHandler } from '../../utils/errorHandler.js';
 import { DinozService } from '../../services/dinoz.service.js';
 import { UserService } from '../../services/user.service.js';
@@ -109,6 +119,8 @@ export default defineComponent({
 			svgLines: [] as Array<svgLines>,
 			svgSize: undefined as string | undefined,
 			mapReady: false as boolean,
+			pendingTower: false,
+			movingTower: false,
 			lastTouch: { x: 0, y: 0 },
 			containerRect: undefined as DOMRect | undefined,
 			mapImageRect: undefined as DOMRect | undefined,
@@ -117,6 +129,13 @@ export default defineComponent({
 		};
 	},
 	methods: {
+		updatePendingTower() {
+			try {
+				this.pendingTower = Boolean(DinozService.pendingTowerFight(this.dinozData.id));
+			} catch {
+				this.pendingTower = false;
+			}
+		},
 		parallax(e: MouseEvent) {
 			const rect = document.querySelector('.map_container')?.getBoundingClientRect(); //taille du wrapper (250*300)
 			const mapImage = document.querySelector('.full_map')?.getBoundingClientRect(); //taille de l'image de la map
@@ -211,16 +230,26 @@ export default defineComponent({
 			}
 		},
 		async moveTo(placeId: number): Promise<void> {
-			if (!this.dinozData.borderPlace?.includes(placeId)) {
+			const tower = placeId === PlaceEnum.TOUR_SOMBRE_ENTREE;
+			const recovering = tower && this.pendingTower;
+			const dinozId = this.dinozData.id;
+			const userId = userStore().id;
+			if (tower && (this.movingTower || !userId)) return;
+			if (!recovering && !this.dinozData.borderPlace?.includes(placeId)) {
 				return;
 			}
 			// Check if dinoz is being sold
-			if (this.dinozData.state === DINOZ_STATE.selling) {
+			if (!recovering && this.dinozData.state === DINOZ_STATE.selling) {
 				this.$toast.open({ message: formatText(this.$t(`toast.isSelling`)), type: 'error' });
 				return;
 			}
+			if (tower) this.movingTower = true;
 			try {
-				const moveTry = await DinozService.move(this.dinozData.id, placeId, this.localStore.getAutoReequipItems);
+				const { fight: moveTry, operationId } = await DinozService.move(
+					dinozId,
+					placeId,
+					this.localStore.getAutoReequipItems
+				);
 				/*
 				 * Le déplacement peut avoir validé :
 				 * - move ;
@@ -234,6 +263,7 @@ export default defineComponent({
 				} catch (err) {
 					console.error('[tutorial] Failed to refresh tutorial after movement', err);
 				}
+				if (tower && (userStore().id !== userId || this.dinozData.id !== dinozId)) return;
 				if (moveTry.movementEvent) {
 					this.$toast.open({
 						message: formatText(this.$t(moveTry.movementEvent.text) as string),
@@ -264,7 +294,7 @@ export default defineComponent({
 					 */
 					return;
 				}
-				this.sessionStore.setFightResult(moveTry);
+				if (!tower) this.sessionStore.setFightResult(moveTry);
 				if (moveTry.autoReequipped && moveTry.autoReequipped.length > 0) {
 					const itemsStr = moveTry.autoReequipped
 						.map(item => `${item.count}x ${this.$t(`items.name.${itemNameList[item.itemId]}`)}`)
@@ -280,8 +310,20 @@ export default defineComponent({
 						type: 'warning'
 					});
 				}
+				if (tower) {
+					if (!userId || !operationId) return;
+					const hash = fightReceiptHash({ kind: 'tower', dinozId, operationId });
+					this.sessionStore.setFightResult(moveTry, { userId, hash });
+					const navigationFailure = await this.$router.push({
+						name: 'FightPage',
+						params: { dinozId: String(dinozId) },
+						hash
+					});
+					if (!navigationFailure && userStore().id === userId)
+						DinozService.acknowledgeTowerFight(dinozId, operationId);
+					return;
+				}
 				// Update Dinoz Place in the store if fight is win
-				const dinozId = this.dinozData.id;
 				const dinozList = this.dinozStore.getDinozList;
 				const place = placeList.find(place => place.placeId === placeId);
 				if (!dinozList || !dinozId || !place) {
@@ -316,7 +358,11 @@ export default defineComponent({
 				});
 			} catch (err) {
 				errorHandler.handle(err, this.$toast);
-				return;
+			} finally {
+				if (tower) {
+					this.movingTower = false;
+					this.updatePendingTower();
+				}
 			}
 		},
 		myPos(placeId: number): boolean {
@@ -384,6 +430,12 @@ export default defineComponent({
 		this.waitForImageToLoad();
 	},
 	watch: {
+		'dinozData.id': {
+			immediate: true,
+			handler() {
+				this.updatePendingTower();
+			}
+		},
 		'dinozData.borderPlace'() {
 			this.waitForImageToLoad();
 		}
@@ -392,6 +444,13 @@ export default defineComponent({
 </script>
 
 <style lang="scss" scoped>
+.towerRecovery {
+	position: absolute;
+	z-index: 101;
+	left: 8px;
+	top: 8px;
+}
+
 .map_container {
 	height: 250px;
 	overflow: hidden;

@@ -10,12 +10,14 @@ import {
 } from '../Service/userProfile.service.js';
 
 export async function getOwnProfileController(req: FastifyRequest, reply: FastifyReply) {
+	reply.header('Cache-Control', 'private, no-store');
 	const profile = await getOwnProfileService(req.user.id);
 	if (!profile) return reply.code(404).send({ message: 'Profile not found' });
 	reply.send(profile);
 }
 
 export async function getUserProfileController(req: FastifyRequest<{ Params: { id: string } }>, reply: FastifyReply) {
+	reply.header('Cache-Control', 'private, no-store');
 	const { id } = req.params;
 	const profile = await getUserProfileService(id);
 	if (!profile) return reply.code(404).send({ message: 'User not found' });

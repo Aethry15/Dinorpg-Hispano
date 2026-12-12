@@ -1,5 +1,8 @@
 import { GameEventConfig } from './gameEvents.js';
 
+export const INITIAL_GOLD = 1_000_000;
+export const INITIAL_DAILY_TICKETS = 25;
+
 export interface DinozConfig {
 	maxLevel: number;
 	maxQuantity: number;
@@ -14,6 +17,9 @@ export interface ShopConfig {
 export interface WorldConfig {
 	disableSwampMovementBlock: boolean;
 	disableSwampFightRules: boolean;
+	allowNewInterdojoEditions: boolean;
+	clanChampionshipEnabled?: boolean;
+
 	activeFeatures: string[];
 }
 

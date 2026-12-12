@@ -1,18 +1,30 @@
 <template>
 	<TitleHeader :title="pageTitle" header="PNJ :" :subHeader="npcName" />
 	<div class="wrapper">
-		<div class="box">
+		<MonislPeaceScene
+			v-if="dialogState?.peaceScene"
+			:phase-id="dialogState.phaseId"
+			:speaker="dialogState.peaceScene.speaker"
+			:text="translateText(dialogState.text)"
+		/>
+		<div v-else class="box">
 			<p class="name">{{ npcName }} :</p>
 			<div class="content">
 				<span v-if="dialogState" class="dialog" v-html="renderDialogText(dialogState.text)" />
 				<div class="portrait">
-					<AnimatedNPC v-if="swfName" :NPC="swfName" :flashvars="npcFlashvars" />
-					<DZButton :disabled="loading" @click="stop">
+					<NpcPortrait :gfx="swfName" :image="npcImage" :flashvars="npcFlashvars" />
+					<DZButton class="button--wrap" :disabled="loading" @click="stop">
 						{{ leaveButtonLabel }}
 					</DZButton>
 				</div>
 			</div>
 		</div>
+		<p v-if="dialogState?.contextualObjective" class="contextual-objective">
+			{{ $t(dialogState.contextualObjective.text) }}
+			<span v-if="waitRemaining">
+				{{ $t('npc.mbeginJourney.remaining', { time: waitRemaining }) }}
+			</span>
+		</p>
 		<div class="footer"></div>
 		<ul v-if="loaded && dialogState && dialogState.links.length > 0" id="answer">
 			<li v-for="choice in dialogState.links" :key="choice.id">
@@ -34,7 +46,8 @@ import { computed, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 
-import AnimatedNPC from '../components/common/AnimatedNPC.vue';
+import NpcPortrait from '../components/common/NpcPortrait.vue';
+import MonislPeaceScene from '../components/fight/MonislPeaceScene.vue';
 import DZButton from '../components/utils/DZButton.vue';
 import TitleHeader from '../components/utils/TitleHeader.vue';
 import { DialogService } from '../services/dialog.service.js';
@@ -102,7 +115,16 @@ const leaveButtonLabel = computed(() =>
 	isMissionDialog.value && isTerminalPhase.value ? t('button.continue') : t('npc.leave')
 );
 
+const waitRemaining = computed(() => {
+	const remainingMs = dialogState.value?.contextualObjective?.remainingWaitMs;
+	if (remainingMs === undefined) return null;
+	const seconds = Math.max(1, Math.ceil(remainingMs / 1_000));
+	const parts = [Math.floor(seconds / 3_600), Math.floor((seconds % 3_600) / 60), seconds % 60];
+	return parts.map(part => String(part).padStart(2, '0')).join(':');
+});
+
 const swfName = computed(() => dialogState.value?.pnj.gfx ?? null);
+const npcImage = computed(() => dialogState.value?.pnj.image === true);
 
 const npcFlashvars = computed(() => {
 	const phase = dialogState.value;
@@ -169,12 +191,14 @@ async function completeMissionIfNeeded() {
 }
 
 async function handlePhaseActions(phase: DialogPhaseResponse) {
+	if (phase.actions.collectedRewardId !== undefined) uStore.addReward(phase.actions.collectedRewardId);
 	if (phase.actions.startFight) {
 		const fight = await FightService.processDialogFight(
 			dinozId.value,
 			phase.dialogId,
 			phase.phaseId,
-			lStore.getAutoReequipItems
+			lStore.getAutoReequipItems,
+			phase.actions.fightProof
 		);
 		sStore.setFightResult(fight);
 		// Use replace instead of push so DialogPage is not kept in browser history.
@@ -255,7 +279,7 @@ async function chooseStep(linkId: string, confirmChoice: boolean) {
 	if (!dialogState.value) {
 		return;
 	}
-	if (confirmChoice && !window.confirm('Confirmer cette action ?')) {
+	if (confirmChoice && !window.confirm(t('popup.dialogConfirm'))) {
 		return;
 	}
 	loading.value = true;
@@ -265,7 +289,8 @@ async function chooseStep(linkId: string, confirmChoice: boolean) {
 			dinozId.value,
 			dialogState.value.dialogId,
 			linkId,
-			dialogState.value.phaseId
+			dialogState.value.phaseId,
+			dialogState.value.links.find(link => link.id === linkId)?.sequenceProof
 		);
 		/*
 		 * Le dialogue peut avoir modifié la progression
@@ -320,6 +345,14 @@ watch(
 </script>
 
 <style lang="scss" scoped>
+.contextual-objective {
+	margin: 0.5rem 0;
+	text-align: center;
+}
+
+.contextual-objective span {
+	display: block;
+}
 .wrapper {
 	width: 95%;
 	align-self: center;
@@ -360,6 +393,8 @@ watch(
 			align-items: center;
 			gap: 5px;
 			width: fit-content;
+			flex-shrink: 0;
+			max-width: 40%;
 		}
 		.dialog {
 			width: fit-content;

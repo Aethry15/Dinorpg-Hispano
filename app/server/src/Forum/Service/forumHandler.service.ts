@@ -50,10 +50,27 @@ export async function listForumFavoritesHandler(req: FastifyRequest, reply: Fast
 	return reply.send(await forumService.listFavorites(userId(req), page));
 }
 
-export async function getForumTopicHandler(req: FastifyRequest, reply: FastifyReply) {
+export async function getForumTopicHandler(req: FastifyRequest, reply: FastifyReply, ordinaryOnly = false) {
 	const { topicId } = forumTopicParamSchema.parse(req.params);
 	const { page } = forumPageQuerySchema.parse(req.query);
-	return reply.send(await forumService.getTopic(topicId, page, optionalUserId(req), optionalUserRole(req)));
+	const viewer = optionalUserId(req);
+	const result = await forumService.getTopic(topicId, page, viewer, ordinaryOnly ? undefined : optionalUserRole(req));
+	if (!ordinaryOnly) return reply.send(result);
+	const [playerModeration, gameAdministratorAuthorIds] = await Promise.all([
+		viewer ? forumService.playerCanModerate(viewer, topicId) : false,
+		forumService.findGameAdministratorAuthors(result.messages)
+	]);
+	return reply.send({ ...result, playerModeration, gameAdministratorAuthorIds });
+}
+
+export async function closeTopicAsPlayerHandler(req: FastifyRequest, reply: FastifyReply) {
+	const { topicId } = forumTopicParamSchema.parse(req.params);
+	return reply.send(await forumService.moderateAsPlayer(userId(req), topicId, null));
+}
+
+export async function moderateMessageAsPlayerHandler(req: FastifyRequest, reply: FastifyReply) {
+	const { topicId, messageId } = forumMessageParamSchema.parse(req.params);
+	return reply.send(await forumService.moderateAsPlayer(userId(req), topicId, messageId));
 }
 
 export async function createForumTopicHandler(req: FastifyRequest, reply: FastifyReply) {

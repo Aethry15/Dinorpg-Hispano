@@ -76,11 +76,14 @@
 		</td>
 		<td class="bid-action">
 			<div v-if="!isExpired && !ownOffer">
-				<DZInput type="number" min="1" v-model="bidValue" />
-				<button class="button-component" @click="bid">
-					{{ $t('market.bid') }}
-					<img :src="getImgURL('icons', 'ticket', true)" />
-				</button>
+				<p v-if="offer.demyomRestricted" role="status">{{ $t('toast.demyomRestriction.buy') }}</p>
+				<template v-else>
+					<DZInput type="number" min="1" v-model="bidValue" />
+					<button class="button-component" @click="bid">
+						{{ $t('market.bid') }}
+						<img :src="getImgURL('icons', 'ticket', true)" />
+					</button>
+				</template>
 			</div>
 		</td>
 	</tr>

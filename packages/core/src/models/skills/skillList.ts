@@ -367,6 +367,7 @@ export enum Skill {
 	M_FEBREZ = 99948,
 	M_GRIZOU = 99949, // noted as "grizou" in MT's code, used by various monsters and bosses
 	M_TOWER_GUARDIAN = 99950,
+	M_MOUKTIZ_SUMMON = 99951, // noted as "mosqui" in MT's code, second event of Mouktiz: summons a Minimouk (minim2)
 	// SPECIAL SKILLS
 	CATCH = 999999
 }
@@ -3644,7 +3645,8 @@ export const skillList: Readonly<Record<Skill, SkillDetails>> = {
 		isSphereSkill: true,
 		priority: 1,
 		probability: 15,
-		visualEffect: SkillVisualEffect.PROJECTILE
+		visualEffect: SkillVisualEffect.PROJECTILE,
+		fx: 'aiguillon'
 	},
 	[Skill.ENVOL]: {
 		id: Skill.ENVOL,
@@ -5236,8 +5238,9 @@ export const skillList: Readonly<Record<Skill, SkillDetails>> = {
 		unlockedFrom: [],
 		isBaseSkill: false,
 		isSphereSkill: false,
-		priority: 1,
-		probability: 100
+		// MT: _mantoo -> f.addAttack(3, 15, ...) with the default 20 energy cost (SkillsImpl.hx, Skill.hx)
+		priority: 3,
+		probability: 15
 	},
 	[Skill.M_UNTOUCHABLE]: {
 		id: Skill.M_UNTOUCHABLE,
@@ -5264,7 +5267,8 @@ export const skillList: Readonly<Record<Skill, SkillDetails>> = {
 		activatable: false,
 		unlockedFrom: [],
 		isBaseSkill: false,
-		isSphereSkill: false
+		isSphereSkill: false,
+		visualEffect: SkillVisualEffect.CHAINLIGHTNING
 	},
 	[Skill.M_INFINITE_REINFORCEMENTS]: {
 		id: Skill.M_INFINITE_REINFORCEMENTS,
@@ -5278,6 +5282,23 @@ export const skillList: Readonly<Record<Skill, SkillDetails>> = {
 		isSphereSkill: false
 	},
 	// Note: name on MT's code is frutox
+	[Skill.M_MOUKTIZ_SUMMON]: {
+		// MT: _mosqui -> second f.addEvent(5, 30, ...) calling m.addMonster(minim2) with the default 20 energy cost
+		id: Skill.M_MOUKTIZ_SUMMON,
+		name: 'MouktizSummon',
+		type: SkillType.E,
+		energy: Energy.E20,
+		element: [ElementType.VOID],
+		activatable: false,
+		unlockedFrom: [],
+		isBaseSkill: false,
+		isSphereSkill: false,
+		priority: 5,
+		probability: 30,
+		visualEffect: SkillVisualEffect.AURA,
+		color: '0x608000',
+		fxType: AuraFxType.Spiral
+	},
 	[Skill.M_FASTER]: {
 		id: Skill.M_FASTER,
 		name: 'Faster',
@@ -5305,7 +5326,8 @@ export const skillList: Readonly<Record<Skill, SkillDetails>> = {
 		isBaseSkill: false,
 		isSphereSkill: false,
 		priority: 1,
-		probability: 20
+		probability: 20,
+		visualEffect: SkillVisualEffect.CREPUSCULE
 	},
 	[Skill.M_DEMYOM_HEAL]: {
 		id: Skill.M_DEMYOM_HEAL,

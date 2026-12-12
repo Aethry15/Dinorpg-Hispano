@@ -1,4 +1,277 @@
 {
+	"demonShop": {
+		"details": "Detalles",
+		"hideDetails": "Ocultar detalles",
+		"level": "Nivel {level}",
+		"attacks": "Ataques y competencias",
+		"description": "Recibes al Dino al confirmar la compra. Las seis ofertas se renuevan cada día a las 00:00 UTC.",
+		"tickets": "{count} tickets demoníacos",
+		"invoke": "Invocar",
+		"invoked": "Invocado",
+		"confirm": "¿Invocar este Dino por {count} tickets demoníacos?",
+		"success": "Has invocado al Dino. Ya está en tu lista.",
+		"openDino": "Ver Dino",
+		"unavailable": "Necesitas un Dino activo en el Cementerio del Crepúsculo y el Pergamino D.",
+		"offerExpired": "La oferta ya no está disponible.",
+		"insufficientTickets": "No tienes suficientes tickets demoníacos.",
+		"capacity": "Tu equipo alcanzó el límite de Dinos activos.",
+		"loadFailed": "No se pudo actualizar la tienda. Inténtalo de nuevo."
+	},
+	"clanBattle": {
+		"pageTitle": "DinoLegado [ Campeonato de Clanes ]",
+		"title": "Campeonato de Clanes",
+		"help": "El Campeonato de Clanes se juega cada dos meses: fase de grupos y fases finales entre los ocho mejores. Pulsa en un marcador para ver su tablero. Solo pueden luchar Dinos de nivel 25 o menos. Desde las fases finales nadie puede entrar ni salir de los clanes inscritos; quien deja un clan antes cobra igual el premio de ese clan, salvo que entre a otro clan inscrito.",
+		"noBattles": "Este clan todavía no ha disputado ninguna batalla.",
+		"status": {
+			"scheduled": "Programada",
+			"active": "En curso",
+			"finished": "Terminada"
+		},
+		"startsIn": "La batalla empieza en {time}",
+		"finished": "Batalla terminada",
+		"nextCount": "Próximo recuento en {time}",
+		"linePoints": "Puntos por recuento: {left} - {right}",
+		"lineTip": "Línea de {clan}: suma {points} en cada recuento",
+		"nextShort": "+1 en {time}",
+		"leaveShort": "Retirar",
+		"boardTab": "Tablero de batalla",
+		"placeOnly": "La batalla se libra en {place}.",
+		"slotsShort": "Plazas libres: {left} de {max}",
+		"replay": "Ver repetición",
+		"replayExit": "Volver al tablero final",
+		"replayStart": "Comienzo de la batalla",
+		"replayEnd": "Fin de la batalla",
+		"replayStep": "Paso {step} de {total}",
+		"replayTime": "{time} desde el inicio",
+		"replayPlay": "Reproducir",
+		"replayPause": "Pausa",
+		"replayBack": "Paso anterior",
+		"replayNext": "Paso siguiente",
+		"replaySpeed": "Velocidad",
+		"replayEmpty": "En esta batalla no llegó a pasar nada.",
+		"replayJoin": "{name} entra en {cell}",
+		"replayMove": "{name} avanza a {cell}",
+		"replayLeave": "{name} se retira del tablero",
+		"replayDead": "Caen sin vida: {names}",
+		"replayFight": "{name} ataca a {target} en {cell}: {result}",
+		"replayCount": "Recuento de puntos: +{left} / +{right}",
+		"eggWon": "¡Has ganado un **{name}** en esta batalla! Ya está en tu inventario.",
+		"eggRankTitle": "Dino de rango {rank}",
+		"eggLife": "Nació con **+{life}** de vida máxima, que conserva siempre.",
+		"eggRankOnly": "Estas ventajas funcionan en todos sus combates. En las guerras de clanes, las de «una vez» valen una vez por guerra.",
+		"eggPerkF": "Recibe 1 punto menos de daño en cada golpe.",
+		"eggPerkE": "Toda curación que recibe en combate es un 20 % mayor.",
+		"eggPerkD": "15 % de probabilidad de que su ataque golpee también a todos los demás rivales.",
+		"eggPerkC": "15 % de probabilidad, en cada golpe que acierta, de robar el 20 % del daño: se cura un 15 % y reparte el 5 % entre sus compañeros.",
+		"eggPerkB": "Durante sus 4 primeros turnos no puede perder turnos, ser envenenado, ralentizado ni perder energía.",
+		"eggPerkA": "Una vez por combate, al llegar a 0 PV vuelve con el 50 % de su vida (máximo 150 PV).",
+		"eggPerkS": "15 % de probabilidad, en cada golpe que acierta, de inmovilizar a un rival al azar durante 3 turnos (2 si es de rango B).",
+		"eggPerkSS": "Una vez por combate, al bajar a la mitad de su vida llegan 5 korgones: cada uno recibe un golpe por él y le devuelve el 5 % de ese daño como vida.",
+		"blockedShort": {
+			"dead": "Sin vida",
+			"fallen": "Caído",
+			"busy": "Ocupado",
+			"elsewhere": "En otro lugar",
+			"level": "Nivel > 25"
+		},
+		"owner": "Maestro: {name}",
+		"level": "Nivel {level}",
+		"life": "Vida {life}/{max}",
+		"moves": "Movimientos: {moves}",
+		"nextMove": "el siguiente en {time}",
+		"howToMove": "Pulsa una casilla marcada junto a tu Dino para moverlo. Las casillas rojas inician un combate.",
+		"move": "Mover aquí",
+		"attack": "Atacar",
+		"leave": "Retirar del tablero",
+		"leaveHelp": "Un Dino solo puede retirarse desde la primera columna de su clan.",
+		"yourDinoz": "Tus Dinos",
+		"place": "La batalla se libra en {place}. Lleva allí a tus Dinos para hacerlos entrar.",
+		"slots": "Puedes tener {max} Dinos a la vez en el tablero. Plazas libres: {left}.",
+		"enter": "Entrar",
+		"blocked": {
+			"dead": "No le queda vida",
+			"fallen": "Cayó en esta batalla y no puede volver",
+			"busy": "No está disponible",
+			"elsewhere": "No está en {place}",
+			"level": "Supera el nivel {level} del campeonato"
+		},
+		"spectator": "Ves esta batalla como espectador.",
+		"fights": "Combates recientes",
+		"showFights": "Mostrar el combate cuando ataco",
+		"noFights": "Todavía no ha habido combates.",
+		"attacked": "atacó a",
+		"fighters": "{count} Dinos",
+		"attackerWon": "ganó el ataque",
+		"defenderHeld": "resistió la defensa",
+		"watch": "Ver",
+		"backToBoard": "Volver al tablero",
+		"time": {
+			"days": "{days}d {hours}h",
+			"hours": "{hours}h {minutes}min",
+			"minutes": "{minutes}min {seconds}s"
+		},
+		"championship": {
+			"none": "Todavía no se ha disputado ningún campeonato.",
+			"next": "Las próximas inscripciones abren el {date}.",
+			"phase": {
+				"registration": "Inscripciones abiertas hasta el {end}. El campeonato empieza el {start}.",
+				"waiting": "Inscripciones cerradas. El campeonato empieza el {start}.",
+				"groups": "Fase de grupos: jornada {round} de {total}.",
+				"finals": "Fases finales: {stage}.",
+				"finished": "Campeonato terminado.",
+				"cancelled": "El campeonato no se disputó: hacían falta al menos dos clanes inscritos."
+			},
+			"champion": "Campeón: {clan}",
+			"register": "Inscribir a mi clan",
+			"registered": "Tu clan está inscrito.",
+			"officersOnly": "Solo el líder o un oficial del clan puede inscribirlo.",
+			"group": "Grupo",
+			"noClans": "Todavía no hay clanes inscritos.",
+			"table": {
+				"clan": "Clan",
+				"played": "PJ",
+				"wins": "G",
+				"draws": "E",
+				"losses": "P",
+				"diff": "Dif",
+				"points": "Pts"
+			},
+			"round": "Jornada {round}",
+			"bye": "sin rival (+{points})",
+			"finals": "Fases finales",
+			"stage": {
+				"quarter": "Cuartos de final",
+				"semi": "Semifinales",
+				"final": "Final"
+			},
+			"pass": "pasa directo",
+			"clanBattles": "Batallas de este clan"
+		},
+		"eggPerkNameF": "Coraza de rango",
+		"eggPerkNameE": "Curación reforzada",
+		"eggPerkNameD": "Golpe expansivo",
+		"eggPerkNameC": "Robo de vida",
+		"eggPerkNameB": "Guardia inicial",
+		"eggPerkNameA": "Segunda vida",
+		"eggPerkNameS": "Inmovilización",
+		"eggPerkNameSS": "Escolta korgona",
+		"eggPerkElement": "Neutro",
+		"eggPerkFrom": "Habilidad de nacimiento de un Dino de rango {rank}: no pertenece a ningún elemento."
+	},
+	"officialNews": {
+		"title": "Noticias oficiales",
+		"loadError": "No se pudieron cargar las noticias.",
+		"retry": "Reintentar",
+		"empty": "No hay noticias publicadas en español.",
+		"more": "Ver más",
+		"poll": "Encuesta",
+		"pollClosed": "Votación cerrada.",
+		"signInToVote": "Inicia sesión para votar.",
+		"votes": "Votos · {count}",
+		"voteError": "No se pudo guardar el voto.",
+		"category": {
+			"announcement": "Comunicado oficial",
+			"update": "Actualización",
+			"maintenance": "Mantenimiento programado",
+			"event": "Evento",
+			"compensation": "Compensación por interrupciones",
+			"notice": "Aviso general"
+		}
+	},
+	"betaAdmission": {
+		"officialClosed": "El registro aún no está abierto.",
+		"officialDocuments": "Documentos de DinoLegado",
+		"acceptOfficial": "Acepto las condiciones de registro de DinoLegado",
+		"seats": "Capacidad total: {capacity} · Cuentas admitidas: {admitted} · Cupos disponibles: {available}",
+		"confirmAdult": "Confirmo que tengo al menos {age} años.",
+		"deletionContact": "Para solicitar la eliminación de tu cuenta, escríbenos a",
+		"deletionRequest": "Solicitar la eliminación de mi cuenta",
+		"documents": "Documentos de la beta",
+		"terms": "Términos",
+		"privacy": "Privacidad",
+		"acceptTerms": "Acepto los términos",
+		"acceptPrivacy": "Acepto la política de privacidad",
+		"acceptPrivacyLinked": "Acepto {policy}",
+		"privacyPolicy": "la política de privacidad",
+		"acceptBeta": "Acepto las condiciones de BETA-N1",
+		"request": "Continuar",
+		"haveCode": "Ya tengo un código",
+		"haveVerificationCode": "Ya tengo el código de verificación",
+		"code": "Código de verificación",
+		"invitationCode": "Código de invitación",
+		"confirm": "Crear cuenta",
+		"reissue": "Volver a enviar el código",
+		"sent": "Si la solicitud es válida, recibirás un código de verificación.",
+		"confirmed": "Tu cuenta está lista. Ya puedes iniciar sesión.",
+		"staffTitle": "Admisión a la beta",
+		"change": "Tipo de cambio",
+		"configure": "Configurar el registro",
+		"historical": "Contabilizar una cuenta histórica",
+		"open": "Registro abierto",
+		"capacity": "Cupo de cuentas",
+		"historicalId": "Identificador de la cuenta histórica",
+		"founderGem": "Entregar la Gema del Fundador",
+		"founderGemId": "Identificador de la cuenta participante",
+		"reason": "Motivo",
+		"propose": "Proponer cambio de admisión",
+		"closed": "El registro de la beta cerrada está cerrado.",
+		"unavailable": "No se ha podido consultar el estado del registro. Inténtalo más tarde."
+	},
+	"staffQa": {
+		"title": "Acceso administrativo",
+		"unavailable": "Acceso administrativo no disponible.",
+		"login": "Iniciar sesión",
+		"enrol": "Configurar el autenticador",
+		"recover": "Recuperar acceso",
+		"name": "Usuario de personal",
+		"password": "Contraseña de personal",
+		"totp": "Código del autenticador",
+		"authorization": "Autorización de alta",
+		"continue": "Continuar",
+		"recoveryCode": "Código de recuperación",
+		"addKey": "Añade esta clave a tu aplicación de autenticación en modo basado en el tiempo.",
+		"confirm": "Confirmar",
+		"keepCodes": "Guarda estos códigos de recuperación. Solo se muestran una vez.",
+		"logout": "Cerrar sesión",
+		"logoutAll": "Cerrar todas las sesiones",
+		"caseId": "Identificador del caso",
+		"readCase": "Consultar caso",
+		"propose": "Proponer revisión",
+		"operation": "Identificador de operación",
+		"phase": "Paso de la operación",
+		"approve": "Aprobar",
+		"execute": "Ejecutar",
+		"prepare": "Preparar confirmación",
+		"freshCode": "Introduce un código nuevo del autenticador",
+		"apply": "Aplicar",
+		"applied": "Operación confirmada.",
+		"denied": "No se pudo completar la solicitud. Comprueba los datos. Si acabas de usar un código, espera al siguiente."
+	},
+	"accountIdentity": {
+		"settings": "Configuración de la cuenta",
+		"title": "Seguridad de la cuenta",
+		"verified": "Correo verificado.",
+		"email": "Correo electrónico",
+		"currentPassword": "Contraseña actual",
+		"verifyRequest": "Enviar código de verificación",
+		"code": "Código",
+		"verifyConfirm": "Verificar correo",
+		"logoutAll": "Cerrar todas las sesiones",
+		"recoveryRequest": "Recuperar acceso",
+		"newPassword": "Nueva contraseña",
+		"recoveryConfirm": "Cambiar contraseña",
+		"verificationSent": "Se envió el código de verificación.",
+		"recoverySent": "Si la cuenta puede recuperarse, recibirás un código.",
+		"recovered": "Contraseña actualizada. Vuelve a iniciar sesión.",
+		"failed": "No se pudo completar la operación."
+	},
+	"demyomRecoveryRequired": "Esta operación requiere la revisión específica de la maldición de Demyom.",
+	"demyomRecoveryReviewRequired": "Esta operación requiere la revisión específica de la maldición de Demyom.",
+	"brand": {
+		"newsLink": "DinoLegado – Noticias",
+		"homeLink": "DinoLegado – Portada",
+		"slogan": "La aventura continúa"
+	},
 	"common": {
 		"account": "Mi Cuenta",
 		"actions": "Acciones",
@@ -53,11 +326,17 @@
 		"marketOfferUnsold": "Su oferta no encontró comprador.",
 		"ok": "OK",
 		"forumTopicReply": "{name} ha respondido al tema «{topic}».",
-		"devourerAttacked": "¡Alguien intenta quitarte el control de la devoradora!",
-		"devourerSeedsGathered": "¡Has recolectado {amount} semilla(s) de devoradora!",
+		"devourerAttacked": "¡Alguien intenta quitarte el control de la Devorosa!",
+		"devourerSeedsGathered": "¡Has recolectado {amount} semilla de la Devorosa! | ¡Has recolectado {amount} semillas de la Devorosa!",
 		"elementalMasterSphere": "El Maestro Elemental te ofrece: {sphere}",
 		"view": "Ver",
-		"bastilleDayReward": "¡Feliz Fiesta Nacional! Aquí tienes tu regalo del día:<br><br>{rewards}"
+		"bastilleDayReward": "¡Feliz Fiesta Nacional! Aquí tienes tu regalo del día:<br><br>{rewards}",
+		"clanChampionshipReward": "¡Terminó el Campeonato de Clanes! El premio de tu clan:<br><br>{rewards}",
+		"npcMissionsCompleted": {
+			"dinoz": "¡{name} completó todas las misiones de {npc}! Recompensa: {potions} Pociones de la Bruja Lola.",
+			"account": "¡Es la primera vez que tu cuenta completa las misiones de {npc}! Recompensa extra: {potions} Pociones de la Bruja Lola.",
+			"chestWaiting": "Tu recompensa por completar por 1.ª vez las misiones de {npc} no cabe en tu inventario: te espera en un cofre en el lugar de {npc}."
+		}
 	},
 	"homepage": {
 		"connexion": "Conexión",
@@ -69,15 +348,16 @@
 			"message2": "Aquí los Maestros Dinos entrenan a sus compañeros combatiendo contra los monstruos de los alrededores...",
 			"message3": "¡Cuidado! ¡Un Gupión salvaje sale de entre los arbustos!",
 			"message4": "¡Ja! ¡Demasiado fácil!",
-			"message5": "¿Y tú? ¿Listo para criar a tu propio Dino y empezar la aventura?"
+			"message5": "¿Y tú? ¿Listo para criar a tu propio Dino y empezar la aventura?",
+			"versus": "{dinoz} contra {monster}"
 		}
 	},
 	"maintenancepage": {
-		"title": "Mantenimiento",
+		"title": "Mantenimiento de DinoLegado",
 		"description": "El sitio web se encuentra actualmente en mantenimiento. Todo el equipo de administradores está trabajando para actualizar el sitio web, que debería volver a estar disponible lo antes posible. Gracias por su paciencia y comprensión."
 	},
 	"topBar": {
-		"createAccount": "Crear una cuenta",
+		"createAccount": "Crear cuenta",
 		"login": "Acceder",
 		"menu": "Menú",
 		"leftUserMenu": {
@@ -106,7 +386,7 @@
 			"disconnect": "Desconectarse",
 			"system": "Ajustes",
 			"skipLevelAnimation": "Saltar la animación de subida de nivel",
-			"skipFightAnimation": "Mostrar directamente el resultado del combate",
+			"skipFightAnimation": "Mostrar los resultados desde el inicio del combate",
 			"autoReequipItems": "Reequipar automáticamente los objetos consumidos",
 			"bypassGatheringGrid": "Saltar la cuadrícula de recolección",
 			"moveDinozDetailsDownMobile": "Vista móvil: mover información y estados abajo",
@@ -121,8 +401,9 @@
 	},
 	"footer": {
 		"dev": "Desarrolladores:",
-		"info": "Este juego es un fan project de DinoRPG de {motionTwin}.{br}Salvo que se indique lo contrario, todos los elementos gráficos provienen de estos juegos y, por lo tanto, son propiedad de Motion Twin. DinoRPG es Open Source y todo el mundo es bienvenido a participar. Puedes consultar el código fuente en {github}.",
+		"info": "DinoLegado es un proyecto gratuito y no comercial de fans de DinoRPG, el juego de {motionTwin}.{br}Salvo indicación contraria, los recursos gráficos proceden del juego original y pertenecen a Motion Twin. Puedes consultar el código fuente en {github}.",
 		"motionTwin": "Motion Twin",
+		"licenses": "Créditos y licencias",
 		"github": "GitHub",
 		"thanks": "Agradecimientos:"
 	},
@@ -241,34 +522,34 @@
 		}
 	},
 	"pageTitle": {
-		"default": "DinoRPG Hispano",
-		"news": "DinoRPG Hispano [ La actualidad en Dinoland ]",
-		"account": "DinoRPG Hispano [ Información personal ]",
-		"shop": "DinoRPG Hispano [ Tienda : {shop} ]",
-		"faq": "DinoRPG Hispano [ Preguntas y respuestas ]",
-		"guide": "DinoRPG Hispano [ Guía del Juego ]",
-		"items": "DinoRPG Hispano [ Inventario ]",
-		"ingredients": "DinoRPG Hispano [ Ingredientes ]",
-		"ranking": "DinoRPG Hispano [ Gran Hall de la Gloria ]",
-		"dinozShop": "DinoRPG Hispano [ Tienda de Dinos ]",
-		"dinoz": "DinoRPG Hispano [ Ficha de {dinoz} ]",
-		"dinozNaming": "DinoRPG Hispano [ Elegir nombre ]",
-		"levelup": "DinoRPG Hispano [ Subida de nivel para {dinoz} ]",
-		"gather": "DinoRPG Hispano [ {type} ]",
-		"fight": "DinoRPG Hispano [ ¡Combate! ]",
-		"training": "DinoRPG Hispano [ C.E.F ]",
-		"fb_tournament": "DinoRPG Hispano [ Torneo de Fuerzabruta ]",
-		"manageDinoz": "DinoRPG Hispano [ Gestión de mi Dino ]",
-		"market": "DinoRPG Hispano [ Mercado de los Maestros ]",
-		"skillTrees": "DinoRPG Hispano [ Árbol de Competencias ]",
-		"bank": "DinoRPG Hispano [ Banco de Dinoland ]",
-		"admin": "DinoRPG Hispano [ Panel de Admin ]",
-		"moderation": "DinoRPG Hispano [ Moderación ]",
-		"clan": "DinoRPG Hispano [ Clan: {clan} ]",
-		"createClan": "DinoRPG Hispano [ Crear Clan ]",
-		"clansList": "DinoRPG Hispano [ Clanes ]",
-		"dojo": "DinoRPG Hispano [ Dojo ]",
-		"forum": "DinoRPG Hispano [ Foro ]",
+		"default": "DinoLegado",
+		"news": "DinoLegado [ La actualidad en Dinoland ]",
+		"account": "DinoLegado [ Información personal ]",
+		"shop": "DinoLegado [ Tienda : {shop} ]",
+		"faq": "DinoLegado [ Preguntas y respuestas ]",
+		"guide": "DinoLegado [ Guía del Juego ]",
+		"items": "DinoLegado [ Inventario ]",
+		"ingredients": "DinoLegado [ Ingredientes ]",
+		"ranking": "DinoLegado [ Gran Hall de la Gloria ]",
+		"dinozShop": "DinoLegado [ Tienda de Dinos ]",
+		"dinoz": "DinoLegado [ Ficha de {dinoz} ]",
+		"dinozNaming": "DinoLegado [ Elegir nombre ]",
+		"levelup": "DinoLegado [ Subida de nivel para {dinoz} ]",
+		"gather": "DinoLegado [ {type} ]",
+		"fight": "DinoLegado [ ¡Combate! ]",
+		"training": "DinoLegado [ C.E.F ]",
+		"fb_tournament": "DinoLegado [ Torneo de Fuerzabruta ]",
+		"manageDinoz": "DinoLegado [ Gestión de mi Dino ]",
+		"market": "DinoLegado [ Mercado de los Maestros ]",
+		"skillTrees": "DinoLegado [ Árbol de Competencias ]",
+		"bank": "DinoLegado [ Banco de Dinoland ]",
+		"admin": "DinoLegado [ Panel de Admin ]",
+		"moderation": "DinoLegado [ Moderación ]",
+		"clan": "DinoLegado [ Clan: {clan} ]",
+		"createClan": "DinoLegado [ Crear Clan ]",
+		"clansList": "DinoLegado [ Clanes ]",
+		"dojo": "DinoLegado [ Dojo ]",
+		"forum": "DinoLegado [ Foro ]",
 		"missions": "Misiones"
 	},
 	"adminPage": {
@@ -417,6 +698,25 @@
 			}
 		},
 		"history": {
+			"empty": "Todavía no hay movimientos en el historial del clan.",
+			"loadError": "No se pudo cargar el historial del clan.",
+			"retry": "Volver a cargar",
+			"previous": "Página anterior",
+			"next": "Página siguiente",
+			"unknownPlayer": "Jugador desconocido",
+			"system": "Clan",
+			"war": {
+				"attack": "Ataque de guerra",
+				"result": "Guerra finalizada",
+				"matchup": "{attacker} atacó a {defender}.",
+				"details": "Participantes: {count}. Casilla: {x}, {y}.",
+				"lifeLost": "Vida perdida: {life} PV",
+				"defeated": "Derrotado",
+				"unknownDino": "Dino sin nombre registrado",
+				"noLossesRecorded": "Este combate no tiene datos de vida perdida.",
+				"score": "Marcador final: {left} – {right}",
+				"openBoard": "Ver tablero de la guerra"
+			},
 			"type": {
 				"CLAN_CREATED": "El clan ha sido creado.",
 				"PLAYER_JOIN": "Un jugador se ha unido al clan.",
@@ -658,8 +958,8 @@
 			"birthday": {
 				"start": {
 					"title": "¡Feliz cumpleaños, DinoRPG!",
-					"excerpt": "Del 1 al 11 de julio, conéctate cada día para recibir un Ticket de Cumpleaños y probar suerte en el Puerto de Prêche.",
-					"content": "¡El **4 de julio** DinoRPG celebra su cumpleaños! \n\nPara festejarlo, ¡hay una sorpresa esperando a todos los criadores de Dinoland!\n\n## ¡Un regalo cada día!\n\nDel **1 al 7 de julio**, cada día que te conectes recibirás **1 Ticket de Cumpleaños** directamente en tu inventario.\n\n## ¡Rumbo al Puerto de Prêche!\n\nUsa tus tickets para participar en una **cuadrícula de rasca especial de cumpleaños** y probar suerte para ganar muchos tesoros, ¡además de recompensas exclusivas!\n\nCada ticket te permite **rascar 3 casillas**.\n\n¡No olvides conectarte todos los días para multiplicar tus posibilidades!\n\nTodo el equipo de DinoRPG Remastered te agradece que mantengas viva esta aventura. ¡Feliz cumpleaños, DinoRPG!"
+					"excerpt": "Del 1 al 11 de julio, conéctate cada día para recibir un Ticket de Cumpleaños y probar suerte en el Puerto de Santa Moría.",
+					"content": "¡El **4 de julio** DinoRPG celebra su cumpleaños! \n\nPara festejarlo, ¡hay una sorpresa esperando a todos los criadores de Dinoland!\n\n## ¡Un regalo cada día!\n\nDel **1 al 7 de julio**, cada día que te conectes recibirás **1 Ticket de Cumpleaños** directamente en tu inventario.\n\n## ¡Rumbo al Puerto de Santa Moría!\n\nUsa tus tickets para participar en una **cuadrícula de rasca especial de cumpleaños** y probar suerte para ganar muchos tesoros, ¡además de recompensas exclusivas!\n\nCada ticket te permite **rascar 3 casillas**.\n\n¡No olvides conectarte todos los días para multiplicar tus posibilidades!\n\nTodo el equipo de DinoRPG Remastered te agradece que mantengas viva esta aventura. ¡Feliz cumpleaños, DinoRPG!"
 				}
 			},
 			"bastille_day": {
@@ -684,6 +984,14 @@
 		}
 	},
 	"newsPage": {
+		"qaWelcome": {
+			"title": "¡Bienvenidos a DinoLegado!",
+			"content": "Adopta a tu primer Dino, forma tu grupo y sal a explorar Dinoland. Aquí encontrarás las novedades del juego y los anuncios de próximos eventos.\n\n¡Nos vemos en Dinoland!"
+		},
+		"qaChristmasContent": "¡Los Piglous han llegado a Dinoland! Enfréntate a ellos durante el evento de Navidad para tener la oportunidad de conseguir boletos navideños. Llévalos a la Cuadrícula de Navidad en Dinovilla para probar suerte.\n\nLa Gran Cacería de Navidad está disponible hasta el 25 de diciembre. ¡Felices fiestas y buena cacería!",
+		"empty": "Aún no hay noticias publicadas.",
+		"loadError": "No se pudieron cargar las noticias.",
+		"retry": "Volver a cargar",
 		"title": "La actualidad en Dinoland",
 		"overload": "Mostrar noticias antiguas",
 		"noTranslation": "La noticia no ha sido traducida. Consulta las novedades en otro idioma o espera a que se publique una traducción",
@@ -695,7 +1003,7 @@
 			"total_participants": "{qty} votantes"
 		},
 		"roadmap": {
-			"title": "¡Descubre los próximos eventos de DinoRPG Hispano!",
+			"title": "¡Descubre los próximos eventos de DinoLegado!",
 			"small": "Predicción de la Bruja Lola",
 			"help": "¡Haz clic en una actualización de arriba para obtener más información!",
 			"disclaimer": "Las predicciones de la Bruja Lola no son infalibles, por lo que no hay ninguna fecha de lanzamiento disponible para estas novedades. Sin embargo, cada evento será anunciado oficialmente en el sitio cuando llegue el momento.",
@@ -782,7 +1090,8 @@
 		},
 		"roles": {
 			"moderator": "Moderador",
-			"admin": "Administrador"
+			"admin": "Administrador",
+			"gameAdministration": "Administración"
 		},
 		"confirm": {
 			"deleteMessage": "¿Eliminar este mensaje?"
@@ -800,6 +1109,7 @@
 			"loading": "Cargando el historial...",
 			"empty": "No hay acciones de moderación en este tema.",
 			"reason": "Motivo:",
+			"postingSuspended": "La publicación en el foro está suspendida temporalmente para tu cuenta.",
 			"reasonRequired": "El motivo es obligatorio.",
 			"reasonPlaceholder": "Indica el motivo de la eliminación...",
 			"deleteTitle": "Eliminar este mensaje",
@@ -823,6 +1133,7 @@
 			"searchMin": "La búsqueda debe tener al menos {count} caracteres.",
 			"loadTopic": "No se pudo cargar este tema.",
 			"reply": "No se pudo responder.",
+			"editMessage": "No se pudo guardar la edición del mensaje.",
 			"titleLanguagePrefix": "El título debe empezar por [FR], [EN], [ES] o [DE].",
 			"subscription": "No se pudo cambiar el seguimiento de este tema.",
 			"restoreMessage": "No se pudo restaurar este mensaje.",
@@ -846,6 +1157,7 @@
 	"popup": {
 		"dojoConfirmMessage": "¿Quieres construir tu Dojo? Costará 50.000 :gold: ",
 		"confirm": "¿Confirmas esta acción?",
+		"dialogConfirm": "¿Confirmar esta acción?",
 		"confirmBanAction": "¿Confirmas este baneo?",
 		"attention": "Atención",
 		"accept": "Sí",
@@ -957,7 +1269,66 @@
 		"cleanButtonDescription": "Borrar el texto",
 		"buttonValidateAdvEditor": "Validar y enviar el mensaje"
 	},
+	"bankR6": {
+		"description": "Bienvenido al Banco de Dinoland. Soy Rotshil. Aquí puedes comprar Bonos del Tesoro o canjearlos por oro a precios fijos. Los depósitos anteriores se cobran a su vencimiento.",
+		"quantity": "Cantidad",
+		"retryTower": "Recuperar el combate de la Torre",
+		"operation": "Operación",
+		"buy": "Comprar",
+		"buyPrice": "Compra: {gold} monedas por bono",
+		"redeemPrice": "Canje: {gold} monedas por bono",
+		"retry": "Reintentar cambio pendiente",
+		"confirmed": "Cambio confirmado.",
+		"savingsClosed": "Ya no se abren depósitos a interés. Puedes cobrar tus depósitos anteriores cuando venzan.",
+		"resetSavingsWarning": "Perderás también tus depósitos bancarios pendientes."
+	},
 	"toast": {
+		"clanBattle": {
+			"notFound": "Esa batalla no existe.",
+			"notStarted": "La batalla todavía no ha empezado.",
+			"finished": "La batalla ya ha terminado.",
+			"notYourBattle": "Tu clan no participa en esta batalla.",
+			"dinozDead": "A este Dino no le queda vida.",
+			"dinozBusy": "Este Dino no está disponible ahora.",
+			"elsewhere": "El Dino tiene que estar en el lugar de la batalla.",
+			"alreadyIn": "Este Dino ya está en el tablero.",
+			"fallen": "Este Dino cayó en la batalla y no puede volver a entrar.",
+			"level": "En el campeonato solo pueden luchar Dinos de nivel {level} o menos.",
+			"noLevelUp": "Este Dino no puede subir de nivel hasta que termine su batalla del campeonato.",
+			"membershipLocked": "Durante las fases finales del Campeonato de Clanes nadie puede entrar, salir ni ser expulsado de un clan inscrito, ni se puede borrar.",
+			"playerLimit": "Ya tienes el máximo de Dinos en el tablero.",
+			"clanLimit": "Tu clan ya tiene el máximo de Dinos en el tablero.",
+			"entryFull": "La primera columna de tu clan está llena.",
+			"notOnBoard": "Ese Dino no está en el tablero.",
+			"leaveFromEntry": "Un Dino solo puede retirarse desde la primera columna de su clan.",
+			"replayNotYet": "La repetición estará disponible cuando termine la batalla.",
+			"cannotTravel": "Este Dino está luchando en el Campeonato de Clanes: no puede desplazarse hasta que termine la batalla.",
+			"noMoves": "A este Dino no le quedan movimientos.",
+			"notAdjacent": "Un Dino solo avanza una casilla, sin diagonales.",
+			"outside": "Esa casilla está fuera del tablero.",
+			"obstacle": "Hay un obstáculo en esa casilla.",
+			"ally": "Esa casilla la ocupa un Dino de tu clan.",
+			"retry": "El tablero ha cambiado. Inténtalo de nuevo.",
+			"sameClan": "Un clan no puede enfrentarse a sí mismo.",
+			"clanBusy": "Uno de los clanes ya tiene una batalla en curso."
+		},
+		"eventUnavailable": "El tablero de Aniversario solo está disponible en junio.",
+		"dojoUnfundedPrizePool": "La dotación inicial del Inter Dojo necesita financiación acreditada.",
+		"dojoEditionAlreadyOpen": "Ya hay una edición del Inter Dojo abierta.",
+		"bankWeeklyPurchaseLimit": "Has alcanzado el límite semanal de compra o esta operación lo supera.",
+		"bankExchangeConflict": "Esta operación ya tiene otros datos. Revisa el cambio pendiente.",
+		"bankWalletLimit": "La cartera no admite el importe completo.",
+		"bankSavingsClosed": "Ya no se admiten nuevos depósitos a interés.",
+		"interdojoNewEditionsPaused": "Las nuevas ediciones del Interdojo están aplazadas.",
+		"fightReceiptReviewRequired": "No se pudo verificar el resultado. Esta consulta no inicia ni liquida un combate.",
+		"demyomRestriction": {
+			"sell": "Tu Dino está bajo la maldición de Demyom. No podrás venderlo hasta liberarlo de la maldición.",
+			"buy": "Este Dino está bajo la maldición de Demyom. No podrás pujar ni adquirirlo hasta que se libere de la maldición.",
+			"delete": "No puedes eliminar la cuenta mientras uno de tus Dinos esté bajo la maldición de Demyom.",
+			"reset": "No puedes reiniciar la cuenta mientras uno de tus Dinos esté bajo la maldición de Demyom.",
+			"reincarnate": "Tu Dino está bajo la maldición de Demyom. No podrás reencarnarlo hasta liberarlo de la maldición.",
+			"removeStatus": "La maldición de Demyom requiere la cura de Antraxov."
+		},
 		"eventLock": "No puedes hacer esto hasta que termine el evento en curso.",
 		"Account_banned_until": "Tu cuenta está suspendida hasta el {date} a las {time} por el siguiente motivo: {reason}.",
 		"Account_muted_until": "Estás silenciado hasta el {date} a las {time} por el siguiente motivo: {reason}.",
@@ -970,7 +1341,9 @@
 		"action": "Has consumido {value} :irma: y puedes realizar acciones de nuevo.",
 		"resurrect": "Tu Dino ha resucitado.",
 		"egg": "Has abierto un huevo de {value}.",
+		"eggRanked": "¡Del huevo ha nacido un {value} de **rango {rank}**!",
 		"dinozAlreadySelling": "Tu Dino ya está a la venta.",
+		"pendingMarketPurchaseBeforeReset": "Debes resolver tus compras pendientes del mercado antes de reiniciar tu cuenta.",
 		"cannotEquipSellingDinoz": "No puedes equipar objetos a un dino que está en venta",
 		"noPDA": "Necesitas la Piedra en Diamantito Aglomerado para acceder a esta página.",
 		"noPMI": "Necesitas el Pequeño Misionario Ilustrado para acceder a esta página.",
@@ -1137,7 +1510,7 @@
 		"dinozAlreadyConcentrating": "Este Dino ya se está concentrando.",
 		"dinozNotConcentrating": "Este Dino no se está concentrando.",
 		"dinozConcentrating": "Este Dino se está concentrando y no puede hacer ninguna otra acción.",
-		"concentrationInvalidPlace": "El Dino debe estar junto al Sr. Bao.",
+		"concentrationInvalidPlace": "El Dino debe estar junto a Don Baobob.",
 		"concentrationDeadDinoz": "Un Dino muerto no puede concentrarse.",
 		"concentrationUnavailableDinoz": "Este Dino no está disponible en este momento.",
 		"concentrationMissingFlippers": "El Dino debe tener las Aletas para empezar esta concentración.",
@@ -1154,13 +1527,24 @@
 		"fearFactorDesequip": "No puedes quitar la Fuerza brava mientras este Dino esté en un grupo.",
 		"tutorialMovementRestricted": "Por ahora, el tutorial te pide que sigas otro camino.",
 		"tournamentMaxLevelLimitReached": "Tu dino no puede superar el nivel máximo permitido en el torneo.",
-		"Session_expired": "Tu sesión ha expirado. Vuelve a iniciar sesión."
+		"Session_expired": "Tu sesión ha expirado. Vuelve a iniciar sesión.",
+		"clanChampionship": {
+			"closed": "Las inscripciones no están abiertas.",
+			"noClan": "No perteneces a ningún clan.",
+			"noRight": "Solo el líder o un oficial puede inscribir al clan."
+		},
+		"npcMissionChest": {
+			"opened": "¡Recibiste {potions} Pociones de la Bruja Lola por completar todas las misiones de {npc}!",
+			"inventoryFull": "No tienes espacio para 300 Pociones de la Bruja Lola (máximo 999). El cofre te esperará.",
+			"unavailable": "Este cofre ya no está disponible."
+		}
 	},
 	"tooltip": {
 		"gold": "El oro permite comprar nuevos **Dinos** u **objetos** en la tienda.",
 		"item": {
 			"use": "Utilizar **inmediatamente**",
 			"useOff": "Este objeto no puede ser **utilizado**",
+			"open": "**Abrir** el huevo",
 			"equipTitle": "Colocar en **el equipamiento de combate.**&&//Los objetos colocados aquí pueden ser utilizados por tu Dino durante el combate//",
 			"equipDescription": "//Los objetos colocados aquí pueden ser utilizados por tu Dino durante el combate//",
 			"equip": "Este objeto no puede ser **equipado.**",
@@ -1185,9 +1569,9 @@
 		"tabs": {
 			"players": "Jugadores",
 			"average": "Promedio",
-			"event": "Événement - Noël",
-			"eventPlayers": "Événement de Noël - Joueurs",
-			"eventClans": "Événement de Noël - Clans",
+			"event": "Evento de Navidad",
+			"eventPlayers": "Evento de Navidad - Jugadores",
+			"eventClans": "Evento de Navidad - Clanes",
 			"monsterHunt": "Cacería de Monstruos"
 		},
 		"th": {
@@ -1236,7 +1620,7 @@
 			"mdp": "Cambiar la contraseña",
 			"reset": "Reiniciar la cuenta",
 			"delete": "Eliminar la cuenta",
-			"resetDescription": "¿Seguro que quieres empezar de cero? Conservarás tu nombre, tu descripción, tu avatar y tu mensajería. Sin embargo, TODOS TUS DINOZ, TU INVENTARIO Y TU DINERO SE PERDERÁN PARA SIEMPRE. Empezarás la aventura desde cero con 100 000 monedas de oro.",
+			"resetDescription": "¿Seguro que quieres empezar de cero? Conservarás tu nombre, descripción, avatar y mensajes. Perderás para siempre tus Dinos, tu inventario y tus saldos actuales. Recibirás el mismo paquete que una cuenta nueva, con {gold} monedas de oro, {tickets} tickets diarios, bonos del tesoro y objetos iniciales.",
 			"deleteDescription": "ATENCIÓN: ¿Estás completamente seguro de que quieres eliminar tu cuenta? Esta acción borrará PARA SIEMPRE tu progreso, tus dinos, tu inventario y tu perfil. ESTA ACCIÓN ES IRREVERSIBLE."
 		},
 		"changeAvatar": "Cambiar el avatar",
@@ -1270,7 +1654,7 @@
 			"todo": "Próximamente..."
 		},
 		"tabs": {
-			"dinoz": "Mi Dinos",
+			"dinoz": "Mis Dinos",
 			"friends": "Mis Amigos"
 		},
 		"level": "Nivel",
@@ -1301,7 +1685,7 @@
 			"restEnd": "Tu Dino ya ha recuperado la máxima cantidad de puntos de vida descansando.",
 			"dojoTeam": "Este Dino está inscrito en un Torneo Inter-Dojo. No puede superar el nivel {max} mientras el torneo en curso no haya terminado.",
 			"unfreezeCountdown": "Tu Dino se está descongelando y estará disponible en {time}",
-			"defendingDevourer": "Tu Dino está ocupado defendiendo la Devoradora.",
+			"defendingDevourer": "Tu Dino está ocupado defendiendo la Devorosa.",
 			"registeredTID": "Tu dino está inscrito en el próximo TID."
 		},
 		"stateReason": {
@@ -1417,16 +1801,16 @@
 			"Acrobate": "Acróbata",
 			"Choc": "Choque",
 			"OxygenationMusculaire": "Oxigenación muscular",
-			"Vert": "Amuleto verde",
-			"SourceDeVie": "Fuente de Vida",
+			"Vert": "Amuleto Verde",
+			"SourceDeVie": "Fuente de vida",
 			"AcideLactique": "Ácido láctico",
 			"LancerDeRoche": "Lanzarroca",
 			"PeauDeFer": "Piel de rinoceronte",
 			"RiviereDeVie": "Río de vida",
 			"Champollion": "Indino Jones",
-			"ReceptacleAqueux": "Amuleto Acuoso",
-			"MurDeBoue": "Muro de Lodo",
-			"PeauDAcier": "Piel de Mamut",
+			"ReceptacleAqueux": "Amuleto acuoso",
+			"MurDeBoue": "Muro de lodo",
+			"PeauDAcier": "Piel de mamut",
 			"Mutation": "Mutación",
 			"PocheVentrale": "Saco Ventral",
 			"Intelligence": "Inteligencia",
@@ -1434,10 +1818,10 @@
 			"Celerite": "Celeridad",
 			"Concentration": "Concentración",
 			"AttaqueEclair": "Ataque-rayo",
-			"CoupDouble": "Golpe doble",
+			"CoupDouble": "Golpe Doble",
 			"Foudre": "Rayo",
 			"VoieDeKaos": "Vía de Kaos",
-			"PlanDeCarriere": "Plan de carrera",
+			"PlanDeCarriere": "Plan de Carrera",
 			"Adrenaline": "Adrenalina",
 			"VoieDeGaia": "Vía de Gaïa",
 			"DanseFoudroyante": "Danza del rayo",
@@ -1445,22 +1829,22 @@
 			"Surcharge": "Sobrecarga",
 			"SoutienMoral": "Apoyo moral",
 			"Jaune": "Amuleto Amarillo",
-			"CrampeChronique": "Calambre Crónico",
-			"BarriereElectrifiee": "Barrera Eléctrica",
+			"CrampeChronique": "Calambre crónico",
+			"BarriereElectrifiee": "Barrera eléctrica",
 			"Agilite": "Agilidad",
 			"Esquive": "Esquiva",
 			"Elasticite": "Elasticidad",
-			"MaitriseCorporelle": "Dominio Corporal",
-			"CompetenceDouble": "Competencias Dobles",
+			"MaitriseCorporelle": "Dominio corporal",
+			"CompetenceDouble": "Competencias-dobles",
 			"FrenesieCollective": "Frenesí colectivo",
 			"LimiteBrisee": "Ataque límite",
-			"Waikikido": "Waikido",
+			"Waikikido": "Waïkido",
 			"Vigilance": "Vigilancia",
 			"PaumeChalumeau": "Palma Chalum",
 			"ChefDeGuerre": "Líder de Guerra",
 			"Belier": "Bestia",
 			"ChasseurDeGoupignon": "Cazador de Gupión",
-			"SouffleArdent": "Aliento Ardiente",
+			"SouffleArdent": "Aliento ardiente",
 			"ChasseurDeGeant": "Cazador de Gigantes",
 			"CouleeDeLave": "Río de Lava",
 			"BouleDeFeu": "Bola de Fuego",
@@ -1472,11 +1856,11 @@
 			"Sieste": "Siesta",
 			"Meteores": "Meteoros",
 			"Comet": "Cometa",
-			"SelfControl": "Autocontrol",
+			"SelfControl": "Auto-control",
 			"Brave": "Bravo",
 			"Planificateur": "Planificador",
 			"HeritageFaroe": "Herencia Faroe",
-			"PrintempsPrecoce": "Primavera Precoz",
+			"PrintempsPrecoce": "Primavera precoz",
 			"EspritGorilloz": "Espíritu Gorilos",
 			"GardeForestier": "Guardia Forestal",
 			"Fouille": "Excavación",
@@ -1491,7 +1875,7 @@
 			"ResistanceALaMagie": "Resistencia a la Magia",
 			"Ingenieur": "Ingeniero",
 			"CanonAEau": "Torrente de Agua",
-			"Gel": "Hielo",
+			"Gel": "Gel",
 			"DoucheEcossaise": "Ducha Escocesa",
 			"ZeroAbsolu": "Cero Absoluto",
 			"Petrification": "Petrificación",
@@ -1501,13 +1885,13 @@
 			"Magasinier": "Tendero",
 			"Perception": "Percepción",
 			"CoupsSournois": "Golpe Socarrón",
-			"ApprentiPecheur": "Aprendiz de Pescador",
+			"ApprentiPecheur": "Aprendiz de pescador",
 			"CoupFatal": "Golpe Fatal",
 			"EntrainementSousMarin": "Entrenamiento Submarino",
 			"PecheurConfirme": "Pescador confirmado",
 			"Marecage": "Pantano",
 			"EntrainementSousMarinAvance": "Entrenamiento submarino avanzado",
-			"MaitrePecheur": "Maestro pescador",
+			"MaitrePecheur": "Maestro Pescador",
 			"MaitreNageur": "Maestro Nadador",
 			"KarateSousMarin": "Karate submarino",
 			"Sumo": "Sumo",
@@ -1517,7 +1901,7 @@
 			"Cuisinier": "Cocinero",
 			"SangAcide": "Sangre-Ácida",
 			"Regenerescence": "Regenerescencia",
-			"PremiersSoins": "Primeros Auxilios",
+			"PremiersSoins": "Primeros auxilios",
 			"PureeSalvatrice": "Puré Salvador",
 			"AuraHermetique": "Aura Hermética",
 			"CrepusculeFlambloyant": "Crepúsculo Flameante",
@@ -1578,7 +1962,7 @@
 			"Secousse": "Sacudida",
 			"Bulle": "Burbuja",
 			"Electrolyse": "Electrólisis",
-			"MaitreElementaire": "Maestro elemental",
+			"MaitreElementaire": "Maestro Elemental",
 			"Increvable": "Irrompible",
 			"ArmureDeBasalte": "Armadura de Basalto",
 			"Coque": "Cáscara",
@@ -1593,9 +1977,9 @@
 			"PeauDeSerpent": "Piel de serpiente",
 			"PropulsionDivine": "Propulsión divina",
 			"GriffesInfernales": "Garras Infernales",
-			"Rouge": "Amuleto rojo",
+			"Rouge": "Amuleto Rojo",
 			"CriDeGuerre": "Grito de guerra",
-			"FievreBrulante": "Fiebre Ardiente",
+			"FievreBrulante": "Fiebre ardiente",
 			"BenedictionDArtemis": "Bendición de Artemisa",
 			"Joker": "Joker",
 			"ArmureDeFeu": "Armadura de fuego",
@@ -1604,7 +1988,7 @@
 			"PlumesDePhoenix": "Pluma de Fénix",
 			"AcclamationFraternelle": "Llamado fraterno",
 			"PoingDeFeu": "Puño de Brasa",
-			"VideEnergetique": "Vació energético",
+			"VideEnergetique": "Vacío energético",
 			"BouclierDinoz": "Escudo Diniano",
 			"Courbatures": "Adolorido",
 			"ForceControl": "Sabroso",
@@ -1648,13 +2032,13 @@
 			"LonDuhaut": "Pachamama",
 			"SurplisDhades": "Tienda de Hades",
 			"ReceptacleThermique": "Receptáculo térmico",
-			"QiGong": "QiGong",
+			"QiGong": "Qigong",
 			"Sylphides": "Cóndor",
 			"Messie": "Mesías",
 			"Mutinerie": "Motín",
 			"MainsCollantes": "Contacto",
 			"GrosCostaud": "Gran bruto",
-			"OrigineCaushemeshenne": "Origen Chaushemeshiano",
+			"OrigineCaushemeshenne": "Origen caushemeshiano",
 			"Ecrasement": "Aplastamiento",
 			"ForceDeLumiere": "Fuerza de luz",
 			"ChargePigmou": "Carga Pigmou",
@@ -1710,7 +2094,13 @@
 			"Contamination": "Contaminación",
 			"WormCall": "Llamada",
 			"Invisibility": "Invisibilidad",
-			"Yakuzi": "¡¡¡Yakuzi!!!"
+			"Yakuzi": "¡Yakuzi!",
+			"MouktizSummon": "Invocación de Minimouk",
+			"Faster": "Más rápido",
+			"Boom": "Bum",
+			"LastBreath": "Último aliento",
+			"Untouchable": "Intangibilidad",
+			"HealGroup": "Curación de grupo"
 		},
 		"description": {
 			"GriffesEnflammees": "Aumenta la fuerza de todos los **asaltos** de Fuego en 7",
@@ -1748,7 +2138,7 @@
 			"Champollion": "Permite al Dino excavar una casilla adicional",
 			"ReceptacleAqueux": "Anula las competencias esféricas de tipo A y E en Agua de un enemigo",
 			"MurDeBoue": "Absorbe hasta 30 puntos de daños antes de desaparecer pero no resiste a la Sección Kaar-Sher.",
-			"PeauDacier": "Aumenta el máximo de puntos de vida en 100",
+			"PeauDAcier": "Aumenta el máximo de puntos de vida en 100",
 			"Mutation": "Aumenta el máximo de puntos de vida en 30",
 			"PocheVentrale": "Permite al Dino equiparse un objeto de combate suplementario",
 			"Intelligence": "Aumenta la obtención de experiencia al final del combate en un 5%",
@@ -2011,7 +2401,11 @@
 			"TranseNocturne": "El Dino recibe hasta 4 puntos de elementos adicionales distribuidos aleatoriamente según sus afinidades elementales.",
 			"Veilleuse": "Permite que todos los Dinos que siguen a tu Dino también recuperen una acción extra cada día.",
 			"Matelasseur": "Todos tus Dinos recuperan una acción extra cada día (no acumulable).",
-			"WormCall": "Llama a un bebé worm"
+			"WormCall": "Llama a un bebé worm",
+			"MouktizSummon": "Invoca a un Minimouk para que combata a su lado.",
+			"LastBreath": "Envenena a todos los adversarios.",
+			"Untouchable": "Vuelve intangible a un aliado durante un tiempo medio.",
+			"HealGroup": "Cura 1 punto de vida a cada aliado y resucita a los aliados caídos con 1 punto de vida."
 		}
 	},
 	"status": {
@@ -2042,8 +2436,8 @@
 			"37": "Medalla de Oro",
 			"38": "Medalla de Diamante",
 			"39": "Rama florida del Guardián",
-			"40": "Mochila Práctica",
-			"41": "Reencarnación",
+			"40": "Mochila práctica",
+			"41": "Reencarnado",
 			"42": "Renacido",
 			"44": "Copa de Bronce",
 			"45": "Copa de Plata",
@@ -2151,7 +2545,7 @@
 			"gold": "Monedas de oro",
 			"potion_irma": "Poción de la Bruja Lola",
 			"potion_angel": "Poción de Ángel",
-			"cloud_burger": "Nube-Hamburguesa",
+			"cloud_burger": "Nube-hamburguesa",
 			"hot_bread": "Pan caliente auténtico",
 			"meat_pie": "Pastel de Carne",
 			"fight_ration": "Ración de Combate",
@@ -2168,12 +2562,12 @@
 			"poisonite_shot": "Jeringuilla de Venenite",
 			"loris_costume": "Traje de Lori",
 			"vegetox_costume": "Disfraz de Guardia Vegetox",
-			"goblin_costume": "Disfraz de Globlin",
+			"goblin_costume": "Disfraz de Goblin",
 			"pampleboum_pit": "Hueso de Pomelum",
 			"portable_love": "Amor Portátil",
 			"danger_detector": "Detector de Peligro",
 			"pirhanoz_in_bag": "Piranta en bolsita",
-			"devil_ointment": "Ungüento de Demonio",
+			"devil_ointment": "Ungüento del Demonio",
 			"land_of_ashes": "País de cenizas",
 			"abyss": "Abismo",
 			"amazon": "Amazonía",
@@ -2182,12 +2576,21 @@
 			"strong_tea": "Té concentrado",
 			"temporal_stabiliser": "Estabilizador temporal",
 			"elixir": "Elixir",
-			"elixir_of_life": "Elixir de Vida",
+			"elixir_of_life": "Elixir de vida",
 			"banishement": "Destierro",
-			"battering_ram": "Bestia",
+			"battering_ram": "Ariete",
 			"ember": "Brasa",
 			"scale": "Equilibrio",
 			"scale_discharged": "Balanza",
+			"clan_egg_f": "Huevo de rango F",
+			"clan_egg_e": "Huevo de rango E",
+			"clan_egg_d": "Huevo de rango D",
+			"clan_egg_c": "Huevo de rango C",
+			"clan_egg_b": "Huevo de rango B",
+			"clan_egg_a": "Huevo de rango A",
+			"clan_egg_s": "Huevo de rango S",
+			"clan_egg_ss": "Huevo de rango SS",
+			"clan_egg_sss": "Huevo de rango SSS",
 			"beer": "Cerveza",
 			"encyclopedia": "Enciclopedia",
 			"antichromatic": "Anticromático",
@@ -2257,16 +2660,16 @@
 			"christmas_egg": "Huevo de Navidad",
 			"amnesic_rice": "Arroz amnésico",
 			"tik_bracelet": "Brazalete en Tik",
-			"magic_star": "Estrella mágica",
+			"magic_star": "Estrella Mágica",
 			"golden_napodino": "Napodino de oro",
 			"bamboo_friend": "Amigo Bambo",
 			"candle_card": "Vela de Aniversario",
 			"christmas_ticket": "Ticket de Navidad",
 			"tictac_ticket": "Ticket Taque",
 			"anniversary_ticket": "Vela de Aniversario",
-			"easter_egg": "Huevo de la Bruja Lula",
+			"easter_egg": "Huevo de La Bruja Lula",
 			"fire_cracker": "Petardo mágico",
-			"special_potion_irma": "Poción especial de la Bruja Lola",
+			"special_potion_irma": "Poción Especial de la Bruja Lola",
 			"gold100": "Monedas de oro (x100)",
 			"gold500": "Monedas de oro (x500)",
 			"gold1000": "Monedas de oro (x1000)",
@@ -2326,6 +2729,15 @@
 			"ember": "Aumenta un 30% los **asaltos** de Fuego de todos los combatientes.",
 			"scale": "Un Dino muere si tu Dino muere durante el combate.",
 			"scale_discharged": "Un Dino muere si tu Dino muere durante el combate.",
+			"clan_egg_f": "Un huevo ganado en el Campeonato de Clanes. Al abrirlo nace un Dino de rango F, de cualquiera de las razas.",
+			"clan_egg_e": "Un huevo ganado en el Campeonato de Clanes. Al abrirlo nace un Dino de rango E, de cualquiera de las razas.",
+			"clan_egg_d": "Un huevo ganado en el Campeonato de Clanes. Al abrirlo nace un Dino de rango D, de cualquiera de las razas.",
+			"clan_egg_c": "Un huevo ganado en el Campeonato de Clanes. Al abrirlo nace un Dino de rango C, de cualquiera de las razas.",
+			"clan_egg_b": "Un huevo ganado en el Campeonato de Clanes. Al abrirlo nace un Dino de rango B, de cualquiera de las razas.",
+			"clan_egg_a": "Un huevo ganado en el Campeonato de Clanes. Al abrirlo nace un Dino de rango A, de cualquiera de las razas.",
+			"clan_egg_s": "Un huevo ganado en el Campeonato de Clanes. Al abrirlo nace un **Dino demonio** de rango S, de cualquiera de las razas demonio.",
+			"clan_egg_ss": "Un huevo ganado en el Campeonato de Clanes. Al abrirlo nace un **Dino demonio** de rango SS, de cualquiera de las razas demonio.",
+			"clan_egg_sss": "Un huevo ganado en el Campeonato de Clanes. Al abrirlo nace un **Dino demonio** de rango SSS, de cualquiera de las razas demonio.",
 			"beer": "Impide que todos los Dinos recuperen puntos de vida durante el combate.",
 			"encyclopedia": "Aumenta un 15% la experiencia ganada al final del combate.",
 			"antichromatic": "Anula el efecto de los Monocromáticos usados por el rival.",
@@ -2398,10 +2810,10 @@
 			"magic_star": "Estas misteriosas estrellas están repartidas por todo el mundo de Dinoland. ¿Lograrás reunir las 7?",
 			"golden_napodino": "Los Napodinos de oro son monedas de oro macizo de una civilización anterior a Dinovilla. Los coleccionistas las valoran muchísimo, y se dice que dan suerte a los Dinos que las llevan.",
 			"bamboo_friend": "¡Un amigo Bambo vendrá a ayudar a tu Dino durante los combates!",
-			"candle_card": "¡Esta tarjeta de Cumpleaños te da acceso al juego del castillo de arena en el puerto de Prêche!",
+			"candle_card": "¡Esta tarjeta de Cumpleaños te da acceso al juego del castillo de arena en el puerto de Santa Moría!",
 			"christmas_ticket": "Permite jugar al Quitanieves y ganar 1.000 de oro, 5.000 de oro o el Polvorón.",
 			"tictac_ticket": "Estos Tickets Taque te permitirán rebuscar en el jardín de Papy José en busca de los tesoros que enterró su bisabuelo.",
-			"anniversary_ticket": "¡Esta tarjeta de Cumpleaños te da acceso al juego del castillo de arena en el puerto de Prêche!",
+			"anniversary_ticket": "¡Esta tarjeta de Cumpleaños te da acceso al juego del castillo de arena en el puerto de Santa Moría!",
 			"easter_egg": "Un huevo de la Bruja Lula te da un objeto al azar entre todos los que existen en Dinoland. ¿Raro o común? ¿Te acompañará la suerte?",
 			"fire_cracker": "¡Este petardo te permite lanzar fuegos artificiales en Dinovilla para ganar tesoros!",
 			"special_potion_irma": "La famosa Poción de la Bruja Lola permite al Dino que la bebe *jugar una nueva acción de inmediato* sin tener que esperar al día siguiente. Pero solo puedes llevar 3.",
@@ -2439,7 +2851,7 @@
 			"merou_lujidane": "Mero Lujidano",
 			"poisson_vengeur": "Pez Vengador",
 			"an_guili_guilille": "An-Guili-Guila",
-			"globulos": "Globulos",
+			"globulos": "Glóbulos",
 			"super_poisson": "Súper-Pez",
 			"touffe_de_fourrure": "Mechón de pelaje",
 			"roche_radio_active": "Roca radiactiva",
@@ -2452,7 +2864,7 @@
 			"energie_eau": "Energía Agua",
 			"energie_feu": "Energía Fuego",
 			"energie_bois": "Energía Madera",
-			"silex_taille": "Sílex Tallado",
+			"silex_taille": "Sílex tallado",
 			"fragment_de_texte_ancien": "Fragmento de Texto Antiguo",
 			"vieil_anneau_precieux": "Viejo Anillo Precioso",
 			"calice_cisele": "Cáliz cincelado",
@@ -2467,16 +2879,16 @@
 			"flaureole": "Flaureola",
 			"spore_etheral": "Espora etérea",
 			"pousse_sombre": "Brote oscuro",
-			"graine_de_devoreuse": "Semilla de Devoradora",
-			"dent_de_dorogon": "Diente de Dorogon",
-			"bras_mecanique": "Brazo Mecánico"
+			"graine_de_devoreuse": "Semilla de la Devorosa",
+			"dent_de_dorogon": "Diente de Dorogón",
+			"bras_mecanique": "Brazo mecánico"
 		},
 		"description": {
 			"merou_lujidane": "Esta especie, muy común en las aguas de Dinoland, siempre se valora por su sabor acaramelado.",
 			"poisson_vengeur": "Les roba a los ricos para dárselo a los pobres.",
 			"an_guili_guilille": "Aunque la mayoría de las Anguilas son \"eléctricas\", esta especie es refrigerante. Se suele usar para enfriar bebidas o conservar alimentos envolviéndolos con ella.",
-			"globulos": "El Globulos es muy viscoso y blando, pero rebota sorprendentemente bien si lo lanzas contra una pared. ¡Esta curiosa propiedad lo convierte en un juguete muy popular!",
-			"super_poisson": "¡El defensor de los Meros y los Globulos! Nadie conoce la verdadera identidad de Súper-Pez. De hecho, a nadie le ha interesado nunca... Súper-Pez es un héroe muy poco conocido.",
+			"globulos": "El Glóbulos es muy viscoso y blando, pero rebota sorprendentemente bien si lo lanzas contra una pared. ¡Esta curiosa propiedad lo convierte en un juguete muy popular!",
+			"super_poisson": "¡El defensor de los Meros y los Glóbulos! Nadie conoce la verdadera identidad de Súper-Pez. De hecho, a nadie le ha interesado nunca... Súper-Pez es un héroe muy poco conocido.",
 			"touffe_de_fourrure": "¡Un buen puñado de pelaje de bastante calidad! No da para hacerse un abrigo, pero algo es algo...",
 			"roche_radio_active": "Esta roca, extraída de un Groulem que ha mudado, ha sufrido la influencia del éter y ahora tiene una fluorescencia extraña. No se recomienda llevarla encima más de un día, o podrías perder el pelo.",
 			"griffes_acerees": "¡Estas garras dan mucho menos miedo ensartadas en un cordel que en la punta de una pata peluda! Aun así, cuidado no te pinches.",
@@ -2503,48 +2915,48 @@
 			"flaureole": "La Flaureola solo se encuentra en Nimbao. Es muy difícil de recoger: al menor paso en falso, sale volando hacia el cielo...",
 			"spore_etheral": "La espora etérea crece en los islotes de Caushemesh gracias al éter que atraviesa su roca. No se puede comer, pero desprende un olor agradable si se prepara bien.",
 			"pousse_sombre": "El brote oscuro se alimenta de las tinieblas del mundo oscuro para crecer. Al entrar en contacto con los rayos del sol se evapora muy rápido, así que más vale cuidarlo y no exponerlo a la luz del día. Una vez seco, puede conservarse durante muchos años.",
-			"graine_de_devoreuse": "Las semillas de Devoradora son ingredientes rarísimos que solo se consiguen en las Estepas Magnéticas. Además de ser muy raras, los gourmets más exigentes las adoran, lo que les da un precio incalculable.",
+			"graine_de_devoreuse": "Las semillas de la Devorosa son ingredientes rarísimos que solo se consiguen en las Estepas Magnéticas. Además de ser muy raras, los gourmets más exigentes las adoran, lo que les da un precio incalculable.",
 			"dent_de_dorogon": "¡Poca gente puede presumir de tener este trofeo de caza! Este diente de Dorogon recién caído debería venderse a muy buen precio.",
 			"bras_mecanique": "Este artefacto parece una mano. Debe de venir de una tecnología olvidada: aunque ya no funciona, conserva un gran valor."
 		}
 	},
 	"place": {
 		"name": {
-			"port": "Puerto de Prêche",
+			"port": "Puerto de Santa Moría",
 			"market": "Plaza del Mercado",
 			"papy": "Casa de Papy José",
 			"forcebrut": "Fuerzabruta",
 			"dnv": "Dinovilla",
 			"universite": "La Universidad",
-			"fountj": "La Fuente de la Juventud",
+			"fountj": "Fuente de la Juventud",
 			"colesc": "Colinas Escarpadas",
-			"gogtc": "Escalar las Montañas",
-			"goiles": "Cruzar a Nado",
+			"gogtc": "Escalar las montañas",
+			"goiles": "Atravesar a nado",
 			"skull": "Cementerio del Crepúsculo",
 			"goplaz": "Ir a Dinoplaza",
 			"gomisl": "Navegar hacia la Isla de los Monstruos",
-			"auree": "El Lindero del Bosque",
-			"chemin": "Camino Lúgubre",
+			"auree": "Entrada a Grumhel",
+			"chemin": "Camino Tenebroso",
 			"collin": "Colinas Encantadas",
 			"fleuve": "Río Jumin",
-			"camp": "Campamento Korgon",
-			"jungle": "Jungla Salvaje",
-			"garde": "Puerta de Sylvenoire",
-			"gostep": "Cruzar la Puerta de Sylvenoire",
-			"goorg": "Volver a las Gargantas profundas",
-			"gochut": "Volver hacia las Cataratas",
-			"gogrum": "Rodear las Cataratas",
-			"chutes": "Cataratas Mutantes",
+			"camp": "Campamento Korgón",
+			"jungle": "La Jungla Salvaje",
+			"garde": "Puerta de Sylvanegra",
+			"gostep": "Pasar la Puerta de Sylvanegra",
+			"goorg": "Volver a las Gargantas Profundas",
+			"gochut": "Volver hacia las Caídas",
+			"gogrum": "Rodear las Caídas",
+			"chutes": "Caídas Mutantes",
 			"rasca": "Llamar a un Rascafandra",
-			"baobob": "Casa del Sr. Bao Bob",
-			"dome": "Cúpula Soulaflotte",
+			"baobob": "Casa de Don Baobob",
+			"dome": "Sulaflota",
 			"marais": "Pantano Pegajoso",
 			"marais_flood": "Pantano Pegajoso",
 			"marais_fog": "Pantano Pegajoso",
 			"corail": "Minas de Coral",
-			"ilewkk": "La Isla Waikiki",
-			"goport": "Nadar hasta el Puerto de Prêche",
-			"chbroc": "Ir al Taller de Broc",
+			"ilewkk": "Isla Waïkiki",
+			"goport": "Nadar hasta el Puerto de Santa Moría",
+			"chbroc": "Taller de Broc",
 			"broc": "Taller de Broc",
 			"godnv": "Volver a Dinovilla",
 			"dplaza": "Dinoplaza",
@@ -2554,84 +2966,84 @@
 			"clinik2": "Clínica de Dinovilla",
 			"chato": "Castillo de Dinovilla",
 			"poste": "Puesto de Guardia",
-			"portal": "Vía del Templo Celeste",
+			"portal": "Camino hacia el templo celeste",
 			"gocol": "Bajar a las Colinas Escarpadas",
-			"bslt": "Laderas de Basalto",
-			"forges": "Forjas del Gran Todo Caliente",
-			"rashpk": "Ruinas Ashpouk",
-			"fosslv": "Fosselave",
+			"bslt": "Pendientes de Basalto",
+			"forges": "Fraguas del Sr. Todo-Quema",
+			"rashpk": "Ruinas Ashpuk",
+			"fosslv": "Fosalava",
 			"vener": "Guarida del Venerable",
 			"tunel": "Túnel bajo la Rama",
-			"gorges": "Gargantas Profundas",
+			"gorges": "Gargantas profundas",
 			"stunel": "Entrar en el Túnel",
-			"gocamp": "Viajar al Campamento de los Korgons",
+			"gocamp": "Ir al campamento Korgón",
 			"tourbt": "Torre de Karinbao",
-			"toursk": "Ir hacia la Isla Celeste",
-			"gosylv": "Volver al Bosque de Grumhel",
-			"senter": "Frontera Crepitante",
-			"scross": "Cruce de los Nómadas",
-			"svillg": "Puesto Avanzado Rokky",
+			"toursk": "Ir a la Isla Celeste",
+			"gosylv": "Volver a la Jungla de Grumhel",
+			"senter": "Frontera crepitante",
+			"scross": "Encrucijada de los Nómadas",
+			"svillg": "Puesto Rokky",
 			"sking": "Ciudadela del Rey",
-			"spylon": "Pilones de Magnetita",
-			"slake": "Sifón Silbante",
-			"scanyo": "Sendero de Toutemba",
-			"stowr1": "Devoradora del Este",
-			"stowr2": "Devoradora del Norte",
-			"stowr3": "Devoradora del Oeste",
-			"sband1": "Chabolas de los Zaxa",
-			"sband2": "Campamento de los Emmemma",
-			"sband3": "Campamento de los Mattmût",
-			"scampw": "Guarida del Team-W",
+			"spylon": "Pilares de Magnetita",
+			"slake": "Sifón silbante",
+			"scanyo": "Senderos de Tutumba",
+			"stowr1": "Devorosa del Este",
+			"stowr2": "Devorosa del Norte",
+			"stowr3": "Devorosa del Oeste",
+			"sband1": "Tugurio de los Zaxa",
+			"sband2": "Campo de los Emema",
+			"sband3": "Campamento de los Matmût",
+			"scampw": "Guarida del Equipo-W",
 			"scaush": "Confines de las Estepas",
 			"sport": "Puertas de Caushemesh",
 			"sinto1": "Acercarse al Sifón",
-			"iroche": "Cabeza de la isla",
+			"iroche": "Extremo de la isla",
 			"ipont": "Puente",
-			"iporte": "Puerta del Nivel Superior",
+			"iporte": "Puerta al nivel superior",
 			"icite": "Ciudad Arboris",
-			"ilacro": "Lago Celeste",
-			"iplain": "Llanuras Nevadas",
-			"isnow2": "Bosques Helados",
-			"imont": "Monte Sagrado de Everouest",
-			"ihaut": "Cima del Monte sagrado",
+			"ilacro": "Lago celeste",
+			"iplain": "Planicies nevadas",
+			"isnow2": "Bosque de Escarcha",
+			"imont": "Montaña Sagrada de Everoeste",
+			"ihaut": "Cima de la Montaña Sagrada",
 			"voie": "Camino al Observatorio",
 			"observ": "Observatorio",
-			"egout": "Alcantarillas del Palacio",
+			"egout": "Alcantarillas del palacio",
 			"ilac": "Cataratas del Nirvana",
 			"ilac2": "Ala Oeste del Dragón",
 			"prison": "Priranesa",
-			"ville1": "Barrio Exuberante",
-			"ville2": "Barrio Desbordante",
-			"sommet": "Camino al Palacio",
-			"palais": "Palacio del Archidorogon",
+			"ville1": "Barrio exuberante",
+			"ville2": "Barrio prolífico",
+			"sommet": "Camino hacia el Palacio",
+			"palais": "Palacio del Archidorogón",
 			"mport": "Puerto Monstruoso",
-			"mfoutp": "Puesto Avanzado Frutox",
+			"mfoutp": "Puesto de Vanguardia Frutox",
 			"mfpalc": "Palacio del Grotox",
 			"mforst": "Bosque Kaze Kami",
-			"mvoutp": "Puesto Avanzado Vegetox",
+			"mvoutp": "Puesto de Vanguardia Vegetox",
 			"mvpalc": "Palacio de Antraxov",
-			"bkport": "Volver al Puerto de Prêche",
+			"bkport": "Volver al Puerto de Santa Moría",
 			"mcuzco": "Ruinas de Cuzcús",
-			"mcelit": "Campamento de Elit",
-			"tourup": "Ir hacia la Cima de la Torre de Karinbao",
+			"mcelit": "Campo de Élite",
+			"tourup": "Ir a la Cima de la Torre de Karinbao",
 			"dkbao": "Portal",
-			"dkchut": "El abismo de las almas perdidas",
-			"dktow": "La Torre Oscura",
-			"dktow2": "La Torre Oscura, 1.er piso",
-			"dktow3": "La Torre Oscura, 2.º piso",
-			"dktow4": "1.er torreón Oscuro",
-			"dktowa": "2.º torreón Oscuro",
-			"dktowb": "3.er torreón Oscuro",
-			"dktows": "Último torreón oscuro",
+			"dkchut": "Remolino de almas perdidas",
+			"dktow": "La Torre Sombra",
+			"dktow2": "La Torre Sombra 1er. nivel",
+			"dktow3": "La Torre Sombra 2do. nivel",
+			"dktow4": "1er Torreón Sombra",
+			"dktowa": "2do. Torreón Sombra",
+			"dktowb": "3er. Torreón Sombra",
+			"dktows": "Último Torreón Sombra",
 			"fake": "???",
 			"fake2": "????",
-			"gotow": "Entrar en la Torre Oscura",
-			"rechut": "Volver a la superficie",
-			"itlost": "Salir en persecución de Igor",
+			"gotow": "Entrar en la Torre Sombra",
+			"rechut": "Regresar a la superficie",
+			"itlost": "Lanzarse a la búsqueda de Igor",
 			"itotem": "Isla del Tótem"
 		},
 		"description": {
-			"port": "Fundado por unos monjes hace algunas décadas, el Puerto de Prêche prosperó rápidamente gracias al comercio con las Islas Atlanteínas. Como allí abunda el pescado, nunca hay un barco disponible para llevar a los Dinos hasta la primera isla. Así que tendrás que enseñar a nadar a tu Dino o, al menos, conseguirle un flotador antes de poder cruzar.",
+			"port": "Fundado por unos monjes hace algunas décadas, el Puerto de Santa Moría prosperó rápidamente gracias al comercio con las Islas Atlanteínas. Como allí abunda el pescado, nunca hay un barco disponible para llevar a los Dinos hasta la primera isla. Así que tendrás que enseñar a nadar a tu Dino o, al menos, conseguirle un flotador antes de poder cruzar.",
 			"market": "Este lugar es un gran mercado al aire libre donde todo se compra y se vende. Hay muchos mercaderes llegados de todos los rincones de Dinoland, ¡y a veces se pueden conseguir rarezas a muy buen precio! Ten cuidado: a veces también es la guarida de personajes poco escrupulosos que no dudarán en sacarte las monedas de oro que tanto te costó ganar.",
 			"papy": "Papy José es un viejo trotamundos que en su juventud viajó por todos los rincones de Dinoland. Hoy está jubilado, pero sigue contando sus hazañas a los Maestros Dinos que quieran escucharlo. A los más pacientes les propone pequeñas misiones por los alrededores.",
 			"forcebrut": "El Torneo de Fuerzabruta es uno de los lugares más concurridos por los criadores de Dinos. Aquí, los Dinos más poderosos se enfrentan en combates espectaculares para disfrute de todos los espectadores. Por suerte, el Torneo no es solo para la élite, y los criadores jóvenes también pueden venir a entrenar a sus Dinos.",
@@ -2648,7 +3060,7 @@
 			"jungle": "Antiguamente, en esta parte del bosque, que más bien parece una Jungla, vivían unas criaturas extrañas que, según los pocos testimonios, parecían una especie de Monos-Ninja. Pero hace ya décadas que no se ha visto a ninguna de ellas, hasta tal punto que hoy muchos dudan de que hayan existido alguna vez.",
 			"garde": "Esta parte de la Jungla es sin duda una de las más desconocidas de Dinoland. Pocos maestros Dinos se han aventurado en ella, y menos aún han vuelto con vida... ¡La vegetación es tan densa que forma una verdadera muralla infranqueable de varios kilómetros! La única abertura practicable es un pequeño portal construido al borde del bosque de Sylvenoire y protegido por una criatura extraña conocida como «Guardián del Bosque».",
 			"chutes": "Las Cataratas Mutantes son sin duda uno de los mayores misterios de Dinoland. El agua del océano se precipita todo el día en este inmenso agujero sin que su nivel baje. Grandes científicos han imaginado que existe un lugar muy lejano donde el agua vuelve al océano, pero nadie los ha creído nunca.",
-			"baobob": "Bao Bob es un personaje extraño. Asegura ser uno de los representantes de un antiguo pueblo de gigantes que desapareció de la superficie de Dinoland hace cientos de años. Su ojo probablemente ha sido testigo de los secretos mejor guardados de Dinoland. Las historias que cuenta son extraordinarias y divierten mucho a los niños.",
+			"baobob": "Don Baobob es un personaje extraño. Asegura ser uno de los representantes de un antiguo pueblo de gigantes que desapareció de la superficie de Dinoland hace cientos de años. Su ojo probablemente ha sido testigo de los secretos mejor guardados de Dinoland. Las historias que cuenta son extraordinarias y divierten mucho a los niños.",
 			"dome": "Una auténtica ciudad submarina: la Cúpula Soulaflotte alberga a los últimos supervivientes de la civilización de los Atlantes. Antiguamente dominaban las Islas Atlanteínas, pero una extraña enfermedad los exterminó casi por completo. Aun así, la Cúpula sigue siendo magnífica a pesar de los muchos siglos que han pasado.",
 			"marais_flood": "¡Este pantano, que ocupa el centro del archipiélago, es un auténtico problema para los viajeros! Cambia de estado según el día. Dicen que existe desde hace milenios, y algunos incluso piensan que es un gigantesco ser vivo con un sentido del humor pésimo. ¡Hoy el pantano está totalmente inundado! No puedes moverte por él. Tendrás que esperar a mañana para salir de este lodazal.",
 			"marais_fog": "¡Este pantano, que ocupa el centro del archipiélago, es un auténtico problema para los viajeros! Cambia de estado según el día. Dicen que existe desde hace milenios, y algunos incluso piensan que es un gigantesco ser vivo con un sentido del humor pésimo. Hoy el pantano está perdido en la niebla... Seguramente no encontrarás ningún monstruo con el que combatir.",
@@ -2679,9 +3091,9 @@
 			"spylon": "En pleno desierto se alzan los Pilones, una formación natural de Magnetita que crea sin parar arcos eléctricos potentes y peligrosos. Más vale no entretenerse: es muy fácil acabar fulminado.",
 			"slake": "Las arenas movedizas de los alrededores son extremadamente peligrosas: muy ricas en Magnetita, tienen un reflejo que se confunde fácilmente con el agua. Muchos aventureros sedientos han caído en la trampa y han sido tragados vivos. Dicen que con cada víctima el Sifón emite un silbido melodioso, y de ahí su nombre.",
 			"scanyo": "Entre las mesetas altas de Toulaho serpentean los Senderos de Toutemba, conocidos por los muchos Dinos desaparecidos en los derrumbes de Magnetita. El suelo está cubierto de piedras cortantes y ardientes, y las paredes de Magnetita lanzan a menudo arcos eléctricos mortales a través del camino.",
-			"stowr1": "\"Quien capture la Devoradora se hará rico\". Desde hace una eternidad, los Maestros Dinos combaten por mantener o tomar el control de la producción diaria de las valiosas semillas de la Devoradora. Hay tres Devoradoras en las Estepas Magnéticas, pero dicen que todas comparten una misma raíz. ¡Solo un Gran Señor sería capaz de mantener el control de las tres Devoradoras!",
-			"stowr2": "\"Quien capture la Devoradora se hará rico\". Desde hace una eternidad, los Maestros Dinos combaten por mantener o tomar el control de la producción diaria de las valiosas semillas de la Devoradora. Dicen que quien reúna 100 verá cumplido su deseo. Mientras tanto, las semillas se venden a muy buen precio al Mercader Ambulante.",
-			"stowr3": "\"Quien capture la Devoradora se hará rico\". Desde hace una eternidad, los Maestros Dinos combaten por mantener o tomar el control de la producción diaria de las valiosas semillas de la Devoradora. Según las leyendas nómadas, las Devoradoras se alimentan de la sangre derramada por las víctimas que intentan apoderarse de ellas.",
+			"stowr1": "\"Quien capture la Devorosa se hará rico\". Desde hace una eternidad, los Maestros Dinos combaten por mantener o tomar el control de la producción diaria de las valiosas semillas de la Devorosa. Hay tres Devorosas en las Estepas Magnéticas, pero dicen que todas comparten una misma raíz. ¡Solo un Gran Señor sería capaz de mantener el control de las tres Devorosas!",
+			"stowr2": "\"Quien capture la Devorosa se hará rico\". Desde hace una eternidad, los Maestros Dinos combaten por mantener o tomar el control de la producción diaria de las valiosas semillas de la Devorosa. Dicen que quien reúna 100 verá cumplido su deseo. Mientras tanto, las semillas se venden a muy buen precio al Mercader Ambulante.",
+			"stowr3": "\"Quien capture la Devorosa se hará rico\". Desde hace una eternidad, los Maestros Dinos combaten por mantener o tomar el control de la producción diaria de las valiosas semillas de la Devorosa. Según las leyendas nómadas, las Devorosas se alimentan de la sangre derramada por las víctimas que intentan apoderarse de ellas.",
 			"sband1": "Los Zaxa son saqueadores de padres a hijos y, como es lógico, se les aprecia por su trabajo limpio y sin errores. Las guías turísticas de la región hasta recomiendan sus asaltos a caravanas…",
 			"sband2": "Los Emmemma son mercenarios sin piedad, conocidos por su técnica de emboscada “a la antigua”: primero la gran roca al barranco, luego garrotazos hasta que nada se mueva. Solo entonces se recoge el botín. Sin complicaciones ni rollos.",
 			"sband3": "Los Mattmût son especialistas en trampas y juegos amañados. Menos agresivos que sus vecinos, no dejan de ser peligrosos si le tienes cariño a tu oro. Su técnica consiste en agotar al rival con sus cantos tradicionales.",
@@ -2711,10 +3123,10 @@
 			"mfoutp": "Ambos bandos vigilan con atención la zona fronteriza entre Frutox y Vegetox. Este puesto avanzado, controlado por los Frutox, es un lugar estratégico, ya que permite espiar los movimientos Vegetox mientras protege el Palacio real.",
 			"mfpalc": "El Rey de los Frutox se hace llamar el Grotox. Se le suele presentar como el más poderoso de su pueblo, y gobierna con mano de hierro la parte de la Isla de los Monstruos que está bajo su control.",
 			"mforst": "El bosque sagrado Kaze Kami es conocido por ser el lugar donde están enterrados los antiguos Grotox, pero también tiene muchas ruinas antiquísimas que seguramente esconden muchos tesoros, porque apenas se han hecho excavaciones...",
-			"mvoutp": "El Puesto Avanzado Vegetox está escondido en un bosque exuberante. Lo ocupan las fuerzas especiales Vegetox, que se forman en el Campamento de Elit, y allí hay especialistas en estrategia militar.",
+			"mvoutp": "El Puesto de Vanguardia Vegetox está escondido en un bosque exuberante. Lo ocupan las fuerzas especiales Vegetox, que se forman en el Campo de Élite, y allí hay especialistas en estrategia militar.",
 			"mvpalc": "Una auténtica fortaleza que alberga al rey de los Vegetox: el Palacio de Antraxov está claramente muy bien vigilado. Muchos guardias patrullan a su alrededor y a un intruso le costará mucho colarse. El Palacio es magnífico: es un árbol inmenso tallado con decoraciones que te recuerdan a símbolos cuzcusianos.",
 			"mcuzco": "En este rincón aislado de la Isla de los Monstruos se alzan las ruinas de la antigua capital del Imperio de los Monstruos: la poderosa Cuzcús hoy no es más que un montón de piedras invadido por la vegetación, pero los edificios que siguen en pie dan fe de una gran civilización. Bajo estas viejas piedras deben de dormir muchos tesoros...",
-			"mcelit": "En el corazón del territorio Vegetox se alza el campamento de entrenamiento secreto de las fuerzas especiales Vegetox: ¡el Campamento de Elit! En este lugar fortificado, los mejores soldados Vegetox entrenan para ganar algún día la Guerra contra los Frutox. Aunque esa guerra dura desde tiempos inmemoriales, la moral de los soldados sigue intacta.",
+			"mcelit": "En el corazón del territorio Vegetox se alza el campamento de entrenamiento secreto de las fuerzas especiales Vegetox: ¡el Campo de Élite! En este lugar fortificado, los mejores soldados Vegetox entrenan para ganar algún día la Guerra contra los Frutox. Aunque esa guerra dura desde tiempos inmemoriales, la moral de los soldados sigue intacta.",
 			"dkbao": "Al otro lado del portal se alza un lugar desconocido y, sin embargo, extrañamente familiar. Se oyen aullidos a lo lejos. Tu Dino tendrá que mantenerse alerta si quiere sobrevivir.",
 			"dkchut": "A través de la espesa niebla se oye algo así como un rugido lejano: agua que fluye con violencia. Más vale no nadar muy lejos, la corriente es muy fuerte...",
 			"dktow": "Aquí se alza una gran Torre Negra. A primera vista parece deshabitada, pero hay muchos huesos de Dinos amontonados en la entrada. La gran puerta oscura que da paso a la Torre parece entreabierta. Seguramente es mejor no aventurarse más por ahora: ¡entrar en la Torre sería un suicidio!",
@@ -2796,7 +3208,7 @@
 				"description": "«¡La tienda secreta del Team-W tiene todos los objetos de las Estepas Magnéticas en un solo lugar y, sobre todo, a un precio muy razonable!»"
 			},
 			"elit": {
-				"name": "Tienda de Elit",
+				"name": "Tienda de Élite",
 				"description": "En esta Tienda encontrarás varios objetos que las fuerzas especiales Vegetox usan a menudo en sus peligrosas misiones."
 			},
 			"chens": {
@@ -2818,67 +3230,67 @@
 		"name": {
 			"perle": "Perla de la Fuente",
 			"pteroz": "Trofeo de los Teroz",
-			"hippo": "Trofeo de los Hippoclamps",
+			"hippo": "Trofeo de los Hippoclamp",
 			"rocky": "Trofeo de los Rokkys",
-			"quetzu": "Trofeo de los Quetzus",
+			"quetzu": "Trofeo de los Quetzu",
 			"labowi": "Trofeo de los Smogs",
-			"tour": "Vuelta a Dinoland",
+			"tour": "Vuelta al mundo de Dinoland",
 			"vener": "El ojo del Venerable",
-			"taurus": "Taurus el magnífico",
-			"belius": "Belius el ilustre",
+			"taurus": "Taurus el Magnífico",
+			"belius": "Belius El Ilustre",
 			"scorp": "Scorpus el acorazado",
 			"msg": "Sellos homologados",
-			"magnet": "Fragmento de Magnetita Negativa",
+			"magnet": "Trozo de Magnetita Negativa",
 			"plume": "Pluma Sideral",
 			"kaura": "Aura Kabuki",
 			"demon": "Pergamino del Demonio",
 			"pmi": "Pequeño Misionero Ilustrado",
-			"pda": "Piedra de Diamantita Aglomerada",
+			"pda": "Piedra en Diamantito Aglomerado",
 			"fdjv1": "FDJV 2010",
 			"dico1": "Diccionario",
 			"dicarb": "Diccionario Arboris",
-			"caush": "Muñeca Mandrágora",
+			"caush": "Muñeco Mandrágora",
 			"fmedal": "Medallón de 3 ojos",
-			"war1a": "Collar de los Guerreros",
+			"war1a": "Collar de Guerreros",
 			"war1b": "Piedra de Teknotik",
 			"war2a": "Tríada de oscuridad",
-			"war2b": "Pepita de ámbar leonado",
+			"war2b": "Pepita de ámbar-fiera",
 			"war3a": "Paleta de los Infiernos",
 			"war3b": "Clavo de Jade",
-			"war4a": "Escudo Llameante",
-			"war4b": "Piedra de Orientación",
-			"war5a": "Cráneo de Goblin",
-			"war5b": "Campanilla Encantadora",
-			"warfa": "Taza Mog",
+			"war4a": "Escudo en llamas",
+			"war4b": "Piedra de orientación",
+			"war5a": "Cráneo de Gob",
+			"war5b": "Cascabel Encantado",
+			"warfa": "Taza Tozuda",
 			"warfb": "Chokokookie",
 			"warga": "Armad'oro",
 			"wargb": "Botas Demyom",
-			"warha": "Anill'oro",
-			"warhb": "Na'arg",
-			"waria": "Samurái Reluciente",
+			"warha": "Anilloro",
+			"warhb": "Anillazul",
+			"waria": "Samurai Resplandeciente",
 			"warib": "Samurái Fantasma",
 			"waric": "Soldado errante",
 			"warja": "Espada de Maná",
 			"warjb": "Cápsula de Maná",
-			"warjc": "Llama helada",
+			"warjc": "Flama congelada",
 			"warka": "MiniDjinn",
 			"warkb": "Minifrit",
-			"warkc": "Miniggdra",
-			"warla": "Ciudadela del vértigo",
-			"warlb": "Palacio de jade",
-			"warlc": "Isla flotante",
-			"warma": "Supremo Burger de los campeones",
-			"warmb": "Chuleta superior de Gromster",
-			"warmc": "Gallo duro asado",
-			"warna": "Casco Gamba",
-			"warnb": "Anillo Sushi",
+			"warkc": "Minigendro",
+			"warla": "Ciudadela del Vértigo",
+			"warlb": "Palacio de Jade",
+			"warlc": "Isla Flotante",
+			"warma": "Super Dinoburguesa",
+			"warmb": "Chuleta de Gromster",
+			"warmc": "Cocdur horneado",
+			"warna": "Casco Camarón",
+			"warnb": "Sushi de lujo",
 			"warnc": "Cinturón Maki",
-			"waroa": "Retrato de un viejo verde",
-			"warob": "Retrato de un gato ágil",
-			"waroc": "Retrato de un hombre de mirada perdida",
+			"waroa": "Retrato de viejo sabio",
+			"warob": "Retrato de gato sensei",
+			"waroc": "Retrato de jefe dinoafricano",
 			"warpa": "Shiva, dios de la destrucción",
 			"warpb": "Ganesh, dios de la sabiduría",
-			"warpc": "Ananta, rey de los nagas",
+			"warpc": "Ananta, rey de los Nagas",
 			"warqa": "Peluche luminoso",
 			"warqb": "Peluche inflamable",
 			"warqc": "Peluche mojado",
@@ -2909,23 +3321,24 @@
 			"warza": "Orbe del tormento",
 			"warzb": "Orbe de hielo",
 			"warzc": "Orbe de fuego",
-			"ch1x1a": "Copa Pro de Oro",
-			"ch1x1b": "Copa Pro de Plata",
+			"ch1x1a": "Copa de Oro — 1.er Campeonato de Clanes",
+			"ch1x1b": "Copa de Plata — 1.er Campeonato de Clanes",
 			"ch1x2a": "Copa Medium de Oro",
-			"ch1x2b": "Copa Medium de Bronce",
+			"ch1x2b": "Copa de Bronce — 1.er Campeonato de Clanes",
+			"ch1x3a": "Copa de Fases Finales — 1.er Campeonato de Clanes",
 			"ch2x1a": "Copa Pro de Oro",
 			"ch2x2a": "Copa Medium de Plata",
 			"ch2x2b": "Copa Medium de Amatista",
-			"ch2x3a": "Trofeo Starter de Oro",
-			"ch2x3b": "Trofeo Starter de Plata",
+			"ch2x3a": "Trofeo Benjamín de Oro",
+			"ch2x3b": "Trofeo Benjamín de Plata",
 			"ch3x1a": "Dinocolada Sunrise",
 			"ch3x1b": "Dinocolada de Fresa",
-			"ch3x2a": "Tartalagaña de Miel",
-			"ch3x2b": "Tartalagaña de Pistacho",
-			"ch3x3a": "Caramelo masticable dorado",
-			"ch3x3b": "Caramelo masticable",
-			"ch3x4a": "Huevo duro dorado",
-			"ch3x4b": "Huevo duro azulado",
+			"ch3x2a": "Tartiña de Miel",
+			"ch3x2b": "Tartiña de Pistacho",
+			"ch3x3a": "Caramelo Dorado",
+			"ch3x3b": "Caramelo Blando",
+			"ch3x4a": "Huevo dorado",
+			"ch3x4b": "Huevo durazul",
 			"ch4x1a": "Supernova",
 			"ch4x1b": "Sol Carmesí",
 			"ch4x2a": "Llama negra",
@@ -2935,44 +3348,44 @@
 			"ch4x4a": "Cenizas",
 			"ch4x4b": "Montón de cenizas",
 			"ch5x1": "Brote radiante",
-			"ch5x2": "Arbolito sagrado",
-			"ch5x3": "Arbusto celeste",
+			"ch5x2": "Arbusto sagrado",
+			"ch5x3": "Arbusto celestial",
 			"ch5x4": "Árbol divino",
-			"chfx1": "Figura de oro",
-			"chfx2": "Figura de plata",
-			"chfx3": "Figura de bronce",
-			"chfx4": "Figura de plástico",
-			"chgx1a": "Mercenario",
-			"chgx1b": "Héroe celeste",
-			"chgx2a": "Maga",
-			"chgx2b": "Hechicera elfa",
+			"chfx1": "Estatuilla de oro",
+			"chfx2": "Estatuilla de plata",
+			"chfx3": "Estatuilla de bronce",
+			"chfx4": "Estatuilla de yeso",
+			"chgx1a": "Mercenario Plateado",
+			"chgx1b": "Héroe Dorado",
+			"chgx2a": "Hada de Guerra",
+			"chgx2b": "Alquimista Mágico",
 			"chgx3a": "Artista marcial",
 			"chgx3b": "Berserker",
 			"chgx4a": "Antiguo guerrero",
 			"chgx4b": "Sacerdote",
-			"chhx1a": "Mando olvidado por todos",
+			"chhx1a": "Mando olvidado",
 			"chhx1b": "Mando legendario",
-			"chhx2a": "Mando desconocido",
-			"chhx2b": "Mando de lujo a tres manos",
-			"chhx3a": "Súper controlador de segunda mano",
-			"chhx3b": "Súper controlador ancestral",
+			"chhx2a": "Mando enigmático",
+			"chhx2b": "Mando estrambótico",
+			"chhx3a": "Super mando de lujo",
+			"chhx3b": "Super mando épico",
 			"chhx4a": "Controlador de segunda mano",
 			"chhx4b": "Controlador ancestral",
-			"chix1a": "Monolito tresdé",
-			"chix1b": "Lector de discos jajaemedé",
+			"chix1a": "Miniconsola de titanio",
+			"chix1b": "Miniconsola doble pantalla",
 			"chix2a": "Súper Monolito",
 			"chix2b": "Bloque negro",
-			"chix3a": "Monolito gris",
-			"chix3b": "Máquina olvidada por todos",
-			"chix4b": "Jugar y mirar",
+			"chix3a": "Dinoplay",
+			"chix3b": "Miniconsola monolítica",
+			"chix4b": "RubyPlay",
 			"chix4a": "TamagoDino",
-			"chjx1a": "Flor de fuego",
-			"chjx1b": "Estrella de oro",
-			"chjx2a": "Monedas de oro",
-			"chjx2b": "Champiñón para personas pequeñas",
-			"chjx3a": "Caparazón habitado",
-			"chjx3b": "Champiñón agresivo",
-			"chkx1b": "Espada nubosa",
+			"chjx1a": "Bola de Fuego",
+			"chjx1b": "Estrella Dorada",
+			"chjx2a": "Moneda de Oro",
+			"chjx2b": "Hongo Seta",
+			"chjx3a": "Habitante de la Concha",
+			"chjx3b": "Hongo Cabreado",
+			"chkx1b": "Espada nublada",
 			"chkx1a": "Chocobo",
 			"chkx2b": "Tonberry",
 			"chkx2a": "Mog",
@@ -3016,20 +3429,21 @@
 			"hallow": "Especial halloween",
 			"tid1": "Medalla Zen",
 			"tid2": "Maestro Zenit",
-			"gazeli": "Reportero extremo",
-			"hunt1": "Cazador definitivo",
-			"hunint": "Cazador internacional",
-			"xhunt3": "Rey de los Cazadores",
-			"xhunt2": "Príncipe de los Cazadores",
+			"gazeli": "Reportero de lo extremo",
+			"hunt1": "Gran Cazador",
+			"hunint": "Mejor cazador del mundo",
+			"xhunt3": "Cazador estrella",
+			"xhunt2": "Príncipe cazador",
 			"xhunt1": "Cazador real",
-			"cinema": "Película de oro",
-			"cinem2": "Película de plata",
-			"eugene": "Premio Eugenio de Física",
+			"cinema": "El Dinoscar de Oro",
+			"cinem2": "Dinoscar del Jurado",
+			"eugene": "Premio Eu-Genio",
 			"litter": "Premio de Literatura",
 			"clover": "Ganador del DinoLoto",
 			"pac": "Pergamino de las Aptitudes Compiladas",
 			"merguez_card": "Tarjeta de Fidelidad Salchicha Deluxe",
-			"beta": "Hueso de betasaurio"
+			"beta": "Hueso de betasaurio",
+			"founder_gem": "Gema del Fundador"
 		},
 		"description": {
 			"perle": "La perla de la Fuente permite que todos tus Dinos se regeneren cada día en la Fuente de la Juventud.",
@@ -3040,7 +3454,7 @@
 			"labowi": "El profesor Henderson entregó el Trofeo de los Smogs durante la crisis del laboratorio corrupto. Por desgracia, solo se pudo crear un smog en esta búsqueda.",
 			"tour": "¡Este maillot amarillo premia tu magnífica Vuelta a Dinoland! Ahora formas parte de los grandes exploradores de Dinoland.",
 			"vener": "El Ojo del Venerable es un objeto rarísimo. ¡Solo los más grandes Guerreros pueden conseguirlo! Dicen que tiene propiedades mágicas increíblemente poderosas...",
-			"taurus": "Ayudaste a Baobob a devolver al poderoso Moueffe infernal Taurus a las profundidades del Mundo Oscuro. No lo volverás a ver en mucho tiempo, y tu valentía ya empieza a cruzar las fronteras de Dinoland.",
+			"taurus": "Ayudaste a Don Baobob a devolver al poderoso Moueffe infernal Taurus a las profundidades del Mundo Oscuro. No lo volverás a ver en mucho tiempo, y tu valentía ya empieza a cruzar las fronteras de Dinoland.",
 			"belius": "Has eliminado al poderoso Polvorón infernal Belius. Ha vuelto a las profundidades del Mundo Oscuro. Este trofeo te permite desbloquear 3 nuevas razas de Dinos demonio en la tienda demoníaca.",
 			"scorp": "Has expulsado al poderoso Winks infernal Scorpus. Ha vuelto a las profundidades del Mundo Oscuro.",
 			"msg": "Esta reserva ilimitada de sellos homologados por los Servicios Postales Dinozianos valida tu estancia en Dinovilla",
@@ -3125,10 +3539,11 @@
 			"warza": "Este orbe tenebroso premia tu increíble victoria en la 17.ª Guerra del Maná.",
 			"warzb": "Este orbe de hielo del Mont Blanc premia tu valentía en esta 17.ª Guerra del Maná.",
 			"warzc": "Este orbe de fuego griego es el símbolo de tu valentía en la 17.ª Guerra del Maná.",
-			"ch1x1a": "Esta copa premia a los ganadores del 1.er Campeonato de Clanes en Liga Pro: ¡un auténtico objeto de Campeón!",
-			"ch1x1b": "Esta copa premia a los clanes que participaron en las fases finales del 1.er Campeonato de Clanes en Liga Pro: ¡es la marca de una gran hazaña!",
+			"ch1x1a": "Forjada para inmortalizar el histórico 1.er Campeonato de Clanes de DinoLegado. Este trofeo corona a los campeones indiscutibles que alzaron su estandarte en lo más alto de la primera gran conquista.",
+			"ch1x1b": "Recuerdo imborrable del histórico 1.er Campeonato de Clanes de DinoLegado. Premia a los subcampeones que lucharon hasta la última batalla en la gran final inaugural.",
 			"ch1x2a": "Esta copa premia a los ganadores del 1.er Campeonato de Clanes en Liga Medium: ¡una gran distinción reservada a los buenos jugadores!",
-			"ch1x2b": "Esta copa premia a los clanes que participaron en las fases finales del 1.er Campeonato de Clanes en Liga Medium: ¡eso ya no es fácil de conseguir!",
+			"ch1x2b": "Emblema del histórico 1.er Campeonato de Clanes de DinoLegado. Reconoce a los semifinalistas que se abrieron paso entre la élite hasta quedar a un paso de la final.",
+			"ch1x3a": "Testimonio del histórico 1.er Campeonato de Clanes de DinoLegado. Distingue a los clanes que superaron la fase de grupos y dejaron su huella en las fases finales inaugurales.",
 			"ch2x1a": "Esta copa premia a los participantes del 2.º Campeonato de Clanes en Liga Pro: ¡reservada a los jugadores con sed de sangre!",
 			"ch2x2a": "Esta copa premia a los ganadores del 2.º Campeonato de Clanes en Liga Medium: ¡con las felicitaciones del jurado!",
 			"ch2x2b": "¡Esta copa premia a los participantes en las fases finales del 2.º Campeonato de Clanes en Liga Medium!",
@@ -3244,7 +3659,8 @@
 			"clover": "¡Este premio se te entregó por ser el maestro Dino con más suerte de Dinoland en un sorteo del DinoLoto! ¡Felicidades!",
 			"pac": "El Pergamino de las Aptitudes Compiladas es un artefacto elegante que recoge al instante todas las competencias que dominan tus Dinos, y te da una visión clara y detallada de sus talentos de un solo vistazo.",
 			"merguez_card": "Asada a la perfección y sellada por el mismísimo **Vendedor de Salchichas**, esta tarjeta sagrada premia a los estómagos más resistentes. Después de zamparte una cantidad indecente de salchichas, te ascienden al rango de **Gran Glotón Oficial**.",
-			"beta": "¡Felicidades! Fuiste uno de los pioneros de DinoRPG Hispano. Estás listo para afrontar nuevos desafíos, como este betasaurio. ¿O quizá fue un error, al final?"
+			"beta": "¡Felicidades! Fuiste uno de los pioneros de DinoRPG Hispano. Estás listo para afrontar nuevos desafíos, como este betasaurio. ¿O quizá fue un error, al final?",
+			"founder_gem": "Esta gema celebra a quienes dieron los primeros pasos en la beta de DinoLegado. Gracias por ser parte del comienzo de nuestra aventura."
 		}
 	},
 	"action": {
@@ -3263,12 +3679,13 @@
 			"noAction": "Este Dino no puede actuar. Recupera su acción para participar.",
 			"working": "Contribuyendo…"
 		},
+		"recoverDirectFight": "Recuperar combate pendiente",
 		"popupConfirm": "¿Confirmas la acción {action} para tu Dino?",
 		"confirm": {
 			"stop_concen": "Tu Dino puede intentar dejar de concentrarse en cualquier momento.",
 			"enter_portal": "Prepárate bien: ¡nadie sabe qué peligros te esperan al otro lado!",
-			"tower_attack": "Para tomar el control de la Devoradora hay que combatir contra sus defensores actuales. ¿Quieres continuar?",
-			"stop_defend_tower": "Tus dinos dejarán de defender la Devoradora. ¡Otra persona podría tomar el control! ¿Seguro que quieres continuar?"
+			"tower_attack": "Para tomar el control de la Devorosa hay que combatir contra sus defensores actuales. ¿Quieres continuar?",
+			"stop_defend_tower": "Tus dinos dejarán de defender la Devorosa. ¡Otra persona podría tomar el control! ¿Seguro que quieres continuar?"
 		},
 		"description": {
 			"fight": "Busca un monstruo con el que combatir en este lugar.",
@@ -3293,6 +3710,8 @@
 			"daily": "¡Aquí puedes usar tu ticket diario de conexión para conseguir recompensas especiales!",
 			"irma": "Tu Dino ya ha combatido o se ha movido hoy. Puedes usar una *Poción de la Bruja Lola* para hacer una acción extra de inmediato.",
 			"irmas": "Tu grupo de Dinos ya ha combatido o se ha movido hoy. Puedes usar una *Poción de la Bruja Lola por Dino* para hacer una acción extra de inmediato.&&Si alguno de los Dinos tiene acciones gratuitas disponibles, se gastarán primero.",
+			"irma5": "Usa *5 Pociones de la Bruja Lola* de una vez: tu Dino hace una acción ahora y guarda 4 más para después.",
+			"irmas5": "Usa *5 Pociones de la Bruja Lola por Dino*: cada Dino del grupo hace una acción ahora y guarda 4 más para después.",
 			"action": "Tu Dino todavía tiene acciones gratuitas por hacer.",
 			"congel": "¡Permite congelar a tu Dino en la Gruta del Cero Relativo!",
 			"stop_congel": "Puedes descongelar a tu Dino para que vuelva a moverse y combatir.",
@@ -3305,63 +3724,86 @@
 			"CEF": "¡Querido cliente, bienvenido al Centro de Entrenamiento de Fosselave!",
 			"stop_concen": "Tu Dino puede intentar dejar de concentrarse en cualquier momento.",
 			"enter_portal": "El portal hacia el Mundo oscuro está abierto. Tu Dino ya puede cruzarlo.",
-			"tower_attack": "Otro jugador ya controla la Devoradora. Tendrás que combatir para tomar el control y recolectar sus valiosas semillas.",
-			"tower_defend": "Ahora mismo nadie controla la devoradora. ¡Aprovecha para tomar el control!",
-			"stop_defend_tower": "Si sueltas el control de la Devoradora, tendrás que volver a combatir para recuperarlo. ¡Y seguro que otros jugadores esperan esta oportunidad para apoderarse de ella!",
+			"tower_attack": "Otro jugador ya controla la Devorosa. Tendrás que combatir para tomar el control y recolectar sus valiosas semillas.",
+			"tower_defend": "Ahora mismo nadie controla la Devorosa. ¡Aprovecha para tomar el control!",
+			"stop_defend_tower": "Si sueltas el control de la Devorosa, tendrás que volver a combatir para recuperarlo. ¡Y seguro que otros jugadores esperan esta oportunidad para apoderarse de ella!",
 			"build_dojo": "Construir tu Dojo",
 			"dungeon_enter": "Puedes explorar este lugar, ¡pero ten cuidado de no perderte!",
 			"dungeon": "Ver el progreso de la exploración actual...",
-			"dungeon_status": "Tu Dino está explorando una zona..."
+			"dungeon_status": "Tu Dino está explorando una zona...",
+			"npc_mission_chest": "¡Tu cuenta completó todas las misiones de {npc}! Abre el cofre para recibir 300 Pociones de la Bruja Lola.",
+			"demon_shop": "Consulta los demonios disponibles e invoca uno con tickets."
 		},
 		"name": {
 			"fight": "Combatir",
 			"follow": "Seguir",
 			"unfollow": "Dejar de seguir",
-			"levelup": "¡Nivel extra!",
+			"levelup": "¡Nivel suplementario!",
 			"resurrect": "Resucitar",
 			"dig": "Excavar",
 			"cueille": "Recolectar",
 			"fish": "Pescar",
 			"hunt": "Cazar",
 			"seek": "Rebuscar",
-			"energy": "Energizar",
+			"energy": "Energetizar",
 			"anniv": "Castillo de arena",
 			"xmas": "Quitanieves",
 			"tictac": "Tesoro de Papy José",
-			"labo": "Laboratorio del Archidorogon",
+			"labo": "Laboratorio del Archidorogón",
 			"party": "Fuegos artificiales",
 			"concentrate": "Dejar de concentrarse",
-			"market": "Mercado de criadores",
+			"market": "Mercado de los Maestros",
 			"disband": "Disolver el grupo",
 			"daily": "Ticket diario",
 			"irma": "Poción de la Bruja Lola",
-			"irmas": "Pociones de la Bruja Lola: Grupo",
+			"irmas": "Poción de la Bruja Lola: Grupo",
+			"irma5": "Poción de la Bruja Lola x5",
+			"irmas5": "Poción de la Bruja Lola x5: Grupo",
 			"action": "Nueva acción",
 			"congel": "Congelar",
 			"stop_congel": "Descongelar",
 			"rest": "Descansar",
 			"stop_rest": "Dejar de descansar",
-			"itinerant_shop": "Mercader Ambulante",
+			"itinerant_shop": "Mercader ambulante",
 			"reincarnation": "Reencarnación",
-			"change_leader": "Convertirse en Líder",
+			"change_leader": "Convertirse en líder",
 			"fb_tournament": "Tournoi",
 			"CEF": "Centro de Entrenamiento de Fosselave",
 			"stop_concen": "Dejar de concentrarse",
 			"enter_portal": "Entrar en el Portal",
-			"tower_attack": "Controlar la Devoradora",
-			"tower_defend": "Defender la Devoradora",
-			"stop_defend_tower": "Soltar el Control",
+			"tower_attack": "Controlar la Devorosa",
+			"tower_defend": "Defender la Devorosa",
+			"stop_defend_tower": "Dejar el control",
 			"build_dojo": "Construir el Dojo",
 			"dungeon_enter": "Entrar",
-			"dungeon": "Consultar el mapa"
+			"dungeon": "Acceder al plano",
+			"npc_mission_chest": "Recompensa por completar por 1.ª vez",
+			"demon_shop": "Tienda Demonio"
 		}
 	},
 	"fight": {
 		"pageName": "¡Combate!",
+		"continue": "Continuar",
 		"win": "¡**Ganas** este combate!",
 		"lose": "Has **perdido**...",
+		"outcome": {
+			"tie": "Empate",
+			"timeout": "Tiempo agotado",
+			"legacy": "Combate terminado"
+		},
 		"lvlup": "¡Un Dino ha ganado un **nivel extra**!",
 		"showAnimation": "Mostrar el combate",
+		"receipt": {
+			"title": "Recuperar un recibo de combate",
+			"reference": "Referencia exacta del combate",
+			"open": "Consultar recibo"
+		},
+		"playerRecovery": {
+			"receiptReview": "No se pudo verificar el resultado. Esta consulta no inicia ni liquida un combate.",
+			"error": "No se pudo cargar la animación del combate. Puedes consultar el resumen.",
+			"retry": "Reintentar la animación",
+			"returnToDinoz": "Volver al Dino"
+		},
 		"history": {
 			"display": "Mostrar el historial",
 			"hide": "Ocultar el historial"
@@ -3371,8 +3813,24 @@
 		"life": "Vida perdida",
 		"experience": "Experiencia",
 		"gold": "Oro encontrado",
+		"goldEarned": "Oro obtenido",
 		"statusReward": "Has recibido: {reward}",
 		"monster": {
+			"unknown": "Monstruo",
+			"frking": "Grotox",
+			"muking": "Antraxov",
+			"frutox": "Guardia Frutox",
+			"mugard": "Guardia Végétox",
+			"veginf": "Guardia Végétox",
+			"singmu": "Demyom",
+			"singm2": "Demyom",
+			"cuzbos": "Guardián Demyom",
+			"minimo": "Minimouk",
+			"minim2": "Minimouk",
+			"mosqui": "Mouktiz",
+			"mantoo": "Mantooze",
+			"ffrutx": "Frukóptero",
+			"goupi": "Gupión",
 			"goupignon": "Gupión",
 			"wolf": "Lobo",
 			"gluon": "Gluon",
@@ -3467,7 +3925,7 @@
 			"darki2": "Pigmou Oscuro",
 			"darki3": "Winks Oscuro",
 			"taurus": "Taurus",
-			"bao": "Baobob",
+			"bao": "Don Baobob",
 			"gropi": "Gropión",
 			"mimic": "Mímico",
 			"earth2": "Elemental piernas",
@@ -3505,6 +3963,7 @@
 			"healing": "curado"
 		},
 		"step": {
+			"capture": "**{fighter}** ha sido capturado y ha cambiado de bando.",
 			"timeLimit": "El combate durará como máximo {time} unidades de tiempo.",
 			"timeOut": "El combate terminó porque alcanzó su duración máxima.",
 			"arrive": "¡**{name}** ha llegado!",
@@ -3587,7 +4046,7 @@
 		"stop": "Detener la guía"
 	},
 	"gameRules": {
-		"title": "Reglamento de DinoRPG Hispano",
+		"title": "Reglamento de DinoLegado",
 		"version": "Versión: {version}",
 		"registration": {
 			"label": "He leído y acepto el {rules}, versión {version}.",
@@ -3672,6 +4131,51 @@
 			"unlockAt": "Disponible el {date}",
 			"claim": "Recuperar",
 			"maxDeposit": "Depósito máximo: {gold} :gold:"
+		}
+	},
+	"pmi": {
+		"title": "Pequeño Misionero Ilustrado",
+		"navigation": "Misiones de mis Dinos",
+		"openDinozMenu": "Abrir el menú de mis Dinos",
+		"closeDinozMenu": "Cerrar el menú de mis Dinos",
+		"back": "Volver a mis Dinos",
+		"view": "Ver",
+		"profileLink": "Ver ficha de {dinoz}",
+		"detail": "Detalle",
+		"detailLink": "Ver misiones de {dinoz}",
+		"detailTitle": "Misiones de {dinoz}",
+		"accountCount": "Total de la cuenta: {completed} de {total} misiones visibles completadas",
+		"dinozCount": "{completed} de {total} misiones visibles completadas",
+		"frozen": "Congelado",
+		"noDinoz": "Tu cuenta no tiene Dinos.",
+		"notOwned": "Necesitas el Pequeño Misionero Ilustrado para consultar estas misiones.",
+		"unknownNpc": "Personaje",
+		"unknownMission": "Misión",
+		"unknownPlace": "Lugar sin nombre",
+		"rewards": {
+			"title": "Recompensas",
+			"label": "Recompensas de {mission}",
+			"nominal": "Recompensa nominal",
+			"received": "Recibido según el historial",
+			"unverified": "El historial disponible no acredita qué se recibió.",
+			"emptyCatalog": "El catálogo no indica recompensas.",
+			"emptyReceipt": "El registro no contiene recompensas para mostrar.",
+			"unknown": "Recompensa de misión",
+			"xp": "{value} XP",
+			"gold": "{value} monedas de oro",
+			"quantity": "{quantity} × {name}",
+			"effect": "Estado obtenido: {name}",
+			"removedEffect": "Estado eliminado: {name}"
+		},
+		"dinoz": "Dino",
+		"loading": "Cargando misiones…",
+		"unavailable": "El PMI no está disponible para este Dino.",
+		"empty": "No hay misiones que mostrar.",
+		"step": "Paso {step}",
+		"status": {
+			"AVAILABLE": "Disponible",
+			"IN_PROGRESS": "En curso",
+			"COMPLETED": "Completada"
 		}
 	},
 	"npc": {
@@ -3895,7 +4399,7 @@
 				"where": "Hay muchos Rascafandras en las aguas de los alrededores, solo hay que saber llamarlos.",
 				"call": "(suspiro)... En realidad, hace falta un objeto especial: un reclamo para Rascafandras. Es una pequeña flauta que se mete en el agua y que imita las ondas del gran tiburón negro maléfico de los abismos pestilentes, la comida favorita de los Rascafandras. Entonces acuden corriendo y puedes usar uno para ir a la Cúpula.",
 				"appeau": "Sí. El reclamo para Rascafandras se fabrica con espinas de Rascafandra viejo. Pero cuanto más viejos son, peor carácter tienen y más peligrosos se vuelven...",
-				"old": "Tengo un amigo pescador en el Puerto de Prêche. Si no te da miedo el peligro, puedo pedirle que te lleve a cazar al viejo Rascafandra gigante... Ve a verlo de mi parte, se llama Jovezboze.",
+				"old": "Tengo un amigo pescador en el Puerto de Santa Moría. Si no te da miedo el peligro, puedo pedirle que te lleve a cazar al viejo Rascafandra gigante... Ve a verlo de mi parte, se llama Jovebozé.",
 				"thanks": "Le deseo una buena estancia en las Islas Atlanteínas."
 			},
 			"choice": {
@@ -3907,19 +4411,411 @@
 				"old": "Ejem..."
 			}
 		},
+		"monislResearch": {
+			"hindy": "Hindy Anne",
+			"mayinca": "Profesor Mayinca",
+			"forest": "Hindy Anne te saluda al verte en el bosque.",
+			"partnership": "Las inscripciones de las ruinas podrían llevarnos a un tesoro. ¿Quieres ayudarme a descifrarlas?",
+			"mayincaRoute": "Busca al profesor Mayinca en la Universidad. Enséñale las inscripciones que te he dado.",
+			"university": "Puedo estudiar las inscripciones. Déjame ver las notas de Hindy.",
+			"working": "Aún estoy descifrando las inscripciones. Vuelve cuando haya terminado.",
+			"artifacts": "Ya puedo leer las inscripciones. Elige una antigüedad para pagar el trabajo.",
+			"noArtifacts": "Ya he descifrado las inscripciones. Tráeme una antigüedad para pagar el trabajo.",
+			"rejectedArtifact": "He recibido la pieza, pero no sirve para pagar el estudio. Puedes presentar otra.",
+			"decoded": "Las inscripciones señalan el Templo de Quetzaco. Dale la traducción a Hindy.",
+			"returnForest": "Hindy te recibe de nuevo en el bosque.",
+			"temple": "Ya puedes explorar el Templo de Quetzaco desde el bosque.",
+			"waitObjective": "Vuelve a consultar al profesor Mayinca.",
+			"choice": {
+				"treasures": "Preguntar por los tesoros",
+				"accept": "Aceptar la propuesta",
+				"inscriptions": "Mostrar las inscripciones",
+				"refresh": "Consultar la espera",
+				"follow": "Seguir a Hindy al templo",
+				"art1": "Entregar el Anillo Antiguo",
+				"art2": "Entregar el Cáliz Cincelado",
+				"art3": "Entregar el Collar Karat",
+				"art": "Entregar el Sílex",
+				"artu": "Entregar el Fragmento Antiguo de Texto",
+				"who": "Preguntar quién es",
+				"what": "Preguntar por su trabajo",
+				"where": "Preguntar dónde estáis",
+				"cuz": "Preguntar por Cuzcús",
+				"askProposal": "Preguntar por la propuesta",
+				"askDetails": "Escuchar los detalles",
+				"decline": "Rechazar la propuesta",
+				"speak": "Hablar con el profesor",
+				"repeat": "Pedir que repita",
+				"respond": "Responder al profesor",
+				"understand": "Escuchar al profesor",
+				"requestTranslation": "Pedir una traducción",
+				"ackTranslation": "Preguntar por la traducción",
+				"askFees": "Preguntar por los honorarios",
+				"askAntiques": "Preguntar qué antigüedades acepta",
+				"continueResearch": "Escuchar a Mayinca",
+				"askDaughter": "Preguntar por su hija",
+				"askTreasure": "Preguntar por el tesoro",
+				"listenLegend": "Escuchar la leyenda",
+				"askCurse": "Preguntar por la maldición",
+				"thankMayinca": "Despedirse del profesor",
+				"listenReturn": "Responder a Hindy",
+				"showTranslation": "Mostrar la traducción y las notas",
+				"headOut": "Salir hacia el templo",
+				"askWhereRuins": "Preguntar dónde estáis",
+				"askNextRuins": "Preguntar qué hacer ahora",
+				"enterRuins": "Explorar las ruinas",
+				"tres": "¿Qué tesoro?",
+				"money": "¿Cuánto nos darían por ella?",
+				"money2": "Sí, pero ¿cuánto vale?",
+				"maudit": "¿Y la maldición?",
+				"search": "¿Y tú qué harás?"
+			},
+			"who": "Soy Hindy Anne Jones. Puedes llamarme Anne.",
+			"what": "Estudio cómo vivían y se organizaban los pueblos monstruosos.",
+			"where": "Antes del Gran Cataclismo, la capital de Cuzcús se alzaba donde ahora crece este bosque.",
+			"cuz": "Frutox y Vegetox compartían aquel reino. Puede que aún queden tesoros bajo las ruinas.",
+			"treasure": "Puede que haya encontrado una pista. Necesito un socio para seguirla.",
+			"proposal": "Tengo un mapa de un templo, escrito en una lengua anterior al Cataclismo.",
+			"declined": "De acuerdo. Seguiré en el bosque si cambias de opinión.",
+			"greeting": "Mayinca te habla en una lengua que no reconoces.",
+			"introductions": "Perdona, estaba practicando una lengua de los monstruos de antes del Cataclismo.",
+			"conversation": "Mayinca se entusiasma explicando los sonidos y el ritmo de aquella lengua.",
+			"question": "Me he distraído. ¿Qué te trae a la Universidad?",
+			"notes": "Veamos ese texto. Así podré decirte cuánto me llevará traducirlo.",
+			"translationReady": "He terminado la traducción de tus inscripciones.",
+			"fee": "El texto describe cómo localizar Quetzaco con las estrellas. Antes de darte mis notas, hablemos del pago.",
+			"antiquities": "Acepto antigüedades de calidad. Puedes buscarlas excavando o en el mercado.",
+			"mayincaDaughter": "Llévale la traducción a Hindy y dale recuerdos de mi parte.",
+			"oldTreasure": "Hindy es mi hija. Busca el tesoro del último emperador de Cuzcús.",
+			"treasureLegend": "Según los textos, el emperador escondió el tesoro durante el Gran Cataclismo.",
+			"curseLegend": "Las leyendas hablan de una fortuna, pero también advierten de una maldición.",
+			"mayincaWarning": "Los relatos mencionan a un guardián. Tened cuidado si decidís seguir buscando.",
+			"mayincaFarewell": "Gracias por la antigüedad. Dile a Hindy que tenga cuidado.",
+			"translationPrompt": "¿Qué has averiguado? Necesito ver las notas del profesor.",
+			"translationRead": "Las referencias a las constelaciones señalan un lugar cercano.",
+			"templeLead": "Estamos cerca. Prepárate antes de entrar en el Templo de Quetzaco.",
+			"ruins": "Lo conseguimos. Gracias por ayudarme a atravesar el Templo de Quetzaco.",
+			"oldCapital": "Estamos al sureste del bosque. Estas ruinas parecen las de Cuzcús, la antigua capital de los monstruos.",
+			"searchRuins": "Quiero explorar la ciudad. Quizá aún queden tesoros bajo las ruinas.",
+			"cuzcusEntrance": "Entre la vegetación, encontráis una entrada a las salas enterradas de Cuzcús.",
+			"cuzcusTreasure": "¡Lo conseguimos! ¡Hemos encontrado el tesoro de las ruinas de Cuzcús!",
+			"cuzcusEngraving": "Fíjate en el grabado. Tiene siglos y demuestra que Frutox y Vegetox gobernaban juntos el Imperio de los Monstruos.",
+			"cuzcusRoyalFamilies": "Grotox y Antraxov llevan generaciones enfrentados porque cada familia se cree la única heredera de Cuzcús. La tablilla demuestra que las dos compartían el trono.",
+			"cuzcusTabletValue": "Podría salvar miles de vidas. Su valor arqueológico es incalculable y su sitio está en un museo. Quédate con el oro que encontraste en las ruinas.",
+			"cuzcusCurse": "Tus Dinos tienen un aire a Frutox. Quizá en combate descubras algo más. Aprovecha la maldición para ver a Grotox y enséñale la tablilla. Hay que convencerlo de que hable con Antraxov, el rey de los Vegetox.",
+			"cuzcusBorder": "Me quedo aquí. Estamos cerca de la frontera y quiero buscar un paso hacia territorio Vegetox."
+		},
+		"monislPeace": {
+			"monisl_pepper": {
+				"choice": {
+					"go": "Ir a ver al Sargento",
+					"hi": "¿Sargento?",
+					"euh": "Pues... esto...",
+					"yes": "¡Sí!",
+					"yes2": "Sí, ¡sargento instructor!",
+					"ok": "Eh...",
+					"yes3": "¡SÍ! ... ¡Sargento Instructor!",
+					"missions": "SÍ, ¡SARGENTO INSTRUCTOR!"
+				},
+				"begin": "Te informas sobre el entrenamiento y te indican que es necesario que te dirijas al Sargento-Instructor Pepper. Lo encontrarás en algún lugar apartado y tranquilo del Puesto de Vanguardia en esta hora del día.",
+				"go": "... Zzzz .... zzz",
+				"hi": "¡SÍ! ¡¡EN GUARDIA!! ¡¿Quién eres tú?! ¡Otra vez un mequetrefe que interrumpe mi meditación cotidiana! ¡DOSCIENTAS FLEXIONES! ¡INMEDIATAMENTE!",
+				"euh": "¡AH! Ya me acuerdo. Tú eres el CADETE que nuestro Gran Antraxov - ¡EN GUARDIA! - nos ha pedido que entrenemos... Vamos a ver... El SEÑOR CADETE quiere aprender a capturar monstruos, ¿es eso?",
+				"yes": "SÍ, ¡SARGENTO INSTRUCTOR!",
+				"yes2": "Mejor así... lo prefiero. Voy a preparar algunos asuntillos. Luego pasaremos a COSAS SERIAS. Espero que EL CADETE no tenga miedo de los golpes, ¡pues mi entrenamiento especial no es válido para los FLOJOS!",
+				"ok": "NO LE OIGO, ¡¡CADETE!!",
+				"yes3": "Bien, bien. ¡EN GUARDIA! ¡Y no te muevas hasta mi vuelta!",
+				"missionsBegin": "¡EN GUARDIA! CADETE, no te despistes, ¡escucha mis instrucciones!",
+				"missions": "",
+				"gloveBegin": "¡ANDA MIRA! Hola, ¡CADETE! ¿ALGUNA NOVEDAD?"
+			},
+			"monisl_antraxov_glove": {
+				"choice": {
+					"sorry": "Así es. Lo siento...",
+					"sorry2": "Lo lamento.",
+					"gant": "¿Un Guante de Captura?"
+				},
+				"begin": "¡¡KSSS!! ¡¡KSSS!! He sabido que has fracasado en tu entrenamiento para capturar monstruosss.",
+				"sorry": "El Ssssargento Pepper es muy esssstricto y exige mucha disciplina. No soporta cuando no se sigue estrictamente sus órdenes... Posiblemente no te tomaras en serio el entrenamiento, especialmente al principio.",
+				"sorry2": "No te preocupes. Afortunadamente, hay una sssssolución alternativa al entrenamiento físico... Es perfecta para los principiantes: ¡sssssse trata de un Guante de Captura que no requiere ningún tipo de aprendizaje especial!",
+				"gant": "Sí... como se trata de un objeto top-secret, le pediré al Sargento Pepper de confiarle uno a tu Dinos. Tendrás que ofrecerle algo a cambio, pues es muy sussss... sususss... ssssssusceptible. Ve a verlo de mi parte."
+			},
+			"name": {
+				"pepper": "Sargento Pepper",
+				"antraxov": "Antraxov",
+				"grotox": "Grotox"
+			},
+			"cast": {
+				"frking": "Grotox",
+				"frutox": "Guardia Frutox",
+				"muking": "Antraxov",
+				"mugard": "Guardia Vegetox"
+			},
+			"sceneUnavailable": "No se ha podido mostrar la escena. Puedes continuar la conversación.",
+			"outpostWarning": "¡Detened a este Masalládalagua! Ksss... ¡Órdenes del Gran Antraxov!",
+			"monisl_antraxov_seed": {
+				"choice": {
+					"ask": "¿Eres el señor Antraxov?",
+					"explain": "Explicarle todo",
+					"euh": "Pues... Esto... ¿sí?",
+					"how": "¿Cómo puedo convencerle?",
+					"what": "Perdón, pero... ¿quiere que le traiga el qué?",
+					"whatfor": "¿Y para qué la necesita?",
+					"where": "¿Dónde puedo encontrar la \"Dioneta\", pues?",
+					"ok": "De acuerdo.",
+					"give": "Entregar la Semilla de la Devorosa"
+				},
+				"begin": "...........",
+				"ask": "¡¡¡KSSSSS!!! Así es, ¿quién si no? ¡Habla! No tengo tiempo para gente como tú.",
+				"explain": "KSSSSS... ¿Y piensas que voy creerme todo lo que me digas así como así?",
+				"euh": "KSSSS... KSSS... KSSS... Eso significaría el fin de la guerra. Mis ancestros me han confiado la responssssssabilidad de vencer. No puedo renunciar tan fácilmente.",
+				"how": "Ssssi tanto insistessss en que la guerra sea parada, entonces arréglatelas para no dejarme otra opción: ¡tráeme una Dioneta!",
+				"what": "Una Dioneta. Se trata de una Planta Legendaria que antaño crecía prósssssssperamente en nuestra Isssla. Desafortunadamente, hace tiempo que desapareció...",
+				"whatfor": "Mi Palacio se construyó en la madera de la mayor Dioneta de la Isla. Pero el Palacio tiene varios siglos y es viejo. Me gustaría plantar una nueva Dioneta para mis descendientesssss.",
+				"where": "Ya no crece aquí desde el Gran Cataclismo. Hay viajeros que dicen haber visto algunas supervivientes lejos de aquí, al oeste, más allá de la Gran Jungla. Si no me equivoco, su nombre es \"Grumhel\".",
+				"ok": "Vuelve cuando hayas obtenido una Dioneta. Ya hablaremos entonces de nuestra hisssstoria de guerra.",
+				"give": "¡KSSSS! ¡Una Semilla de la Devorosa! No pensssé que pudieras traerme una. Ahora podemos hablar de la guerra.",
+				"missingSeed": "Te falta una Semilla de la Devorosa."
+			},
+			"monisl_antraxov_truce": {
+				"choice": {
+					"thx": "Genial, ¡gracias!"
+				},
+				"begin": "... Has mantenido tu palabra. Acepto encontrarme con Grotox en las ruinas que descubriste para llegar a un acuerdo de paz.",
+				"thx": "Esta guerra estúpida ya ha durado bastante. Ve a ver a Grotox para informarle. ¡Nos encontraremos en las Ruinas!"
+			},
+			"monisl_grotox_truce": {
+				"choice": {
+					"thx": "¡Estupendo!"
+				},
+				"begin": "Grrr... ¡Ajá! Entonces Antrrraxov quiere verme en las ruinas. Bueno, entonces, allá voy.",
+				"thx": "Nos vemos allí."
+			},
+			"monisl_peace_meeting": {
+				"choice": {
+					"watch": "Observar",
+					"end_grotox1": "Continuar",
+					"end_antrax2": "Continuar",
+					"end_grotox2": "Continuar",
+					"end_antrax3": "Continuar",
+					"end_grotox3": "Continuar",
+					"end_grotox4": "Continuar",
+					"end_antrax4": "Continuar",
+					"end_grotox5": "Continuar",
+					"end_antrax5": "Continuar",
+					"end_come": "Continuar",
+					"confirm": "Confirmar y salir"
+				},
+				"begin": "¡Oh! ¡Es genial lo que hemos conseguido hacer! Estoy orgullosa de ti. Gracias a nuestro esfuerzo y trabajo, ¡la Guerra de Isla de Monstruos terminará hoy mismo!",
+				"end_antrax1": "Grotox...",
+				"end_grotox1": "Antraxov...",
+				"end_antrax2": "Pienso que lo mejor será hacer las paces.",
+				"end_grotox2": "Todos estos muertos... ¿para nada?",
+				"end_antrax3": "Aquí están las pruebas: ¡nuestras dos civilizaciones controlaban juntas Cuzcús!",
+				"end_grotox3": "Sí... La razón de nuestro conflicto pudo haber sido evitada... y no tiene sentido que continúe...",
+				"end_grotox4": "Entonces, ¿las paces?",
+				"end_antrax4": "Sí. Pero hará falta tiempo antes de que nuestros pueblos olviden esta guerra.",
+				"end_grotox5": "Tenemos que ayudarles.",
+				"end_antrax5": "Cierto, es nuestro deber.",
+				"end_come": "Antes de partir, los dos dirigentes te solicitan que vayas a verlos en sus respectivos Palacios. Aparentemente quieren ofrecerte un obsequio.",
+				"confirm": "La reunión ha terminado."
+			},
+			"monisl_grotox_pmi": {
+				"choice": {
+					"obj": "¡Qué bien!",
+					"take": "Coger el objeto"
+				},
+				"begin": "¡Hola de nuevo! Tengo algo parrraaa ti.",
+				"obj": "Hace tiempo, un viajero, de nombre \"Mandrrrrrágorrrra\", atravesó nuestra isla. Nos dejó este objeto, ¡seguro que te puede ser útil en tus aventuras! Úsalo bien.",
+				"take": "Has obtenido el Pequeño Misionero Ilustrado. Puedes consultarlo en el menú lateral.",
+				"thanks": "Gracias de nuevo por tu ayuda. Ahora tengo que ocuparrrrrme de rrrreconstruir nuestrro Rrreino."
+			},
+			"monisl_antraxov_training": {
+				"choice": {
+					"ok": "¡Qué bien! Gracias.",
+					"why": "¿Por qué?",
+					"go": "¡Me interesa!"
+				},
+				"begin": "¡Hola! ¿De nuevo aquí? Ten, aquí tienes una recompensa para ti.",
+				"ok": "Como ya ssssabrásss, mi pueblo siempre ha defendido nuestro Puesto de Vanguardia sin fallar. Se trata de un lugar muy importante para nosotros.",
+				"why": "Ahora que la guerra ha terminado, el secreto ya no es importante. Hemos hecho investigaciones militares y hemos conseguido desarrollar un método para capturar monstrrrrruos... Esto requiere mucho entrenamiento, pero esta técnica, una vez adquirida, puede ser muy poderosa...",
+				"go": "Sí... ji, ji. Mi recompensa consiste en permitir a tus Dinos sssssseguir este entrenamiento. He dado órdenes para que puedassss ir a nuestro Puesto de Vanguardia. ¡Buena suerte!"
+			},
+			"monisl_antraxov_cure": {
+				"choice": {
+					"heal1": "¡De nada!",
+					"heal2": "De acuerdo.",
+					"yes": "Sí, por supuesto",
+					"no": "No, está bien así, gracias."
+				},
+				"begin": "Muchas gracias por habernos ayudado a parar esta guerra. Nuestros esfuerzos se concentran ahora en la felicidad de nuesssstros dos pueblos.",
+				"heal1": "Si uno de estos Dinos sigue bajo la maldición del Guardia de Cuzcús, no dudes en traérmelo. Lo curaré yo mismo.",
+				"heal2": "Veo que tu Dino está bajo la maldición del Guardia de Cuzcús... Creo que puedo curarlo. ¿Estásssss de acuerdo?",
+				"yes": "¡¡KSSSS!! ¡¡KSSSS!! ¡¡KSSS!! ... ¡Ya está! La maldición ha desaparecido.",
+				"no": "Kssss... Como quieras."
+			}
+		},
+		"monislWar": {
+			"name": {
+				"frutox": "Guardia Frutox",
+				"vegetox": "Guardia Vegetox",
+				"grotox": "Grotox"
+			},
+			"wait": "Tiempo restante para la audiencia",
+			"grotoxStart": "¡Ningún soldado insulta a mis antepasados! ¡Guardias!",
+			"grotoxEnd": "Tú no eres un soldado cualquiera…",
+			"guardsEnd": "Te retiras antes de que lleguen más guardias.",
+			"monisl_frutox_palace": {
+				"begin": "¿Quieres ver al Grotox? ¿Tienes algo urgente que contarle?",
+				"refused": "Grotox no recibe a extranjeros sin un buen motivo. ¡Circula!",
+				"yes": "La lista de espera es de veintiséis días, pero, si es urgente, vuelve en veinte horas.",
+				"go": "Pasa. Grotox te está esperando.",
+				"choice": {
+					"yes": "Sí, es urgente.",
+					"go": "Solicitar la audiencia."
+				}
+			},
+			"monisl_grotox_challenge": {
+				"begin": "Soldado, ¿qué asunto tan urgente te trae ante mí?",
+				"tablet": "¿La encontraste en el bosque? ¡Esto demuestra que mi familia reinaba en Cuzcús!",
+				"euh": "¿Dices que la familia de Antraxov era de sangre real? ¿Que había dos emperadores?",
+				"fight": "¡Guardias!",
+				"choice": {
+					"tablet": "Mostrar la tablilla grabada.",
+					"euh": "Bueno… hay algo más.",
+					"fight": "¿¡Qué!?"
+				}
+			},
+			"monisl_grotox_treaty": {
+				"begin": "Conque el Guardián de Cuzcús te maldijo. Ya decía yo que un soldado cualquiera no podía ser tan fuerte.",
+				"next": "La tablilla demuestra que las dos familias compartían el poder. ¿Cómo se lo haremos admitir a Antraxov?",
+				"next2": "Busca a Antraxov. Propón que nos reunamos para poner fin a esta guerra.",
+				"how": "Mientras dure la guerra tendrás que encontrar otra ruta. Si lo consigues, te daré una reliquia de mi familia.",
+				"choice": {
+					"next": "Continuar.",
+					"next2": "Escuchar la propuesta.",
+					"how": "¿Cómo llego hasta allí?"
+				}
+			},
+			"monisl_hindy_passage": {
+				"begin": "¡Volviste con vida! Espero que la tablilla siga entera.",
+				"next": "¿Grotox quiere que veas a Antraxov? Encontré un paso hacia el territorio Vegetox.",
+				"next2": "Por aquí se llega al Campo Élite. Ten cuidado: con esa maldición, los guardias podrían tomarte por un Frutox.",
+				"choice": {
+					"next": "Contar lo que dijo Grotox.",
+					"next2": "¡Genial!"
+				}
+			},
+			"monisl_elite_guard": {
+				"begin": "¡Ksss! ¿Un Frutox aquí? ¡Guardias!",
+				"flee": "Con tantos guardias, hiciste bien en retirarte.",
+				"fight": "Se acercan los guardias.",
+				"choice": {
+					"flee": "Huir.",
+					"fight": "Combatir."
+				}
+			},
+			"monisl_vegetox_palace": {
+				"begin": "Un grupo de guardias Vegetox vigila la entrada al palacio de Antraxov.",
+				"flee": "Te alejas. Tendrás que encontrar la forma de acercarte a Antraxov.",
+				"come": "Los guardias te cierran el paso.",
+				"come2": "¿Quieres hablar con el jefe? Espera un momento. Voy a preguntar.",
+				"wait": "Antraxov está ocupado. Vuelve dentro de siete horas.",
+				"go": "Antraxov está listo para recibirte. Puedes pasar.",
+				"choice": {
+					"flee": "Alejarse.",
+					"come": "Acercarse.",
+					"come2": "Acercarse.",
+					"wait": "Pedir una audiencia.",
+					"go": "Pedir entrar."
+				}
+			}
+		},
+		"mbeginJourney": {
+			"cousin": "Primo del Hombre raro",
+			"portIntro": "Habla con el Hombre raro.",
+			"marketIntro": "Habla con el primo.",
+			"remaining": "Tiempo restante: {time}",
+			"instructions": "Bien. Vas a coger esta maleta negra y se la vas a llevar a mi Primo que está en la Plaza del Mercado de Dinovilla. Te dará nuevas instrucciones.",
+			"takeBriefcase": "Has cogido el maletín negro. No tienes ninguna curiosidad por saber lo que contiene.",
+			"askCousin": "Ajá, ¿de parte de mi Primo? Habrá encontrado la buena combinación... Espérame aquí bien tranquilo durante unas horas. Necesito algo de tiempo para conseguir lo que necesito introducir en el maletín de vuelta, ¿capito?",
+			"finishFirstWait": "Esperas a que el Primo esté listo.",
+			"askAgain": "Oye escúchame bien. Tenemos un problema, y la pasta no está lista todavía. Espérame un poco más para que pueda ocuparme de todo, ¿ok?",
+			"finishSecondWait": "Esperas una vez más a que el Primo esté listo.",
+			"returnInstructions": "Ja, ja. Ya está todo listo. Coge este maletín y llévaselo a mi Primo lo más rápido posible. No tengo ganas de que me agujereen por un retraso insignificante.",
+			"takeReturnBriefcase": "Has cogido el maletín negro. Parece más ligero que a la ida. Supones que el contenido ha cambiado.",
+			"portHandBack": "Entrega el maletín de vuelta al Hombre raro.",
+			"completed": "Gracias. ¿Ves? ¡Te dije que no habría peligro! Perfecto, esto está hecho. Ahora, voy a ofrecerte el pasaje que te permitirá franquear los Guardias.",
+			"objective": {
+				"talkPort": "Habla con el Hombre raro en Puerto Monstruoso.",
+				"takeBriefcase": "Recoge el maletín negro.",
+				"goMarket": "Ve a la Plaza del Mercado de Dinovilla y habla con el primo.",
+				"talkMarket": "Habla con el primo en la Plaza del Mercado.",
+				"waitMarket": "Espera y vuelve a consultar al primo en la Plaza del Mercado.",
+				"returnPort": "Regresa a Puerto Monstruoso con el maletín.",
+				"handBack": "Entrega el maletín de vuelta al Hombre raro.",
+				"enterSewers": "Entrar en las cloacas de Puerto Monstruoso."
+			},
+			"choice": {
+				"instructions": "Escuchar las instrucciones",
+				"takeBriefcase": "Recoger el maletín negro",
+				"askCousin": "Hablar con el primo",
+				"finishFirstWait": "Continuar tras la espera",
+				"askAgain": "Volver a hablar con el primo",
+				"finishSecondWait": "Continuar tras la espera",
+				"returnInstructions": "Escuchar las instrucciones de vuelta",
+				"takeReturnBriefcase": "Recoger el maletín de vuelta",
+				"handBack": "Entregar el maletín",
+				"refreshWait": "Consultar el tiempo restante"
+			}
+		},
+		"mbeginOffer": {
+			"name": "Hombre raro",
+			"begin": "¡¡Pssss.... pssss!!",
+			"askListen": "Acercarse",
+			"listen": "Quieres explorar la Isla de los Monstruos, ¿verdad?",
+			"askYes": "Sí, me interesa.",
+			"yes": "Eh, eh, (ja, ja, uno nuevo)... Tengo un plan para ti. Pero antes, tendrás que hacerme un favorcito...",
+			"askMission": "¿De qué se trata?",
+			"mission": "Ejem, ejem. Me gustaría que transportaras algo para mí. Ya verás, no hay ningún riesgo. Tan sólo sigue mis instrucciones (ji, ji, ji)...",
+			"accept": "Aceptar el encargo",
+			"accepted": "Encargo aceptado. Primer objetivo: Puerto Monstruoso."
+		},
+		"monislFrutoxGuard": {
+			"name": "Guardia Frutox",
+			"begin": "Eres un Extranjero, ¿no es así? Desconfiamos de los extranjeros. Grrrrr...",
+			"askWhy": "¿Por qué?",
+			"why": "Oh, por una razón bien simple: nuestros archienemigos, los Vegetox, tienen la costumbre de contratar extranjeros para espiarnos. Grrr... El acceso a nuestro Reino está prohibido para seres como tú. ¡No pienses siquiera en meterte en nuestros asuntos! Grrr..."
+		},
+		"monislVegetoxGuard": {
+			"name": "Guardia Vegetox",
+			"begin": "¿Vienes del Agua de allí? Kssss...",
+			"askWhere": "¿De dónde?",
+			"where": "Sí... Kssss... reconozco esta manera de hablar, propia de los de Masalládalagua... Kssss... Dinovil' o como le llames... Kssss...",
+			"askOk": "Sí. ¿Me permites pasar?",
+			"ok": "Ksss... ni lo sueñes... Vosotros los de Masalládalagua habéis realizado una alianza con nuestros enemigos los Ksssss... Frutox kss... ¡No creas que te voy a dejar passssar!"
+		},
 		"joveboze": {
-			"name": "Jovezboze",
+			"island": {
+				"begin": "¡Hol'a el chti ga! ¿Tu qie i alisla?",
+				"askBread": "¡Si mdas oun Pain'kema, vou tu lleva alisl kuandi tu kie!",
+				"access": "¡Yhenial! ¡Vienzi kan til vu!",
+				"ask": "Preguntar por la isla",
+				"deliver": "Entregar un Pan Caliente",
+				"requestAccess": "Solicitar acceso a la isla"
+			},
+			"name": "Jovebozé",
 			"dialog": {
 				"begin": "¡Ol'a el chti ga! ¿Té vi laté du viou Rasca?",
-				"trad": "Aquí nadie parece entender lo que dice Jovezboze. Según la información que has reunido, sería un dialecto local de los habitantes de Prêche, o incluso un dialecto propio de Jovezboze...",
+				"trad": "Aquí nadie parece entender lo que dice Jovebozé. Según la información que has reunido, sería un dialecto local de los habitantes de Santa Moría, o incluso un dialecto propio de Jovebozé...",
 				"sry": "Sité popré ven pa, sino mot'dan lobatou, ¿k?",
-				"go": "Jovezboze te lleva mar adentro a una zona que los barcos parecen evitar... Al acercarte, ves lo que parece un enorme Rascafandra a unas decenas de metros de la barca. Si sigues en esa dirección y el Guardia Atlante tenía razón, seguro que te atacarán... ¡¡¡Hay que darse prisa!!!",
-				"attack": "Por supuesto, Jovezboze no ha entendido nada de tus instrucciones... <br> Tras tu valiente combate, te lleva de vuelta al Puerto de Prêche. No ha dicho ni una palabra desde el ataque del Rascafandra, pero te mira de reojo con aire satisfecho. Al despediros, te estrecha la mano con fuerza para animarte en tus próximas aventuras. Te confía un Reclamo para Rascafandras que él mismo ha tallado..."
+				"go": "Jovebozé te lleva mar adentro a una zona que los barcos parecen evitar... Al acercarte, ves lo que parece un enorme Rascafandra a unas decenas de metros de la barca. Si sigues en esa dirección y el Guardia Atlante tenía razón, seguro que te atacarán... ¡¡¡Hay que darse prisa!!!",
+				"attack": "Por supuesto, Jovebozé no ha entendido nada de tus instrucciones... <br> Tras tu valiente combate, te lleva de vuelta al Puerto de Santa Moría. No ha dicho ni una palabra desde el ataque del Rascafandra, pero te mira de reojo con aire satisfecho. Al despediros, te estrecha la mano con fuerza para animarte en tus próximas aventuras. Te confía un Reclamo para Rascafandras que él mismo ha tallado..."
 			},
 			"choice": {
 				"sry": "... ¡¿perdón?!",
 				"trad": "Ir a buscar un traductor",
-				"go": "Seguir a Jovezboze",
+				"go": "Seguir a Jovebozé",
 				"attack": "Continuar",
 				"back": "¡¡¡RETROCEDER!!!"
 			}
@@ -4103,7 +4999,7 @@
 			}
 		},
 		"shamanMou": {
-			"name": "Chamán Mou",
+			"name": "Chamán Lacio",
 			"dialog": {
 				"begin": "Buenas, joven av'turero, bienv'nido a Fosselave... la capital del Gran T'caliente... No dudes en admirar nuestras súper esculturas de basalto. También están los baños de magma, allí... Te van a relajar, ya verás, mola muuucho... Si tienes hambre, puedes probar nuestra especialidad: las salchichas de Goblin... Te dejan como nuevo, yujuuu, no te lo imaginas...",
 				"charm": "Ah, sí, es verdad... dicen que tengo que ayudarte... Toma, un Hechizo de Fuego... ayudará a tu dino en sus próximos combates.",
@@ -4258,7 +5154,7 @@
 			}
 		},
 		"baoBob": {
-			"name": "Sr. Bao Bob",
+			"name": "Don Baobob",
 			"dialog": {
 				"begin": "Hola, hola, hola, ¿qué quieres de mí, Maestro Criador?",
 				"question": "¿Una pregunta? Mmmmmm.... ¿Y si mejor le doy una pequeña Misión a tu Dino? ¡Con unos amigos organizamos rallies por todo Dinoland!",
@@ -4297,9 +5193,9 @@
 		"baoFan": {
 			"name": "Fan de Bao",
 			"dialog": {
-				"begin": "¡Hola, señor! ¿Has hablado con el señor Bao? Es súper geniaaaaaal, ¿¿¿a que sí???",
+				"begin": "¡Hola, señor! ¿Has hablado con Don Baobob? Es súper geniaaaaaal, ¿¿¿a que sí???",
 				"ok": "¡¡A que sí!! ¡Es guay a tope! ¡Hasta crucé el Bosque de Grumhel a propósito para que me contara un montón de historias geniales! ¿Sabes qué? ¡Una vez dejó KO a un Gorilos demonio! ¡Que sí, que sí! ¡Y estaba rodeado de un montón de animales malos! ¿Y sabes qué? ¡Pues les ganó a todos!",
-				"wah": "¡Sí! ¡Y el señor Bao me quiso enseñar algunas cosas! ¡Dijo que tengo mucho talento para mi edad! Genial, ¿eh? Espera, mira... voy a hechizar algo, ¿quieres que te lo enseñe?",
+				"wah": "¡Sí! ¡Y Don Baobob me quiso enseñar algunas cosas! ¡Dijo que tengo mucho talento para mi edad! Genial, ¿eh? Espera, mira... voy a hechizar algo, ¿quieres que te lo enseñe?",
 				"yes": ".............. ¡Listo, ya está! ¿Lo quieres? Toma... ¡Es un Hechizo Bao! Así que cuídalo, ¿eh? Debería ayudar a tu Dino durante algunos combates. Cuando se agote todo el fluido espitrual, puedes volver a verme para que lo recargue.",
 				"spirit": "Eh... ¡sí, eso! ¡Espitri... peritel... espriti...! ¡Oh, qué complicadas son vuestras palabras tecnológicas!",
 				"thanks": "Ooo, ¿ya te vas?... Volverás, ¿eh? ¡Hasta pronto, entonces!",
@@ -4669,7 +5565,7 @@
 			}
 		},
 		"baobobQuest": {
-			"name": "Bao Bob (búsqueda)",
+			"name": "Don Baobob",
 			"choice": {
 				"ok": "Busco...",
 				"star": "???"
@@ -4677,7 +5573,7 @@
 			"dialog": {
 				"begin": "¿Qué vienes a hacer a mi casa a estas horas tan tempranas?",
 				"ok": "¡Ah! Sí, todavía estoy medio dormido, no me había dado cuenta. Toma, la había guardado para ti. Espero, en todo caso, que no te traiga demasiados problemas...",
-				"star": "¡Con estas extrañas palabras, Bao Bob te confía la 6.ª estrella mágica! ¡¡¡Solo falta una!!!"
+				"star": "¡Con estas extrañas palabras, Don Baobob te confía la 6.ª estrella mágica! ¡¡¡Solo falta una!!!"
 			}
 		},
 		"forcebrutOrganizer": {
@@ -4863,7 +5759,7 @@
 					"ask8": "Como te digo, cuatro mil millones... Sí, ya sé, parece muchísimo para alguien que no es de la élite como yo, pero créeme: hoy en día, con cuatro mil millones no tienes nada...",
 					"ask9": "Pero bueno... Lo peor ya pasó, me voy a recuperar, ¡seguro al cien por cien! ¡He encontrado EL negocio, una locura que va a hacer saltar la pasta! Pero para eso necesito un socio... ¿Te apuntas?",
 					"ask10": "¡Sí, tú! Pareces un buen Maestro Dino, bastante poderoso. Así que te propongo un negocio: tú te encargas de la logística y yo de la venta. Juntos triunfaremos y ganaremos millones... Y ¿quién no quiere ganar millones, eh?",
-					"ask11": "Es muy sencillo, este es el plan: me traes 100 Semillas de la Devoradora; las encontrarás en las Estepas. Necesito 100 como mínimo. Luego me las confías... A cambio, te dejo una cosa súper rara que encontré. Después me das unos días para revenderlo todo en Warp Street y repartimos los beneficios. ¿Qué me dices?",
+					"ask11": "Es muy sencillo, este es el plan: me traes 100 Semillas de la Devorosa; las encontrarás en las Estepas. Necesito 100 como mínimo. Luego me las confías... A cambio, te dejo una cosa súper rara que encontré. Después me das unos días para revenderlo todo en Warp Street y repartimos los beneficios. ¿Qué me dices?",
 					"no": "Vale, como quieras, ¡tú te lo pierdes!",
 					"yes": "¡Genial! Entonces, vamos a hacer esto: reúnes las 100 Semillas y vuelves a verme. Te espero, ¿vale?",
 					"ok": "¡Genial! ¡Eres lo más! Toma, te dejo mi objeto raro. ¡Nos vemos más tarde en Dinovilla, cuando haya vendido todo el stock!"
@@ -4916,17 +5812,17 @@
 			"name": "Guía Michel",
 			"dialog": {
 				"begin": "Michel cuenta que el Reino de Dinovilla lo contrató para guiar a los Maestros Dinos jóvenes en sus aventuras, pero no se sabe muy bien si es verdad o si simplemente le gusta ayudar a la gente que viene a verlo... En todo caso, ¡puedes fiarte de sus consejos!",
-				"pub": "Veo que tienes ganas de recorrer el mundo.\nTe aconsejo que vayas al puerto de Prêche pasando por la fuente de la juventud desde aquí.\nSeguro que oirás cosas interesantes sobre el mundo de Dinoland...",
+				"pub": "Veo que tienes ganas de recorrer el mundo.\nTe aconsejo que vayas al puerto de Santa Moría pasando por la fuente de la juventud desde aquí.\nSeguro que oirás cosas interesantes sobre el mundo de Dinoland...",
 				"p1": "¡Hola, Maestro Dino! Oooh, veo que tu Dino todavía es joven... Lo mejor por ahora es ir al Noreste y hablar con Papy José para conseguir algunas misiones y ganar experiencia...",
 				"p1b": "Estas misiones te permitirán descubrir el Reino de Dinovilla, pero después podrás acceder a muchos otros mundos... ¡Vuelve a verme en cuanto tu Dino llegue al Nivel 5 y entonces te contaré más!",
 				"p2": "¡Felicidades! ¡Tu Dino ha llegado al Nivel 5! Deberías ir a hablar con el Profesor Eugenio en la Universidad: te propondrá un desafío... Pero ten mucho cuidado, es bastante peligroso... Si tu Dino no está en plena forma, te aconsejo que esperes un poco antes de aceptar el desafío.",
 				"p2b": "Cuando hayas ganado y conseguido una de las dos recompensas del Profesor Eugenio, vuelve a verme para que te explique cómo usarla... ¡Buena suerte!",
-				"p3": "¡Oh! ¡Bravo! Tu Dino ha conseguido el Flotador... ¡Es un objeto que te permitirá llegar a las Islas Atlanteínas! Usarlo es muy sencillo: ve al Puerto de Prêche, al sur, y al moverte tu Dino podrá nadar hasta las Islas Atlanteínas.",
+				"p3": "¡Oh! ¡Bravo! Tu Dino ha conseguido el Flotador... ¡Es un objeto que te permitirá llegar a las Islas Atlanteínas! Usarlo es muy sencillo: ve al Puerto de Santa Moría, al sur, y al moverte tu Dino podrá nadar hasta las Islas Atlanteínas.",
 				"p3b": "Ya verás, las Islas son preciosas: ¡es un mundo nuevo por descubrir! Pero no olvides que, cuando tu Dino llegue al Nivel 7, tienes que volver a ver al Profesor Eugenio en la Universidad para un segundo desafío...",
 				"p4": "¡Oh! ¡Bravo! Tu Dino ha conseguido el Material de Escalada... ¡Es un objeto que te permitirá llegar al Gran Todo Caliente! Usarlo es muy sencillo: ve a las Colinas Escarpadas, al norte, y al moverte tu Dino podrá escalar hasta el Gran Todo Caliente.",
 				"p4b": "Ya verás, el Gran Todo Caliente es... caluroso: ¡es un mundo nuevo por descubrir! Pero no olvides que, cuando tu Dino llegue al Nivel 7, tienes que volver a ver al Profesor Eugenio en la Universidad para un segundo desafío...",
-				"p5": "¡Oh! Veo que tu Dino ya tiene el Flotador y el Material de Escalada. Estos dos objetos te permiten llegar a las Islas Atlanteínas desde el Puerto de Prêche y al Gran Todo Caliente desde las Colinas Escarpadas. ¿Has visitado estos dos mundos nuevos?",
-				"p5n": "¿De verdad? No sabes lo que te pierdes... Intenta nadar desde el Puerto de Prêche o escalar desde las Colinas Escarpadas para llegar a estos lugares nuevos: ¡encontrarás muchas misiones para tu Dino!",
+				"p5": "¡Oh! Veo que tu Dino ya tiene el Flotador y el Material de Escalada. Estos dos objetos te permiten llegar a las Islas Atlanteínas desde el Puerto de Santa Moría y al Gran Todo Caliente desde las Colinas Escarpadas. ¿Has visitado estos dos mundos nuevos?",
+				"p5n": "¿De verdad? No sabes lo que te pierdes... Intenta nadar desde el Puerto de Santa Moría o escalar desde las Colinas Escarpadas para llegar a estos lugares nuevos: ¡encontrarás muchas misiones para tu Dino!",
 				"p5y": "¿De verdad? ¡Reconozco en ti el alma de los Grandes Aventureros! Pero creo que todavía hay muchos secretos que no conoces...",
 				"secret": "A ver... ¿Sabías, por ejemplo, que pasando por las callejuelas del barrio antiguo de Dinovilla se llega a la segunda parte del Reino? Es un barrio todavía poco habitado, pero en pleno desarrollo últimamente... ¡Dinoplaza!",
 				"secret2": "¡Ya te dije que te quedaban muchas cosas por descubrir! Ve a visitar Dinoplaza y vuelve a verme más tarde, cuando tengas tiempo.",
@@ -4934,7 +5830,7 @@
 				"p7": "¡Felicidades por matar al Rascafandra! Para poder cruzar las Cataratas Mutantes, necesitarás un objeto especial. Quizá el Archisabio de la Cúpula Soulaflotte pueda contarte más al respecto...",
 				"p8": "¡Oh! ¡Has conseguido el Guante de los Zors! ¡Felicidades! Pero todavía te falta algo para poder cruzar las Cataratas Mutantes. Si no recuerdo mal, un Monje ZenZen podría serte útil.",
 				"p9": "Ya puedes llegar al Bosque de Grumhel. Espero que vivas allí muchas aventuras. Vuelve a verme un poco más tarde, cuando hayas conseguido el objeto de los Korgons.",
-				"p10": "Las aletas Korgon te permitirán aceptar el desafío de Bao Bob. Pero te aconsejo que vayas bien preparado, porque no será pan comido.",
+				"p10": "Las aletas Korgon te permitirán aceptar el desafío de Don Baobob. Pero te aconsejo que vayas bien preparado, porque no será pan comido.",
 				"p11": "Ahora que tienes la llave de la puerta de Sylvenoire, ¡por fin podrás llegar a las Estepas Magnéticas! Allí te esperan muchos peligros, espero que sobrevivas...",
 				"p12": "Ahora formas parte de los Grandes Aventureros. Seguro que todavía quedan muchos secretos ocultos en Dinoland, pero por ahora no tengo nada más que aconsejarte. Vuelve a verme de vez en cuando: ¡quizá entonces tenga información nueva!",
 				"p13": "¡Hola, Maestro Dino! Uy, uy, ¿estás perdido?\n¿Y si vas al foro a pedir ayuda?\nCientos de maestros Dinos han pasado antes que tú y su experiencia te será muy útil. ¡Además, algún día te tocará a ti compartir tu gran conocimiento del Universo DinoRPG Hispano!"
@@ -4954,8 +5850,8 @@
 		"intro": {
 			"names": {
 				"barPatron": "Borracho de la barra",
-				"baoBobFormal": "Sr. Baobob",
-				"baoBob": "Baobob",
+				"baoBobFormal": "Don Baobob",
+				"baoBob": "Don Baobob",
 				"taurus": "Taurus",
 				"unknown": "???"
 			},
@@ -4976,14 +5872,14 @@
 				},
 				"choice": {
 					"poivrot": "¡Quiero ser el maestro dino más poderoso!",
-					"bao": "¿Bao? ¿Te refieres a EL Baobob?",
+					"bao": "¿Bao? ¿Te refieres al mismísimo Don Baobob?",
 					"guerre": "He notado que había muchos monstruos por los alrededores.",
 					"boit": "¡No tengo miedo!",
 					"glop": "¿De verdad se puede decir eso en una web de juegos?",
-					"raison": "j'attends l'appel du souffle épique !",
+					"raison": "¡Espero la llamada de una gran aventura!",
 					"gloups": "Quizá yo no espere tanto...",
 					"explo": "¿De dónde viene ese destello? ¿Y ese temblor?",
-					"fight": "¡Un monstruo está sembrando el caos en el puerto de Prêche!",
+					"fight": "¡Un monstruo está sembrando el caos en el puerto de Santa Moría!",
 					"fin": "¡Hay que intervenir!"
 				}
 			},
@@ -5032,13 +5928,13 @@
 			},
 			"fallsBao": {
 				"dialog": {
-					"begin": "¿Qué tal? ¿Consigues seguirme?\nTómate la vida con calma: seguro que el chamán Mou podrá enseñarte a ahorrar fuerzas.\nEs un gran especialista...",
+					"begin": "¿Qué tal? ¿Consigues seguirme?\nTómate la vida con calma: seguro que el chamán Lacio podrá enseñarte a ahorrar fuerzas.\nEs un gran especialista...",
 					"shaman": "Heredero de la antigua tribu de los \"Flojachos\", el chamán tiene poderes únicos.\nEso sí, para aspirar a conseguir su ayuda tendrás que ser muy fuerte psicológicamente y aguantar su famoso hechizo del \"lenguaje soporífero\".",
 					"gard": "No te imaginas la cantidad de personajes raros que viven en este mundo.\nBueno, ya estamos muy cerca de la grieta. Normalmente, un sello impide que los monstruos oscuros lleguen a la superficie. Pero es posible que un demonio poderoso logre forzar esa barrera.\nEn esos casos, ¡tengo que intervenir como guardián de Dinoland!",
 					"aura": "Sí, prepárate: una presión de esta intensidad solo puede venir de un monstruo terriblemente poderoso."
 				},
 				"choice": {
-					"shaman": "¿El chamán Mou?",
+					"shaman": "¿El chamán Lacio?",
 					"gard": "¡Hay mucha gente a la que ir a ver!",
 					"aura": "¡Siento un aura monstruosa!"
 				}
@@ -5048,9 +5944,9 @@
 					"begin": "Un monstruo gigantesco, parecido a un enorme Moueffe infernal, surge de las cataratas; un aura malsana rodea su cuerpo oscuro.",
 					"taurus": "Por fin el sol: no hay nada como la luz del mundo de la superficie...\nGufufufu....",
 					"vade": "¡Déjamelo a mí, este es duro de pelar!",
-					"fightWin": "Cof... Gruf...\nNo creas que te has librado del gran Taurus, el moueffe infernal. Volveré... y entonces...\nVuestro mundo se hundirá en una pesadilla permanente.\nPor ahora me retiro...",
+					"fightWin": "Cof... Gruf...\nNo creas que te has librado del gran Taurus, el Moueffe infernal. Volveré... y entonces...\nVuestro mundo se hundirá en una pesadilla permanente.\nPor ahora me retiro...",
 					"ouf": "¡Hasta nunca!...\nTodavía te queda mucho camino por recorrer, pero algún día, no lo dudo, serás más fuerte que yo,\ny entonces serás tú quien salve el mundo de Dinoland. Mientras tanto, ¡hazte más fuerte!",
-					"move": "Te desplomas, agotado por tantos combates. Bao te lleva hasta Dinovilla.\nTodo ha vuelto a ser como antes, como si no hubiera pasado nada...",
+					"move": "Te desplomas, agotado por tantos combates. Don Baobob te lleva hasta Dinovilla.\nTodo ha vuelto a ser como antes, como si no hubiera pasado nada...",
 					"fight": ""
 				},
 				"choice": {
@@ -5354,15 +6250,150 @@
 		}
 	},
 	"missions": {
+		"rewardDisplay": {
+			"xp": "{value} punto de experiencia | {value} puntos de experiencia",
+			"gold": "{value} de oro"
+		},
+		"items": {
+			"danger_detector": "Detector de Peligro",
+			"zippo": "Mechero"
+		},
+		"capture": {
+			"companions": {
+				"title": "Monstruos acompañantes",
+				"unknown": "Monstruo",
+				"hp": "{hp} PV",
+				"species": {
+					"ecu": "Ecurenne",
+					"groms": "Gromster",
+					"grom2": "Gromster rose",
+					"lapouf": "Lapouf"
+				}
+			},
+			"mcapt1": {
+				"name": "El Recorrido del Combatiente",
+				"begin": "¡¡Vamos a empezar por reforzar los músculos de este MOLUSCO!! ¿Pasas el día sentado jugando al World of Dinos o qué? Mira estos bíceps, ¡indignos de un SOLDADO! ¡Una pequeña SERIE de ejercicios te VENDRÁ BIEN!",
+				"end": "¡Ajá! ¡Entonces consideras que mi ENTRENAMIENTO es demasiado difícil! Ah, estos JÓVENES, ya no tienen sentido del esfuerzo. Te lo advierto, la continuación será aún más difícil. ¡Te vas a ENTERAR!",
+				"pushups": {
+					"name": "¡Hacer 100 flexiones!",
+					"begin": "Vas por la tercera flexión y ya sientes un agudo dolor en tus músculos. Encima, ¡vienen unos monstruos y te atacan!"
+				},
+				"laps": {
+					"name": "¡Dar 30 vueltas al Palacio corriendo!",
+					"text": "A la quinta vuelta, unos monstruos intrigados por ti se acercan y hacen comentarios que te obligan a pararte..."
+				},
+				"attack": {
+					"name": "¡Atacarlos!",
+					"win": "¡Ja, ja! Ya no se ríen tanto estos monstruos..."
+				},
+				"rocks": {
+					"name": "Levantar 50 Piedras gigantes",
+					"text": "Las piedras aquí son enormes, así que prefieres coger una pequeñita que no exija demasiado esfuerzo. Sin embargo te sientes espiado..."
+				},
+				"seek": {
+					"name": "Buscar alrededor...",
+					"begin": "¡Te encuentras frente a frente con un grupo de Guardias Vegetox que te espiaban!",
+					"win": "Los guardias habían sido enviados por el Sargento Pepper. Te aportan la continuación del recorrido..."
+				},
+				"finish": {
+					"name": "¡Hacer 100 flexiones!",
+					"text": "Alcanzas las 100 flexiones y decides parar por hoy. ¡El día ha sido muy completo!"
+				}
+			},
+			"mcapt2": {
+				"name": "Territorio minado",
+				"begin": "Ahora que hemos finalizado el CALENTAMIENTO, ¡vamos a pasar a cosas SERIAS! Me han informado que hay MINAS ANTIPERSONALES enterradas en el lado del Puesto de Vanguardia. ¡Ve allí y asegúrate de que la ZONA no es peligrosa para los CIVILES!",
+				"end": "¡EN GUARDIA, CADETE! Entonces, parece que te las arreglas para levantar un campo de minas y que eres HÁBIL con las MANOS. ¡Pero eso no te hace un SOLDADO!",
+				"engineer": {
+					"name": "Artificiero",
+					"text": "¡Jefe! Hemos encontrado 5 minas enterradas alrededor del Campo base, jefe. Seguro que esto proviene de los Vegetox, ¡jefe! Vamos a necesitar un Detector de Peligro para localizarlos, ¡jefe!"
+				},
+				"nest": {
+					"name": "Levantar campo de minas",
+					"begin": "¡Unos minimosks habían creado su nido en el lugar donde se encontraban las minas!"
+				},
+				"inspect": {
+					"name": "Levantar campo de minas",
+					"text": "La operación es más compleja de lo previsto. Para neutralizarla, tendrás que usar un mechero para quemar sin riesgo el mecanismo de activación."
+				},
+				"disarm": {
+					"name": "Levantar campo de minas",
+					"text": "¡Has conseguido neutralizar las minas antipersonales! Afortunadamente, ¡la explosión ha sido evitada!"
+				}
+			},
+			"mcapt3": {
+				"name": "Desmoktización",
+				"begin": "Por aquí, ¡CADETE! ¡Estamos en periodo de PAZ pero hay que ayudar a los CIVILES! Unos sucios MOSKITS han atravesado el mar y empiezan a instalarse en el Reino de Dinovilla. Encuéntralos y EXTERMINA los nidos antes de que invadan el continente.",
+				"end": "Qué bella EXTERMINACIÓN, CADETE, empiezo a creer que tienes dotes para el COMBATE, ¡el de VERDAD!",
+				"forcebrut": {
+					"name": "Matar los Moskits"
+				},
+				"university": {
+					"name": "Matar los Moskits"
+				},
+				"hills": {
+					"name": "Matar los Moskits"
+				},
+				"market": {
+					"name": "Matar los Moskits"
+				},
+				"plaza": {
+					"name": "Matar los Moskits"
+				}
+			},
+			"mcapt4": {
+				"name": "La iniciación",
+				"begin": "Qué tenemos aquí, CADETE, parece que habrá que enseñarte a CAPTURAR monstruos, ¿no? ¡Empecemos con las BASES!",
+				"end": "¡Ninguna recompensa para los NULOS! No tengo nada más que enseñarte.",
+				"first": {
+					"name": "Instrucciones del Sargento",
+					"text": "¡BIEN! Para empezar, la CAPTURA permite a tu Dino atrapar MONSTRUOS. ¡Esto no funciona con TODOS los monstruos pero sí con la MAYORÍA de ellos! Cuando captures un MONSTRUO, éste se quedará con tu DINO durante los combates hasta que el monstruo muera. Los monstruos no pueden ser curados fuera del combate, por lo que en general MUEREN RÁPIDAMENTE. ¡No te encariñes demasiado!"
+				},
+				"second": {
+					"name": "Instrucciones del Sargento",
+					"text": "¡OH! Lo olvidaba: solo TRES monstruos capturados son admitidos como máximo para ayudar a cada uno de tus DINOS. Si uno de tus Dinos tiene más de TRES MONSTRUOS capturados y todavía VIVOS, los participantes en el combate serán elegidos al AZAR."
+				},
+				"third": {
+					"name": "Instrucciones del Sargento",
+					"text": "Vamos a comenzar por algo SIMPLE: ¡intenta capturar un GUPIÓN en DINOVILLA y un PIRANTA en el Pantano Pegajoso!"
+				},
+				"goupignon": {
+					"name": "Capturar un Gupión",
+					"begin": "¡¡Socorro!!",
+					"win": "Tu Dino no ha conseguido capturar a este pobre Gupión..."
+				},
+				"piranha": {
+					"name": "Capturar un Pirhanoz",
+					"begin": "¡¡¡Piedad!!!",
+					"win": "Parece que ningún Pirhano ha permitido la captura..."
+				},
+				"failure": {
+					"name": "Instrucciones del Sargento",
+					"text": "¡BUENO! ¡Tu entrenamiento es un FRACASO! CADETE, pareces INCAPAZ de CAPTURAR incluso los monstruos más DÉBILES. Normalmente, si respetas bien mis instrucciones, esto NO debería PASAR... a menos que hayas desatentido tu PREPARACIÓN FÍSICA... ¡Es una etapa FUNDAMENTAL!"
+				}
+			},
+			"mcapt5": {
+				"name": "El Guante de Captura",
+				"begin": "¡AH! Hola de nuevo, ¡CADETE! El Gran Antraxov - ¡EN GUARDIA! - me ha pedido que te someta a una prueba antes de OBTENER un GUANTE DE CAPTURA. Te lo advierto: esta MISIÓN no es para los ENCLENQUES!",
+				"end": "¡Has hecho un GRAN COMBATE, CADETE! Te doy este GUANTE DE CAPTURA. Tu Dino podrá CAPTURAR MONSTRUOS a partir de ahora. ¡Buena suerte en tus AVENTURAS!",
+				"briefing": {
+					"name": "Instrucciones del Sargento",
+					"text": "¡Una HORDA de Demyos heridos se ha congregado en CUZCÚS! ¡Bajo ningún CONCEPTO vamos a dejarles pulular de esa manera! ¡Al TRABAJO! Te aconsejo que vayas en GRUPO, ¡va a ser DURO!"
+				},
+				"horde": {
+					"name": "Horda de Demyos"
+				}
+			}
+		},
 		"clinic": {
 			"ingr1": {
-				"name": "Primera receta",
+				"name": "Primera receta médica",
 				"begin": "Necesitamos diez hojas de Pelinae para preparar remedios. ¿Puedes traerlas?",
 				"end": "¡Gracias! Estas hojas nos serán de gran ayuda.",
 				"deliver": "Entregar 10 hojas de Pelinae a Anna"
 			},
 			"ingr2": {
-				"name": "Una seta de primera",
+				"name": "Bolet del bello pie",
 				"begin": "Se nos están acabando las setas medicinales. Necesito cinco Boletos Phalisk Blancos.",
 				"end": "¡Perfecto! Nuestros pacientes estarán mejor cuidados gracias a ti.",
 				"deliver": "Entregar 5 Boletos Phalisk Blancos a Anna"
@@ -5374,7 +6405,7 @@
 				"deliver": "Entregar 1 Orquídea Fantástica a Anna"
 			},
 			"kill1": {
-				"name": "Vecinos molestos",
+				"name": "Vecinos obstinados",
 				"begin": "Los monstruos, alterados por las obras, atacan los alrededores. Derrota a diez Gropiñones en Dinowest.",
 				"end": "¡Qué alivio! Los alrededores de la clínica son más seguros.",
 				"target": "Derrotar a 10 Gropiñones en Dinowest"
@@ -5395,7 +6426,7 @@
 				}
 			},
 			"bless2": {
-				"name": "¡La curiosidad es peligrosa!",
+				"name": "¡La curiosidad chamuscó al gato!",
 				"begin": "¡También curamos viajeros! Cerca del Gran Venerable, un turista ha sufrido un accidente.",
 				"end": "Gracias por acompañar al viajero. ¡La clínica marcha de maravilla! Anna se despide cariñosamente de tus Dinos.",
 				"tourist": {
@@ -5436,7 +6467,7 @@
 		"papy": {
 			"fish": {
 				"name": "Pescado fresco",
-				"begin": "La señora Seyche, vecina de Dinovilla, busca pescado fresco para organizar una cena con sus amigos. ¿Puedes ir a buscarle pescado a la tienda del Mercader en el Puerto de Prêche, al sur? Ya está avisado y te espera.",
+				"begin": "La señora Seyche, vecina de Dinovilla, busca pescado fresco para organizar una cena con sus amigos. ¿Puedes ir a buscarle pescado a la tienda del Mercader en el Puerto de Santa Moría, al sur? Ya está avisado y te espera.",
 				"end": "La señora Seyche está muy contenta contigo. ¡Aquí tienes tu recompensa!",
 				"fishMerchant": {
 					"name": "Pescadero",
@@ -5472,7 +6503,7 @@
 				"kill": "Lobos y Gupiones"
 			},
 			"kilwlf": {
-				"name": "La cacería de lobos",
+				"name": "La caza de lobos",
 				"begin": "Últimamente los campesinos tienen muchos problemas con manadas de Lobos que atacan a sus cabras. ¿Puedes dar una vuelta por aquí y por allá y matar a unos cuantos para alejarlos?",
 				"end": "¡Bravo, bien hecho! Con esto no deberían acercarse mucho a las cabras durante un tiempo.",
 				"kill": "Lobos"
@@ -5535,7 +6566,7 @@
 				"kill": "Gigantes Verdes"
 			},
 			"kilcoq": {
-				"name": "La hazaña del mes",
+				"name": "El desafío del mes",
 				"begin": "Ejem... El mes que viene tengo otra partida de golf con el Rey y, fíjate, quiere volver a oír hablar de tus hazañas... ¿Qué tal si vas a matar rápido a unos cuantos Gallos duros? ¡Te recompensaré bien!",
 				"end": "¡Ah! ¡Genial! Ahora pensaré cómo añadirle un toque épico para darle más emoción. ¡El Rey debería quedar encantado!",
 				"kill": "Coqs"
@@ -5543,7 +6574,7 @@
 		},
 		"shaman": {
 			"init1": {
-				"name": "La prueba",
+				"name": "La puesta a prueba",
 				"begin": "Ey... Bueno, para la Guía de estrategia hay que ir a traducirla... a las ruinas Ashpouk. Deberías ser capaz.",
 				"inspect": {
 					"name": "Examinar las inscripciones",
@@ -5561,7 +6592,7 @@
 				"end": "Mmmm... Parece una receta... la de las legendarias Salchichas de Archelion. Genial... Voy a prepararme unas ahora mismo, a lo mejor me dan energía... En todo caso, has logrado traducir esto... Eres muy hábil."
 			},
 			"init2": {
-				"name": "El espantarchelion",
+				"name": "El espanta-arqueliano",
 				"begin": "¡Ja, estas salchichas de Archelion me han dado energía! Bueno, veo que eres alguien capaz. Hazme un último favor y te dejaré mi Guía de Estrategia. La región del Gran Todo Caliente es un hábitat ideal para Archelions de todos los tamaños... ¡Salvaje, nada húmeda y en erupción perpetua! Pero hay que mantenerlos lejos si no queremos servirles de almuerzo... ¡Quiero que me fabriques una especie de espantapájaros para Archelions! Para eso necesito Garras Talladas.",
 				"kill": {
 					"barche": "Bebé Archélion",
@@ -5602,7 +6633,7 @@
 				},
 				"search": {
 					"name": "Registrar los alrededores",
-					"text": "Está clarísimo: estas llamitas salen de la mismísima Barbacoa del vendedor de Salchichas... ¡Hay que avisar del problema al Chamán Mou!"
+					"text": "Está clarísimo: estas llamitas salen de la mismísima Barbacoa del vendedor de Salchichas... ¡Hay que avisar del problema al Chamán Lacio!"
 				},
 				"end": "Tus acciones han restablecido en parte el equilibrio de la región: ¡es un buen comienzo! Pero habrá que hacer algo con este asunto de la Barbacoa... Mientras tanto, aquí tienes tu recompensa."
 			},
@@ -5640,8 +6671,8 @@
 				"end": "¡Bien hecho! La mezcla debería reducir el efecto del combustible mágico de esta barbacoa sin alterar demasiado el sabor de las deliciosas Salchichas. Toma, aquí tienes una pequeña Llamita domesticada como agradecimiento."
 			},
 			"joke": {
-				"name": "Riñas",
-				"begin": "El profesor Eugenio de la Universidad y yo tenemos una vieja riña desde hace años... ¡Nunca logramos ponernos de acuerdo en nada! Ayúdame a gastarle una bromita a ese viejo gruñón. Primero hay que encontrar cosas que huelan bastante fuerte. El Puerto de Prêche es ideal para eso...",
+				"name": "Disputas",
+				"begin": "El profesor Eugenio de la Universidad y yo tenemos una vieja riña desde hace años... ¡Nunca logramos ponernos de acuerdo en nada! Ayúdame a gastarle una bromita a ese viejo gruñón. Primero hay que encontrar cosas que huelan bastante fuerte. El Puerto de Santa Moría es ideal para eso...",
 				"fish": {
 					"name": "Coger restos de pescado",
 					"text": "Recuperas los peores trozos de pescado entre lo que no se vendió, ¡incluido un terrible Pez-Fétido!"
@@ -5653,13 +6684,13 @@
 				"end": "¡Ja, ja! ¡Perfecto! Nunca habría imaginado que llegarías a esconderle un Pez Fétido en el despacho... ¡Es maquiavélico!"
 			},
 			"defend": {
-				"name": "¡La defensa de las Forjas!",
+				"name": "¡En defensa de las Fraguas!",
 				"begin": "Esta mañana he visto cohortes de criaturas avanzando por las montañas de abajo... ¡Apostaría mi amuleto a que iban directas a las Forjas del Gran Todo Caliente! ¡Ve a ayudarlos sin perder tiempo!",
 				"forgeGuard": {
 					"name": "Guardia de las Forjas",
 					"text": "¡Informe, soldado! ¡Habrá que aguantar el golpe! ¡¡Mantengan sus posiciones!! ¡Allí, vienen monstruos!",
 					"text2": "¡Gracias por la ayuda, soldado! He visto a varios de estos monstruos refugiarse en las Laderas: ¡hay que perseguirlos y eliminarlos de una vez por todas!",
-					"text3": "¡Buen trabajo, soldado! La victoria es nuestra, y es gracias a tu intervención heroica. Entrégale esta carta de recomendación al Chamán Mou: él sabrá recompensarte. ¡¡ROMPAN FILAS!!"
+					"text3": "¡Buen trabajo, soldado! La victoria es nuestra, y es gracias a tu intervención heroica. Entrégale esta carta de recomendación al Chamán Lacio: él sabrá recompensarte. ¡¡ROMPAN FILAS!!"
 				},
 				"kill": "monstruos",
 				"scout": {
@@ -5693,7 +6724,7 @@
 				},
 				"goods": {
 					"name": "Recuperar la mercancía",
-					"text": "Recoges cantimploras llenas de polvos multicolores: casi seguro que son los productos que encargó el Chamán Mou."
+					"text": "Recoges cantimploras llenas de polvos multicolores: casi seguro que son los productos que encargó el Chamán Lacio."
 				},
 				"end": "Mi repartidor acaba de traerme el pedido. Me ha contado toda la valiosa ayuda que le diste, ¡y te lo agradezco! ¡Toma, aquí tienes una poción y una pequeña propina en señal de gratitud!"
 			},
@@ -5787,7 +6818,7 @@
 				"end": "¡Ah! Ejem, eh... En realidad, lo había entendido mal. Solo hacía falta un poco de energía rayo para recargar mi capa... Toma, esto es para ti, y puedes quedarte el arroz: no lo necesito."
 			},
 			"rodlif": {
-				"name": "Los Dinos Oscuros",
+				"name": "Los Dinos Sombra",
 				"begin": "Tres Dinos Oscuros de Caushemesh te esperan en las Cataratas Mutantes. Ve a vencerlos y vuelve a verme para recibir tu recompensa... Te aconsejo que no intentes vencerlos tú solo: ¡tu Dino podría dejar ahí la vida!",
 				"end": "No está mal para un Dino debilucho de Dinovilla... ¡Toma, esto es para ti!"
 			}
@@ -5799,12 +6830,12 @@
 				"kill": "Pirantas",
 				"sophie": {
 					"name": "La pequeña Sophie",
-					"text": "¡Oh! ¡Gracias! ¡Qué amable por traerme estas deliciosas Pirantas para mi cumpleaños! ¡Dale muchos besitos al señor Bao de mi parte!"
+					"text": "¡Oh! ¡Gracias! ¡Qué amable por traerme estas deliciosas Pirantas para mi cumpleaños! ¡Dale muchos besitos a Don Baobob de mi parte!"
 				},
 				"end": "Me gusta hacer regalos... Toma, aquí tienes tu recompensa."
 			},
 			"troc": {
-				"name": "El Trueque de las Islas Atlanteínas",
+				"name": "El Trueque de las Islas Atlanteidas",
 				"begin": "En las Islas hay un gran mercado donde se puede intercambiar lo que uno quiera. Me gustaría conseguir un perchero a cambio de este plátano. ¿Puedes encargarte?",
 				"merchant": {
 					"name": "Un Mercader",
@@ -5833,55 +6864,55 @@
 				"end": "¿Encontraste mi perchero? ¡Espero que este pequeño viaje te haya enseñado que las mayores riquezas son efímeras!"
 			},
 			"kilksk": {
-				"name": "La cacería de la Kazkadine",
+				"name": "A la caza de Kaskadinos",
 				"begin": "He recibido una llamada urgente de la Cúpula Soulaflotte. Los Atlantes están preocupados por la gran cantidad de Kazkadines de las Profundidades que han invadido el lugar. ¿Podrías llevar a tu Dino a hacer un poco de limpieza? Cuidado no te electrocutes.",
 				"kill": "Kazkadine",
 				"end": "¡Bravo! Ha sido una misión electrizante, ¿verdad?"
 			},
 			"kilang": {
-				"name": "Las anguilloz en vinagre",
-				"begin": "¿Conoces el plato tradicional de Anguilloz en Vinagre? ¡Está realmente delicioso! ¿Puedes conseguir Anguilloz frescas y vinagre, y llevárselo todo a mi amigo del Puerto de Prêche? ¡Es un regalo!",
+				"name": "Anguilos en vinagre",
+				"begin": "¿Conoces el plato tradicional de Anguilloz en Vinagre? ¡Está realmente delicioso! ¿Puedes conseguir Anguilloz frescas y vinagre, y llevárselo todo a mi amigo del Puerto de Santa Moría? ¡Es un regalo!",
 				"kill": "Anguilloz",
 				"wineMerchant": {
 					"name": "Vendedor de Vinos",
-					"text": "¿Eh? ¿Vienes de parte del Sr. Bao? ¿¿Buscas vinagre?? Toma, tengo este viejo Château Fuerzabruta que debería ser perfecto para cocinar."
+					"text": "¿Eh? ¿Vienes de parte de Don Baobob? ¿¿Buscas vinagre?? Toma, tengo este viejo Château Fuerzabruta que debería ser perfecto para cocinar."
 				},
 				"fisher": {
 					"name": "Pescador",
-					"text": "¿Buscas al amigo del Sr. Bao? Me parece que se fue a visitar a la señora Seyche a Dinovilla."
+					"text": "¿Buscas al amigo de Don Baobob? Me parece que se fue a visitar a la señora Seyche a Dinovilla."
 				},
 				"madameSeyche": {
 					"name": "Señora Seyche",
-					"text": "¡¡¡Ooooh, qué Dino tan monito y chiquitín!!! ¿Qué? ¿Buscas al amigo del Sr. Bao? Se fue a ver al bueno de Papy José: ¡dicen que tenían que hablar de cosas de hombres!"
+					"text": "¡¡¡Ooooh, qué Dino tan monito y chiquitín!!! ¿Qué? ¿Buscas al amigo de Don Baobob? Se fue a ver al bueno de Papy José: ¡dicen que tenían que hablar de cosas de hombres!"
 				},
 				"adamNature": {
 					"name": "Adam Nature",
-					"text": "¡Mmmm! ¡¡Anguilloz en vinagre!! ¡Me encantaaaan! Perdona por no haber esperado en el Puerto de Prêche. Voy a avisar al querido Bob para que te recompense como es debido."
+					"text": "¡Mmmm! ¡¡Anguilloz en vinagre!! ¡Me encantaaaan! Perdona por no haber esperado en el Puerto de Santa Moría. Voy a avisar a Don Baobob para que te recompense como es debido."
 				},
 				"end": "¿Así que dando vueltas por todas partes durante una Misión, eh? Adam me lo ha contado todo. Esto es para ti."
 			},
 			"bigpch": {
-				"name": "La Gran Cacería",
+				"name": "La Gran Caza",
 				"begin": "Estoy en un pequeño apuro. Le prometí al Archisabio de la Cúpula Soulaflotte que exterminaría 150 monstruos de las Islas Atlanteínas en apenas diez días, pero me he roto el brazo y no puedo moverme mucho. ¿Puedes encargarte de matar a una treintena por mí? ¡Del resto me ocupo yo!",
 				"kill": "monstruos",
 				"end": "¡Genial! Al final exterminé al resto yo solo, usando únicamente los pies, pero aun así te agradezco la ayuda."
 			},
 			"rally1": {
 				"name": "El Rally de las Sardinas",
-				"begin": "¡Participa en el Rally de las Sardinas! ¡Llega al Puerto de Prêche lo más rápido posible!",
+				"begin": "¡Participa en el Rally de las Sardinas! ¡Llega al Puerto de Santa Moría lo más rápido posible!",
 				"step": {
 					"name": "Etapa del Rally",
-					"description": "Has superado una etapa del Rally: ¡ahora debes volver a ver al Sr. Bao Bob!"
+					"description": "Has superado una etapa del Rally: ¡ahora debes volver a ver a Don Baobob!"
 				},
 				"end": "Felicidades por este Rally, aquí tienes tu premio."
 			},
 			"rally2": {
-				"name": "El Rally de los Peces",
-				"begin": "¡Participa en el Rally de los Peces! ¡Llega al Puerto de Prêche lo más rápido posible!",
+				"name": "El Rally de los Pescados",
+				"begin": "¡Participa en el Rally de los Peces! ¡Llega al Puerto de Santa Moría lo más rápido posible!",
 				"step": {
 					"name": "Etapa del Rally",
 					"description": "Has superado la primera etapa del Rally: ¡ahora debes ir a la Universidad!",
-					"description2": "Has superado la segunda etapa del Rally: ¡ahora debes volver a ver al Sr. Bao Bob!"
+					"description2": "Has superado la segunda etapa del Rally: ¡ahora debes volver a ver a Don Baobob!"
 				},
 				"end": "Felicidades por este Rally, aquí tienes tu premio."
 			},
@@ -5892,7 +6923,7 @@
 					"name": "Etapa del Rally",
 					"description": "Has superado la primera etapa del Rally: ¡ahora debes ir a Fuerzabruta!",
 					"description2": "Has superado la segunda etapa del Rally: ¡ahora debes ir a las Laderas de Basalto!",
-					"description3": "Has superado la última etapa del Rally: ¡ahora debes volver a ver al Sr. Bao Bob!"
+					"description3": "Has superado la última etapa del Rally: ¡ahora debes volver a ver a Don Baobob!"
 				},
 				"end": "Felicidades por este Rally, aquí tienes tu premio."
 			},
@@ -5901,7 +6932,7 @@
 				"begin": "¡Participa en el Rally de las Ballenas! ¡Ve a Fosselave y vuelve aquí lo más rápido posible!",
 				"step": {
 					"name": "Etapa del Rally",
-					"description": "Has superado la etapa del Rally: ¡ahora debes volver cuanto antes a casa del Sr. Bao Bob!"
+					"description": "Has superado la etapa del Rally: ¡ahora debes volver cuanto antes a casa de Don Baobob!"
 				},
 				"end": "Felicidades por este Rally, aquí tienes tu premio."
 			},
@@ -5915,14 +6946,14 @@
 					"description3": "Felicidades por superar la tercera etapa de la Vuelta a Dinoland. La siguiente etapa está en Fosselave. ¡Suerte con la escalada del Gran Todo Caliente!",
 					"description4": "Felicidades por superar la cuarta etapa de la Vuelta a Dinoland. La siguiente etapa está en el Campamento Korgon del Bosque de Grumhel. ¡Que no te frenen esos bichos asquerosos!",
 					"description5": "Felicidades por superar la quinta etapa de la Vuelta a Dinoland. ¡La siguiente etapa está en el Lindero del Bosque! Cuidado no te pierdas por el Camino Oscuro...",
-					"description6": "¡Felicidades por superar la sexta etapa de la Vuelta a Dinoland! La última etapa consiste en llegar hasta el Sr. Bao Bob para ganar esta Vuelta."
+					"description6": "¡Felicidades por superar la sexta etapa de la Vuelta a Dinoland! La última etapa consiste en llegar hasta Don Baobob para ganar esta Vuelta."
 				},
 				"end": "¡Bravo! Ha sido una Vuelta a Dinoland magnífica. ¡Aquí tienes una recompensa digna de tu hazaña!"
 			}
 		},
 		"dian": {
 			"kswim": {
-				"name": "Como un Korgon en el agua",
+				"name": "Como un korgón en el agua",
 				"begin": "¡La Jungla de Grumhel es un lugar fascinante! Fíjate en los Korgons, por ejemplo. ¡Se han adaptado de maravilla a su entorno! ¿Sabías que fabrican sus propias aletas para cruzar sin problemas el Río Jumin? ¿No? Mira, te regalo un par si me traes algunos suministros de primera necesidad...",
 				"end": "¡Es todo lo que necesitaba! Perfecto. Aquí tienes las Aletas de los Korgons, como acordamos.",
 				"supplies": {
@@ -5943,7 +6974,7 @@
 				}
 			},
 			"rivals": {
-				"name": "Korgons del norte, Korgons del sur",
+				"name": "Korgones del norte, korgones del sur",
 				"begin": "Aunque los Korgons de esta parte de la Jungla de Grumhel son casi sociables, en el Sur, a orillas del Camino Lúgubre, hay otros bastante menos amables. ¡Creo que si me trajeras una prueba de victoria sobre los del Sur, los Korgons de aquí nos apreciarían mucho más!",
 				"end": "¡Ah, buena idea lo de las garras! A los Korgons de aquí parece que les gusta... Toma, esto es por tus molestias.",
 				"kill": "Korgons del sur",
@@ -6005,7 +7036,7 @@
 		},
 		"hulot": {
 			"seqact": {
-				"name": "La ruta del gran peligro",
+				"name": "El camino del gran peligro",
 				"begin": "Para entrar en la jungla, primero hay que cruzar un lugar llamado el Camino Lúgubre... ¡Es una ruta peligrosa que sale hacia el norte! ¿Podrías hacer un poco de limpieza allí por mí?",
 				"end": "Ya no se oye nada gruñir por allí... Es buena señal, ¿no?",
 				"kill": "Monstruos del Camino Lúgubre"
@@ -6110,7 +7141,7 @@
 				}
 			},
 			"bckpck": {
-				"name": "Kit del aventurero",
+				"name": "Kit de aventurero",
 				"begin": "¡Antes de pensar en mi increíble viaje a tierras desconocidas, me falta algo fundamental! Una buena mochila. Perdí la mía al rodear las Cataratas Mutantes... ¿Podrías encontrármela?",
 				"end": "Eh, te vas a reír... ¡Resulta que justo me ha llegado una Mochila de repuesto! La había pedido para mi expedición... Bueno, mira, vamos a hacer esto: yo me quedo con mi mochila vieja y te doy la nueva. ¿Trato hecho?",
 				"extremeFisher": {
@@ -6127,7 +7158,7 @@
 				},
 				"restingMiner": {
 					"name": "Minero en su descanso",
-					"text": "Ya. Sé de qué hablas. Pero la mochila ya no la tengo. [Escupe al suelo] Ya. El trasto no aguantó ni dos días. Se la mandé a mi primo del Puerto de Prêche. Ya. Pensé que podía servir de buena red. [Vuelve a escupir]"
+					"text": "Ya. Sé de qué hablas. Pero la mochila ya no la tengo. [Escupe al suelo] Ya. El trasto no aguantó ni dos días. Se la mandé a mi primo del Puerto de Santa Moría. Ya. Pensé que podía servir de buena red. [Vuelve a escupir]"
 				},
 				"busyFisher": {
 					"name": "Pescador atareado",
@@ -6260,7 +7291,7 @@
 		},
 		"skully": {
 			"skul1": {
-				"name": "Información Preliminar",
+				"name": "Informaciones preliminares",
 				"begin": "A Mouldeur le alcanzó mi buenadicción: mientras nos hacíamos viejos juntos, de repente se olvidó de mí y se marchó lejos de aquí, ¡el muy granuja! Seguro que le dio noticias a su sobrino, el pequeño José... ¡Ve a verlo y mantenme al tanto!",
 				"papyJoe": {
 					"name": "Papy 'Pequeño' José",
@@ -6323,7 +7354,7 @@
 				"end": "¡Oh, oh, oh, oh, oh! ¡Qué buena solución para mi buenadicción! Toma, coge esto: así ya no olvidarás ni el camino al Cementerio ni a tu querida Skully, ¡oh, oh, oh!"
 			},
 			"skul4": {
-				"name": "Los turistas molestos",
+				"name": "Los turistas que molestan",
 				"begin": "\"Búscame donde te declaré mi amor\" ¡Oh, oh, oh, oh! ¡Mi Mouldeur tiene de verdad un corazón de oooro! Nunca olvidaré aquel lugar delicioso al que nos llevó cuando nuestros huesos todavía eran jóvenes... ¡Y aquel momento en que me tendió una salchicha bien asada y me pidió matrimonio!",
 				"merguezSeller": {
 					"name": "Vendedor de Salchichas",
@@ -6387,8 +7418,8 @@
 		},
 		"madameX": {
 			"mmex1": {
-				"name": "El Maletín Negro",
-				"begin": "Anoche llegó un barco al Puerto de Prêche y dejó un maletín negro para mí. ¿Puedes traérmelo? ¡Y sobre todo, no lo abras!",
+				"name": "El maletín negro",
+				"begin": "Anoche llegó un barco al Puerto de Santa Moría y dejó un maletín negro para mí. ¿Puedes traérmelo? ¡Y sobre todo, no lo abras!",
 				"take": {
 					"name": "Coger el Maletín Negro",
 					"text": "Has conseguido el Maletín Negro de manos de un hombre con una larga gabardina. ¡Esta misión parece bastante fácil!"
@@ -6428,7 +7459,7 @@
 				"end": "¡Gracias por traer a este traidor al Reino! No te preocupes, ¡ya sé cómo hacerlo confesar! Eso sí, espero que no te hayas equivocado de persona..."
 			},
 			"mmex3": {
-				"name": "La Persecución",
+				"name": "La Carrera-persecución",
 				"begin": "He recibido un informe policial según el cual un Dino atacó hace poco a unos mercaderes en Dinovilla. ¿Podrías investigar este extraño asunto?",
 				"portrait": {
 					"name": "Retrato Robot",
@@ -6504,7 +7535,7 @@
 				"end": "La ley es la ley, y toda infracción merece castigo."
 			},
 			"mmex5": {
-				"name": "El Complot Ashpouk",
+				"name": "El Complot Ashpuk",
 				"begin": "Parece que hay un tráfico de reliquias falsas de la civilización Ashpouk, y podría haber gente importante implicada. Tenemos que enviar un agente al lugar para investigar. Por supuesto, tu Dino tiene que poder llegar hasta el Gran Todo Caliente.",
 				"informer": {
 					"name": "El Soplón",
@@ -6794,7 +7825,7 @@
 				"name": "Pizca de Scorpwink",
 				"begin": "«Boticario sin escrúpulos busca Aguijón de scorpwink en buen estado para experimentos dudosos. Se valorará un buen conocimiento de venenos.»",
 				"soulefMoissa": {
-					"text": "¿Aguijones? ¿Otra vez? Deberías ir cerca de la devoradora del Este. Allí, entre las rocas, está plagado de scorpwinks."
+					"text": "¿Aguijones? ¿Otra vez? Deberías ir cerca de la devorosa del Este. Allí, entre las rocas, está plagado de scorpwinks."
 				},
 				"searchScorpwink": {
 					"name": "Buscar un scorpwink",
@@ -6919,10 +7950,10 @@
 			},
 			"hunt1": {
 				"name": "Se busca: Tripou el blando",
-				"begin": "«SE BUSCA: Tripou, el saqueador blando de las noches sin luna. Los últimos informes hablan de un ataque al pie de la Devoradora del norte. Misión muy peligrosa, buena recompensa prevista.»",
+				"begin": "«SE BUSCA: Tripou, el saqueador blando de las noches sin luna. Los últimos informes hablan de un ataque al pie de la Devorosa del norte. Misión muy peligrosa, buena recompensa prevista.»",
 				"waitForAttack": {
 					"name": "Esperar un ataque",
-					"description": "Te instalas al pie de la devoradora para esperar un posible ataque..."
+					"description": "Te instalas al pie de la devorosa para esperar un posible ataque..."
 				},
 				"wait": {
 					"name": "Esperar...",
@@ -7104,11 +8135,15 @@
 			"name": "El Pergamino de las Aptitudes"
 		},
 		"devourer": {
-			"name": "La Devoradora",
+			"name": "La Devorosa",
+			"controlledBy": "Controlada por",
+			"unoccupied": "Sin ocupante",
+			"defenderLevel": "Nivel {level}",
+			"attacksLeft": "Intentos restantes: {count}",
 			"texts": {
-				"tower_won": "¡Has ganado el control de la Devoradora! ¡Mantenlo hasta medianoche para conseguir sus valiosas semillas!",
-				"grains_credited": "¡Felicidades! Tu control de las Devoradoras te ha dado <b>::count::</b> semilla(s), que se han añadido a tus Ingredientes.",
-				"stop_defend_tower": "Has soltado el control de la Devoradora."
+				"tower_won": "¡Has ganado el control de la Devorosa! ¡Mantenlo hasta medianoche (UTC) para conseguir sus valiosas semillas!",
+				"grains_credited": "¡Felicidades! Tu control de las Devorosas te ha dado <b>::count::</b> semilla(s), que se han añadido a tus Ingredientes.",
+				"stop_defend_tower": "Has soltado el control de la Devorosa."
 			},
 			"journal": {
 				"tabLabel": "Diario",
@@ -7121,7 +8156,7 @@
 				"linkCopied": "El enlace de la repetición se ha copiado al portapapeles."
 			},
 			"shareFight": {
-				"title": "Repetición Devoradora"
+				"title": "Repetición Devorosa"
 			}
 		},
 		"magnet": {
@@ -7153,6 +8188,9 @@
 		},
 		"intro": {
 			"name": "Taurus el Magnífico"
+		},
+		"mbegin": {
+			"name": "Un servicio raro para un hombre raro"
 		},
 		"kabuki": {
 			"texts": {
@@ -7200,10 +8238,14 @@
 		"objective": "Objetivo: {title}",
 		"close": "Ocultar",
 		"finish": "Terminar el tutorial",
+		"skip": "Omitir tutorial",
+		"skipConfirm": "Puedes omitir el resto del tutorial y seguir jugando. Conservarás las recompensas que ya ganaste.",
+		"skipCancel": "Seguir con el tutorial",
+		"skipFailed": "No se pudo omitir el tutorial. Inténtalo de nuevo.",
 		"objectives": {
 			"dinoz": {
 				"title": "Adoptar un Dino",
-				"begin": "Bienvenido a DinoRPG Hispano. Seré tu guía en estos primeros pasos. Antes que nada, ¡tienes que adoptar un Dino! Tómate tu tiempo para elegirlo: será tu compañero durante mucho tiempo.",
+				"begin": "Bienvenido a DinoLegado. Seré tu guía en estos primeros pasos. Antes que nada, ¡tienes que adoptar un Dino! Tómate tu tiempo para elegirlo: será tu compañero durante mucho tiempo.",
 				"end": "¡Felicidades! Ya estás dentro de un universo inmenso que te seguiremos presentando.",
 				"helpers": {
 					"shopDinoz": "¡Es por aquí!",
@@ -7231,25 +8273,25 @@
 				}
 			},
 			"port": {
-				"title": "Ir al Puerto de Prêche",
-				"begin": "Tu Dino ha recuperado sus fuerzas, y las va a necesitar para cruzar las tierras del Reino de Dinovilla. Ve hacia el Puerto de Prêche. Podrás hablar con los lugareños y quizá saber más sobre el mundo al que acabas de llegar.",
+				"title": "Ir al Puerto de Santa Moría",
+				"begin": "Tu Dino ha recuperado sus fuerzas, y las va a necesitar para cruzar las tierras del Reino de Dinovilla. Ve hacia el Puerto de Santa Moría. Podrás hablar con los lugareños y quizá saber más sobre el mundo al que acabas de llegar.",
 				"end": "¡Ya has llegado a buen puerto! (sí, sí...)",
 				"helpers": {
-					"map": "Rumbo a: ¡El Puerto de Prêche!"
+					"map": "Rumbo a: ¡El Puerto de Santa Moría!"
 				}
 			},
 			"pub": {
 				"title": "Vivir una aventura",
 				"begin": "¡Habla con los lugareños para quizá saber más sobre el mundo al que acabas de llegar!",
-				"end": "Sigue a Baobob en esta nueva aventura: seguro que te enseñará muchas cosas...",
+				"end": "Sigue a Don Baobob en esta nueva aventura: seguro que te enseñará muchas cosas...",
 				"helpers": {
 					"pilier": "¡Es él!"
 				}
 			},
 			"baobob": {
-				"title": "Sigue a Bao Bob",
+				"title": "Sigue a Don Baobob",
 				"begin": "",
-				"end": "Sigue a Baobob en esta nueva aventura: seguro que te enseñará muchas cosas...",
+				"end": "Sigue a Don Baobob en esta nueva aventura: seguro que te enseñará muchas cosas...",
 				"helpers": {
 					"intro4": "¡Es aquí!",
 					"intro5": "¡Es aquí!",
@@ -7360,11 +8402,17 @@
 		"allKo": "Todos los Dinos están fuera de combate. El grupo debe salir de la mazmorra antes de poder revivirlos.",
 		"leaderKo": "El líder del grupo está fuera de combate: hay que evacuar antes de seguir explorando.",
 		"evacuate": "Evacuar al grupo fuera de combate",
+		"viewLabel": "Vista de la mazmorra",
+		"inventoryLimit": "Ya tienes la cantidad máxima permitida de este objeto.",
+		"entryTextUnavailable": "No se pudo cargar la descripción de la entrada a la mazmorra.",
 		"loadingView": "Cargando vista…",
+		"viewLoadFailed": "No se pudo cargar toda la vista de la mazmorra.",
+		"suspended": "Expedición suspendida. Tu progreso se conserva y podrás continuar cuando se reactive la Isla de los Monstruos.",
+		"suspendedExit": "Volver a la entrada",
+		"suspendedExitConfirm": "¿Volver a la entrada? Se conservarán tus descubrimientos. Un combate preparado podrá cancelarse si todavía no produjo efectos.",
 		"refreshView": "Actualizar vista",
 		"noDiscoveries": "Todavía no hay descubrimientos.",
 		"refreshDiscoveries": "Actualizar descubrimientos",
-		"diagnostics": "Diagnósticos de fidelidad",
 		"journalUnavailable": "Diario temporalmente no disponible.",
 		"keys": {
 			"name": "Llave {prefix} {suffix}",
@@ -7415,7 +8463,6 @@
 		"readCollect": "Leer / recoger",
 		"fight": "Combatir",
 		"later": "Más tarde",
-		"serverError": "Servidor: {code}",
 		"requestFailed": "La solicitud ha fallado ({status}).",
 		"network": "red",
 		"unexpectedError": "Error inesperado.",

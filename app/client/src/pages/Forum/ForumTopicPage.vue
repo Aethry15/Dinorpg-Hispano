@@ -21,7 +21,7 @@
 							{{ result.isSubscribed ? $t('forum.actions.unfollow') : $t('forum.actions.follow') }}
 						</DZButton>
 					</div>
-					<div v-if="user.isModerator" class="forum-toolbar__group forum-toolbar__group--moderation">
+					<div v-if="legacyModeration" class="forum-toolbar__group forum-toolbar__group--moderation">
 						<DZButton @click="togglePinned">
 							{{ result.topic.isPinned ? $t('forum.actions.unpin') : $t('forum.actions.pin') }}
 						</DZButton>
@@ -36,8 +36,14 @@
 							{{ $t('forum.moderation.historyShort') }}
 						</DZButton>
 					</div>
+					<div
+						v-if="playerModeration && !result.topic.isClosed"
+						class="forum-toolbar__group forum-toolbar__group--moderation"
+					>
+						<DZButton @click="closeAsPlayerModerator">{{ $t('forum.actions.close') }}</DZButton>
+					</div>
 				</div>
-				<section v-if="user.isModerator && moderationHistoryVisible" class="forum-moderation-history">
+				<section v-if="legacyModeration && moderationHistoryVisible" class="forum-moderation-history">
 					<h3>
 						{{ $t('forum.moderation.history') }}
 					</h3>
@@ -93,8 +99,15 @@
 									<strong v-else>
 										{{ message.authorName }}
 									</strong>
+									<span
+										v-if="message.authorId && gameAdministratorAuthors.has(message.authorId)"
+										class="forum-game-administrator"
+									>
+										<img :src="brandGem" alt="" width="14" height="16" />
+										{{ $t('forum.roles.gameAdministration') }}
+									</span>
 									<img
-										v-if="message.authorRole === 'MODERATOR'"
+										v-else-if="message.authorRole === 'MODERATOR'"
 										class="forum-staff-badge forum-staff-badge--moderator"
 										:src="getImgURL('icons', 'small_mode')"
 										:title="$t('forum.roles.moderator')"
@@ -200,7 +213,7 @@
 										message.deletionKind === 'MODERATION' ? $t('forum.deleted.moderation') : $t('forum.deleted.author')
 									}}
 								</p>
-								<template v-if="user.isModerator && message.content">
+								<template v-if="legacyModeration && message.content">
 									<div class="forum-post-deleted__original" v-html="richFormatText(message.content)"></div>
 									<p v-if="message.deletionReason" class="forum-post-deleted__reason">
 										<strong>
@@ -248,7 +261,7 @@
 					{{ $t('forum.loginToReply') }}
 				</p>
 			</template>
-			<p v-if="error" class="forum-error">
+			<p v-if="error" class="forum-error" role="alert">
 				{{ error }}
 			</p>
 		</div>
@@ -257,6 +270,7 @@
 		v-if="moderatingMessage"
 		:author-name="moderatingMessage.authorName"
 		:loading="moderationDeleting"
+		:requires-reason="!playerModeration"
 		@close="moderatingMessage = null"
 		@confirm="confirmModerationDelete"
 	/>
@@ -282,12 +296,13 @@ import { computed, nextTick, ref, useTemplateRef, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 
+import brandGem from '../../assets/brand/gem.webp';
 import ForumPagination from '../../components/forum/ForumPagination.vue';
 import RichTextEditor from '../../components/richTextEditor/RichTextEditor.vue';
 import DZButton from '../../components/utils/DZButton.vue';
 import ReportModal from '../../components/modal/ReportModal.vue';
 import ForumModerationDeleteModal from '../../components/forum/ForumModerationDeleteModal.vue';
-import { ForumService } from '../../services/index.ts';
+import { ForumService, isForumPostingSuspended } from '../../services/forum.services';
 import { userStore } from '../../store/userStore';
 import { getImgURL } from '../../utils/getImgURL';
 import { richFormatText } from '../../utils/richFormatText';
@@ -300,6 +315,9 @@ const { t, locale } = useI18n();
 const user = userStore();
 
 const result = ref<ForumTopicViewResponse | null>(null);
+const gameAdministratorAuthors = computed(() => new Set(result.value?.gameAdministratorAuthorIds));
+const playerModeration = computed(() => user.isLogged && result.value?.playerModeration === true);
+const legacyModeration = computed(() => user.isModerator && result.value?.playerModeration === undefined);
 
 const error = ref('');
 const content = ref('');
@@ -363,7 +381,12 @@ function canDeleteMessage(message: ForumMessageView): boolean {
 }
 
 function canModerateMessage(message: ForumMessageView): boolean {
-	return !message.isDeleted && user.isModerator && user.id !== null && message.authorId !== user.id;
+	return (
+		!message.isDeleted &&
+		(playerModeration.value || legacyModeration.value) &&
+		user.id !== null &&
+		message.authorId !== user.id
+	);
 }
 
 function startModerationDelete(message: ForumMessageView): void {
@@ -421,9 +444,9 @@ async function saveEdit(messageId: number, message: string): Promise<void> {
 		editingMessageId.value = null;
 		editingContent.value = '';
 		editEditorRef.value = null;
-	} catch {
+	} catch (err) {
 		editingContent.value = message;
-		error.value = t('forum.errors.editMessage');
+		error.value = t(isForumPostingSuspended(err) ? 'forum.moderation.postingSuspended' : 'forum.errors.editMessage');
 	} finally {
 		savingEdit.value = false;
 	}
@@ -436,10 +459,11 @@ async function confirmModerationDelete(reason: string): Promise<void> {
 	moderationDeleting.value = true;
 	error.value = '';
 	try {
-		await ForumService.setMessageModeration(topicId(), moderatingMessage.value.id, {
-			isDeleted: true,
-			reason
-		});
+		if (playerModeration.value) {
+			await ForumService.deleteAsPlayerModerator(topicId(), moderatingMessage.value.id);
+		} else {
+			await ForumService.setMessageModeration(topicId(), moderatingMessage.value.id, { isDeleted: true, reason });
+		}
 		moderatingMessage.value = null;
 		await load();
 		if (moderationHistoryVisible.value) {
@@ -668,8 +692,12 @@ async function reply(message: string): Promise<void> {
 		}
 	} catch (err) {
 		content.value = message;
-		error.value = t('forum.errors.reply');
-		await load();
+		if (isForumPostingSuspended(err)) {
+			error.value = t('forum.moderation.postingSuspended');
+		} else {
+			await load();
+			error.value ||= t('forum.errors.reply');
+		}
 	} finally {
 		submitting.value = false;
 	}
@@ -697,6 +725,16 @@ async function toggleClosed(): Promise<void> {
 	}
 	await ForumService.setClosed(topicId(), !result.value.topic.isClosed);
 	result.value.topic.isClosed = !result.value.topic.isClosed;
+}
+
+async function closeAsPlayerModerator(): Promise<void> {
+	if (!playerModeration.value || !result.value || result.value.topic.isClosed) return;
+	try {
+		await ForumService.closeAsPlayerModerator(topicId());
+		await load();
+	} catch {
+		error.value = t('forum.errors.moderateMessage');
+	}
 }
 
 function initial(name: string): string {

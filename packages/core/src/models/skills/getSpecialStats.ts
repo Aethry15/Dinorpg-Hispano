@@ -184,6 +184,12 @@ export const BaseSpecialStats = {
 	[SpecialStat.CRITICAL_HIT_BONUS]: 0.5
 };
 
+/** The stored armor multiplier is centered on 1, as are the other percent stats. */
+export function getEffectiveArmor(armor: number, hasCuscozMalediction = false): number {
+	const normal = Math.min(0.9, Math.max(0, armor - 1));
+	return hasCuscozMalediction ? normal * 0.7 : normal;
+}
+
 export const getSpecialStat = (
 	dinoz: Pick<DinozFiche, 'items' | 'nbrUpFire' | 'nbrUpWood' | 'nbrUpLightning' | 'nbrUpAir' | 'nbrUpWater'>,
 	statuses: DinozStatusId[],
@@ -301,29 +307,6 @@ export const getSpecialStat = (
 		value += 1;
 	}
 
-	// Apply bonuses from statuses
-	statuses.forEach(status => {
-		switch (status) {
-			case DinozStatusId.CUSCOUZ_MALEDICTION: {
-				if (stat === SpecialStat.ARMOR) {
-					value *= 0.7;
-
-					details.push({
-						type: 'status',
-						name: DinozStatusId.CUSCOUZ_MALEDICTION.toString(),
-						percent: true,
-						multiplier: true,
-						elements: [],
-						value: 0.7
-					});
-				}
-				break;
-			}
-			default:
-				break;
-		}
-	});
-
 	// Apply bonuses from skills
 	skills.forEach(skill => {
 		if (!skill.effects) return;
@@ -422,6 +405,19 @@ export const getSpecialStat = (
 		});
 	}
 
+	let finalValue = value * multiplier;
+	if (stat === SpecialStat.ARMOR && statuses.includes(DinozStatusId.CUSCOUZ_MALEDICTION)) {
+		finalValue = 1 + getEffectiveArmor(finalValue, true);
+		details.push({
+			type: 'status',
+			name: DinozStatusId.CUSCOUZ_MALEDICTION.toString(),
+			percent: true,
+			multiplier: true,
+			elements: [],
+			value: 0.7
+		});
+	}
+
 	// Order details by value type (multiplier last) (base first)
 	details = details.sort((a, b) => {
 		if (a.type === b.type) {
@@ -434,7 +430,7 @@ export const getSpecialStat = (
 	return {
 		name: stat,
 		percent,
-		value: +(value * multiplier),
+		value: finalValue,
 		details
 	};
 };

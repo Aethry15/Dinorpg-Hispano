@@ -3,60 +3,68 @@ import type { RouteRecord } from '@dinorpg/core/models/router/router.js';
 import type { UserData } from '@dinorpg/core/models/user/userData.js';
 import { createRouter, createWebHistory } from 'vue-router';
 
-import AccountPage from '../pages/AccountPage.vue';
-import AdminClanPage from '../pages/Admin/AdminClanPage.vue';
-import AdminDinozPage from '../pages/Admin/AdminDinozPage.vue';
-import AdminEventPage from '../pages/Admin/AdminEventPage.vue';
-import AdminForcebrutPage from '../pages/Admin/AdminForcebrutPage.vue';
-import AdminJobsPage from '../pages/Admin/AdminJobsPage.vue';
-import AdminLogsPage from '../pages/Admin/AdminLogsPage.vue';
-import AdminMaintenancePage from '../pages/Admin/AdminMaintenancePage.vue';
-import AdminMonsterHuntPage from '../pages/Admin/AdminMonsterHuntPage.vue';
-import AdminNewsEditPage from '../pages/Admin/AdminNewsEditPage.vue';
-import AdminNewsPage from '../pages/Admin/AdminNewsPage.vue';
-import AdminPage from '../pages/Admin/AdminPage.vue';
-import AdminReportsPage from '../pages/Admin/AdminReportsPage.vue';
-import AdminRoadmapPage from '../pages/Admin/AdminRoadmapPage.vue';
-import AdminSecretsPage from '../pages/Admin/AdminSecretsPage.vue';
-import AdminTournamentPage from '../pages/Admin/AdminTournamentPage.vue';
-import AdminUserPage from '../pages/Admin/AdminUserPage.vue';
-import BankPage from '../pages/BankPage.vue';
-import ClanList from '../pages/Clan/ClanList.vue';
-import createClan from '../pages/Clan/CreateClan.vue';
-import DialogPage from '../pages/DialogPage.vue';
-import DinozPage from '../pages/DinozPage.vue';
-import DojoPage from '../pages/DojoPage.vue';
-import DungeonPage from '../pages/DungeonPage.vue';
-import FAQPage from '../pages/FAQPage.vue';
-import FightPage from '../pages/FightPage.vue';
-import ForcebrutPage from '../pages/ForcebrutPage.vue';
-import GatherPage from '../pages/GatherPage.vue';
-import HelpPage from '../pages/HelpPage.vue';
 import HomePage from '../pages/HomePage.vue';
-import Ingredients from '../pages/Ingredients.vue';
-import Inventory from '../pages/Inventory.vue';
-import LegalNoticePage from '../pages/LegalNoticePage.vue';
-import LevelUpPage from '../pages/LevelUpPage.vue';
-import MainPage from '../pages/MainPage.vue';
-import MaintenancePage from '../pages/MaintenancePage.vue';
-import ManageDinoz from '../pages/ManageDinoz.vue';
-import MarketPage from '../pages/MarketPage.vue';
-import MissionsPage from '../pages/MissionsPage.vue';
-import ModerationPage from '../pages/Moderation/ModerationPage.vue';
-import NewsPage from '../pages/NewsPage.vue';
-import RankingPage from '../pages/RankingPage.vue';
-import RulesPage from '../pages/RulesPage.vue';
-import ShopDinoz from '../pages/ShopDinoz.vue';
-import ShopItems from '../pages/ShopItems.vue';
-import ShopItinerant from '../pages/ShopItinerant.vue';
-import SkillTreesPage from '../pages/SkillTreesPage.vue';
-import TrainingCenterPage from '../pages/TrainingCenterPage.vue';
 import { UserService } from '../services/user.service.js';
 import { dinozStore } from '../store/dinozStore';
 import { userStore } from '../store/userStore';
+import { gameConfigStore } from '../store/gameConfigStore';
 import { clearClientSession, isLogoutSessionInProgress } from '../utils/clearSession';
+import { hasFightReceiptFragment, withoutFightReceiptFragment } from '../utils/fightReceiptLocation.js';
 import { is_granted } from '../utils/permission';
 import { isMobileViewport, requireOwnedDinozByParam } from './helper';
+
+// Only the home page, where every guest lands, ships with the startup bundle. Each other page
+// is its own chunk, downloaded the first time its route is visited.
+const AccountPage = () => import('../pages/AccountPage.vue');
+const AdminClanPage = () => import('../pages/Admin/AdminClanPage.vue');
+const AdminDinozPage = () => import('../pages/Admin/AdminDinozPage.vue');
+const AdminEventPage = () => import('../pages/Admin/AdminEventPage.vue');
+const AdminForcebrutPage = () => import('../pages/Admin/AdminForcebrutPage.vue');
+const AdminJobsPage = () => import('../pages/Admin/AdminJobsPage.vue');
+const AdminLogsPage = () => import('../pages/Admin/AdminLogsPage.vue');
+const AdminMaintenancePage = () => import('../pages/Admin/AdminMaintenancePage.vue');
+const AdminMonsterHuntPage = () => import('../pages/Admin/AdminMonsterHuntPage.vue');
+const AdminNewsEditPage = () => import('../pages/Admin/AdminNewsEditPage.vue');
+const AdminNewsPage = () => import('../pages/Admin/AdminNewsPage.vue');
+const AdminPage = () => import('../pages/Admin/AdminPage.vue');
+const AdminReportsPage = () => import('../pages/Admin/AdminReportsPage.vue');
+const AdminRoadmapPage = () => import('../pages/Admin/AdminRoadmapPage.vue');
+const AdminSecretsPage = () => import('../pages/Admin/AdminSecretsPage.vue');
+const AdminTournamentPage = () => import('../pages/Admin/AdminTournamentPage.vue');
+const AdminUserPage = () => import('../pages/Admin/AdminUserPage.vue');
+const StaffQaPage = () => import('../pages/Admin/StaffQaPage.vue');
+const BankPage = () => import('../pages/BankPage.vue');
+const BetaPoliciesPage = () => import('../pages/BetaPoliciesPage.vue');
+const ClanList = () => import('../pages/Clan/ClanList.vue');
+const createClan = () => import('../pages/Clan/CreateClan.vue');
+const DialogPage = () => import('../pages/DialogPage.vue');
+const DinozPage = () => import('../pages/DinozPage.vue');
+const DojoPage = () => import('../pages/DojoPage.vue');
+const FAQPage = () => import('../pages/FAQPage.vue');
+const FightPage = () => import('../pages/FightPage.vue');
+const FightReceiptPage = () => import('../pages/FightReceiptPage.vue');
+const ForcebrutPage = () => import('../pages/ForcebrutPage.vue');
+const GatherPage = () => import('../pages/GatherPage.vue');
+const HelpPage = () => import('../pages/HelpPage.vue');
+const Ingredients = () => import('../pages/Ingredients.vue');
+const Inventory = () => import('../pages/Inventory.vue');
+const LegalNoticePage = () => import('../pages/LegalNoticePage.vue');
+const LevelUpPage = () => import('../pages/LevelUpPage.vue');
+const MainPage = () => import('../pages/MainPage.vue');
+const MaintenancePage = () => import('../pages/MaintenancePage.vue');
+const ManageDinoz = () => import('../pages/ManageDinoz.vue');
+const MarketPage = () => import('../pages/MarketPage.vue');
+const MissionsPage = () => import('../pages/MissionsPage.vue');
+const ModerationPage = () => import('../pages/Moderation/ModerationPage.vue');
+const NewsPage = () => import('../pages/NewsPage.vue');
+const PmiMissionOverviewPage = () => import('../pages/PmiMissionOverviewPage.vue');
+const RankingPage = () => import('../pages/RankingPage.vue');
+const RulesPage = () => import('../pages/RulesPage.vue');
+const ShopDinoz = () => import('../pages/ShopDinoz.vue');
+const ShopItems = () => import('../pages/ShopItems.vue');
+const ShopItinerant = () => import('../pages/ShopItinerant.vue');
+const SkillTreesPage = () => import('../pages/SkillTreesPage.vue');
+const TrainingCenterPage = () => import('../pages/TrainingCenterPage.vue');
 
 const routes: RouteRecord[] = [
 	{
@@ -74,7 +82,7 @@ const routes: RouteRecord[] = [
 			{
 				path: '/news',
 				name: 'NewsPage',
-				component: NewsPage,
+				component: import.meta.env.VITE_OFFICIAL_PRODUCTION ? () => import('../pages/OfficialNewsPage.vue') : NewsPage,
 				meta: { public: true, showLeftPanel: false }
 			},
 			{
@@ -96,7 +104,7 @@ const routes: RouteRecord[] = [
 			{
 				path: '/legal-notices',
 				name: 'LegalNoticesPage',
-				component: LegalNoticePage,
+				component: import.meta.env.VITE_OFFICIAL_PRODUCTION || import.meta.env.VITE_PUBLIC_BETA ? BetaPoliciesPage : LegalNoticePage,
 				meta: {
 					public: true,
 					showLeftPanel: false,
@@ -112,10 +120,16 @@ const routes: RouteRecord[] = [
 			},
 			// ⭐️ PAGE PROFIL PUBLIC (autre joueur)
 			{
+				path: '/user/settings',
+				name: 'AccountSettings',
+				component: () => import('../pages/AccountSettingsPage.vue'),
+				meta: { auth: true }
+			},
+			{
 				path: '/user/:id',
 				name: 'UserAccount',
 				component: AccountPage,
-				meta: { public: true, showLeftPanel: false }
+				meta: { auth: true, showLeftPanel: false }
 			},
 			{
 				path: '/inventory',
@@ -132,7 +146,8 @@ const routes: RouteRecord[] = [
 			{
 				path: '/dinoz/:id/dungeon',
 				name: 'DungeonPage',
-				component: DungeonPage,
+				// Lazy: this page is the only one that needs PixiJS 8.
+				component: () => import('../pages/DungeonPage.vue'),
 				meta: { auth: true },
 				beforeEnter: requireOwnedDinozByParam('id')
 			},
@@ -150,6 +165,12 @@ const routes: RouteRecord[] = [
 				props: route => ({
 					id: route.params.id
 				})
+			},
+			{
+				path: '/fight/receipt',
+				name: 'FightReceiptPage',
+				component: FightReceiptPage,
+				meta: { auth: true }
 			},
 			{
 				path: '/fight/:dinozId',
@@ -171,6 +192,18 @@ const routes: RouteRecord[] = [
 				component: DialogPage,
 				meta: { auth: true },
 				beforeEnter: requireOwnedDinozByParam('id')
+			},
+			{
+				path: '/missions',
+				name: 'PmiMissionOverview',
+				component: PmiMissionOverviewPage,
+				meta: { auth: true }
+			},
+			{
+				path: '/missions/:id',
+				name: 'PmiMissionDetail',
+				component: PmiMissionOverviewPage,
+				meta: { auth: true }
 			},
 			{
 				path: '/dinoz/:id/missions/:group',
@@ -308,6 +341,13 @@ const routes: RouteRecord[] = [
 				meta: { auth: true }
 			},
 			{
+				path: '/shop/demon/:id',
+				name: 'DemonShop',
+				component: () => import('../pages/DemonShop.vue'),
+				meta: { auth: true },
+				beforeEnter: requireOwnedDinozByParam('id')
+			},
+			{
 				path: '/shop/:name',
 				name: 'ShopItems',
 				component: ShopItems,
@@ -382,6 +422,15 @@ const routes: RouteRecord[] = [
 						meta: { auth: true }
 					},
 					{
+						path: 'championship',
+						name: 'ClanChampionship',
+						beforeEnter: to =>
+							gameConfigStore().clanChampionshipEnabled ||
+							{ name: 'ClanMembers', params: { id: to.params.id } },
+						component: () => import('../components/clan/ClanChampionship.vue'),
+						meta: { auth: true }
+					},
+					{
 						path: 'member/:memberId',
 						name: 'ClanMemberEdit',
 						component: () => import('../components/clan/ClanMemberEdit.vue'),
@@ -412,6 +461,13 @@ const routes: RouteRecord[] = [
 						meta: { auth: true }
 					}
 				]
+			},
+			{
+				path: '/clan-battle/:id',
+				name: 'ClanBattle',
+				beforeEnter: () => gameConfigStore().clanChampionshipEnabled || { name: 'clansList' },
+				component: () => import('../pages/Clan/ClanBattlePage.vue'),
+				meta: { auth: true }
 			},
 			{
 				path: '/createclan',
@@ -537,145 +593,155 @@ const routes: RouteRecord[] = [
 				component: HelpPage,
 				meta: { public: true, showLeftPanel: false }
 			},
-			{
-				path: '/admin',
-				name: 'Admin',
-				component: AdminPage,
-				meta: { auth: true, roles: ['ADMIN', 'SUPER_ADMIN'] },
-				children: [
-					{
-						path: '/admin/user',
-						name: 'AdminUser',
-						component: AdminUserPage,
-						meta: { auth: true, roles: ['ADMIN', 'SUPER_ADMIN'] }
-					},
-					{
-						path: '/admin/dinoz',
-						name: 'AdminDinoz',
-						component: AdminDinozPage,
-						meta: { auth: true, roles: ['ADMIN', 'SUPER_ADMIN'] }
-					},
-					{
-						path: '/admin/forcebrut',
-						name: 'AdminForcebrut',
-						component: AdminForcebrutPage,
-						meta: { auth: true, roles: ['ADMIN', 'SUPER_ADMIN'] }
-					},
-					{
-						path: '/admin/news',
-						name: 'AdminNews',
-						component: AdminNewsPage,
-						meta: { auth: true, roles: ['ADMIN', 'SUPER_ADMIN'] }
-					},
-					{
-						path: '/admin/roadmap',
-						name: 'AdminRoadmap',
-						component: AdminRoadmapPage,
-						meta: {
-							auth: true,
-							roles: ['ADMIN', 'SUPER_ADMIN']
+			...(!import.meta.env.VITE_PUBLIC_BETA && !import.meta.env.VITE_OFFICIAL_PRODUCTION
+				? ([
+						{
+							path: '/staff-access',
+							name: 'StaffQaAccess',
+							component: StaffQaPage,
+							meta: { public: true, showLeftPanel: false, rulesExempt: true }
+						},
+						{
+							path: '/admin',
+							name: 'Admin',
+							component: AdminPage,
+							meta: { auth: true, roles: ['ADMIN', 'SUPER_ADMIN'] },
+							children: [
+								{
+									path: '/admin/user',
+									name: 'AdminUser',
+									component: AdminUserPage,
+									meta: { auth: true, roles: ['ADMIN', 'SUPER_ADMIN'] }
+								},
+								{
+									path: '/admin/dinoz',
+									name: 'AdminDinoz',
+									component: AdminDinozPage,
+									meta: { auth: true, roles: ['ADMIN', 'SUPER_ADMIN'] }
+								},
+								{
+									path: '/admin/forcebrut',
+									name: 'AdminForcebrut',
+									component: AdminForcebrutPage,
+									meta: { auth: true, roles: ['ADMIN', 'SUPER_ADMIN'] }
+								},
+								{
+									path: '/admin/news',
+									name: 'AdminNews',
+									component: AdminNewsPage,
+									meta: { auth: true, roles: ['ADMIN', 'SUPER_ADMIN'] }
+								},
+								{
+									path: '/admin/roadmap',
+									name: 'AdminRoadmap',
+									component: AdminRoadmapPage,
+									meta: {
+										auth: true,
+										roles: ['ADMIN', 'SUPER_ADMIN']
+									}
+								},
+								{
+									path: '/admin/news/create',
+									name: 'AdminNewsCreate',
+									component: AdminNewsEditPage,
+									meta: { auth: true, roles: ['ADMIN', 'SUPER_ADMIN'] }
+								},
+								{
+									path: '/admin/news/:id',
+									name: 'AdminNewsEdit',
+									component: AdminNewsEditPage,
+									meta: { auth: true, roles: ['ADMIN', 'SUPER_ADMIN'] }
+								},
+								{
+									path: '/admin/jobs',
+									name: 'AdminJobs',
+									component: AdminJobsPage,
+									meta: { auth: true, roles: ['ADMIN', 'SUPER_ADMIN'] }
+								},
+								{
+									path: '/admin/logs',
+									name: 'AdminLogs',
+									component: AdminLogsPage,
+									meta: { auth: true, roles: ['ADMIN', 'SUPER_ADMIN'] }
+								},
+								{
+									path: '/admin/maintenance',
+									name: 'AdminMaintenance',
+									component: AdminMaintenancePage,
+									meta: { auth: true, roles: ['ADMIN', 'SUPER_ADMIN'] }
+								},
+								{
+									path: '/admin/secrets',
+									name: 'AdminSecrets',
+									component: AdminSecretsPage,
+									meta: { auth: true, roles: ['ADMIN', 'SUPER_ADMIN'] }
+								},
+								{
+									path: '/admin/clan',
+									name: 'AdminClan',
+									component: AdminClanPage,
+									meta: { auth: true, roles: ['ADMIN', 'SUPER_ADMIN'] }
+								},
+								{
+									path: '/admin/events',
+									name: 'AdminEvents',
+									component: AdminEventPage,
+									meta: { auth: true, roles: ['ADMIN', 'SUPER_ADMIN'] }
+								},
+								{
+									path: '/admin/monster-hunt',
+									name: 'AdminMonsterHunt',
+									component: AdminMonsterHuntPage,
+									meta: {
+										auth: true,
+										roles: ['ADMIN', 'SUPER_ADMIN']
+									}
+								},
+								{
+									path: '/admin/tournament',
+									name: 'AdminTournament',
+									component: AdminTournamentPage,
+									meta: {
+										auth: true,
+										roles: ['ADMIN', 'SUPER_ADMIN']
+									}
+								}
+							]
+						},
+						{
+							path: '/moderation',
+							name: 'Moderation',
+							component: ModerationPage,
+							meta: { auth: true, roles: ['MODERATOR', 'ADMIN', 'SUPER_ADMIN'] },
+							children: [
+								{
+									path: '/moderation/user',
+									name: 'ModerationUser',
+									component: AdminUserPage,
+									meta: { auth: true, roles: ['MODERATOR', 'ADMIN', 'SUPER_ADMIN'] }
+								},
+								{
+									path: '/moderation/clan',
+									name: 'ModerationClan',
+									component: AdminClanPage,
+									meta: { auth: true, roles: ['MODERATOR', 'ADMIN', 'SUPER_ADMIN'] }
+								},
+								{
+									path: '/moderation/reports',
+									name: 'ModerationReports',
+									component: AdminReportsPage,
+									meta: { auth: true, roles: ['MODERATOR', 'ADMIN', 'SUPER_ADMIN'] }
+								},
+								{
+									path: '/moderation/dinoz',
+									name: 'ModerationDinoz',
+									component: AdminDinozPage,
+									meta: { auth: true, roles: ['MODERATOR', 'ADMIN', 'SUPER_ADMIN'] }
+								}
+							]
 						}
-					},
-					{
-						path: '/admin/news/create',
-						name: 'AdminNewsCreate',
-						component: AdminNewsEditPage,
-						meta: { auth: true, roles: ['ADMIN', 'SUPER_ADMIN'] }
-					},
-					{
-						path: '/admin/news/:id',
-						name: 'AdminNewsEdit',
-						component: AdminNewsEditPage,
-						meta: { auth: true, roles: ['ADMIN', 'SUPER_ADMIN'] }
-					},
-					{
-						path: '/admin/jobs',
-						name: 'AdminJobs',
-						component: AdminJobsPage,
-						meta: { auth: true, roles: ['ADMIN', 'SUPER_ADMIN'] }
-					},
-					{
-						path: '/admin/logs',
-						name: 'AdminLogs',
-						component: AdminLogsPage,
-						meta: { auth: true, roles: ['ADMIN', 'SUPER_ADMIN'] }
-					},
-					{
-						path: '/admin/maintenance',
-						name: 'AdminMaintenance',
-						component: AdminMaintenancePage,
-						meta: { auth: true, roles: ['ADMIN', 'SUPER_ADMIN'] }
-					},
-					{
-						path: '/admin/secrets',
-						name: 'AdminSecrets',
-						component: AdminSecretsPage,
-						meta: { auth: true, roles: ['ADMIN', 'SUPER_ADMIN'] }
-					},
-					{
-						path: '/admin/clan',
-						name: 'AdminClan',
-						component: AdminClanPage,
-						meta: { auth: true, roles: ['ADMIN', 'SUPER_ADMIN'] }
-					},
-					{
-						path: '/admin/events',
-						name: 'AdminEvents',
-						component: AdminEventPage,
-						meta: { auth: true, roles: ['ADMIN', 'SUPER_ADMIN'] }
-					},
-					{
-						path: '/admin/monster-hunt',
-						name: 'AdminMonsterHunt',
-						component: AdminMonsterHuntPage,
-						meta: {
-							auth: true,
-							roles: ['ADMIN', 'SUPER_ADMIN']
-						}
-					},
-					{
-						path: '/admin/tournament',
-						name: 'AdminTournament',
-						component: AdminTournamentPage,
-						meta: {
-							auth: true,
-							roles: ['ADMIN', 'SUPER_ADMIN']
-						}
-					}
-				]
-			},
-			{
-				path: '/moderation',
-				name: 'Moderation',
-				component: ModerationPage,
-				meta: { auth: true, roles: ['MODERATOR', 'ADMIN', 'SUPER_ADMIN'] },
-				children: [
-					{
-						path: '/moderation/user',
-						name: 'ModerationUser',
-						component: AdminUserPage,
-						meta: { auth: true, roles: ['MODERATOR', 'ADMIN', 'SUPER_ADMIN'] }
-					},
-					{
-						path: '/moderation/clan',
-						name: 'ModerationClan',
-						component: AdminClanPage,
-						meta: { auth: true, roles: ['MODERATOR', 'ADMIN', 'SUPER_ADMIN'] }
-					},
-					{
-						path: '/moderation/reports',
-						name: 'ModerationReports',
-						component: AdminReportsPage,
-						meta: { auth: true, roles: ['MODERATOR', 'ADMIN', 'SUPER_ADMIN'] }
-					},
-					{
-						path: '/moderation/dinoz',
-						name: 'ModerationDinoz',
-						component: AdminDinozPage,
-						meta: { auth: true, roles: ['MODERATOR', 'ADMIN', 'SUPER_ADMIN'] }
-					}
-				]
-			}
+					] as RouteRecord[])
+				: [])
 		]
 	}
 ];
@@ -696,6 +762,29 @@ const router = createRouter({
 	}
 });
 
+// After a new release the page files of the previous one are gone. A tab opened before it
+// then fails to download a page: one full load of the address brings the new release in.
+const RELOADED_FOR_KEY = 'dinolegado:reloaded-for';
+router.onError((error, to) => {
+	if (!/dynamically imported module|Importing a module script failed|error loading dynamically/iu.test(String(error))) {
+		return;
+	}
+	try {
+		if (sessionStorage.getItem(RELOADED_FOR_KEY) === to.fullPath) return;
+		sessionStorage.setItem(RELOADED_FOR_KEY, to.fullPath);
+	} catch {
+		return;
+	}
+	window.location.assign(to.fullPath);
+});
+router.afterEach(() => {
+	try {
+		sessionStorage.removeItem(RELOADED_FOR_KEY);
+	} catch {
+		// Without storage there is nothing to clear.
+	}
+});
+
 let sessionHydrated = false;
 let maintenanceStatusCache: boolean | null = null;
 let maintenanceStatusFetchedAt = 0;
@@ -712,7 +801,7 @@ async function isMaintenanceEnabled() {
 	return status.enabled;
 }
 
-router.beforeEach(async to => {
+router.beforeEach(async (to, from) => {
 	const user = userStore();
 	const dinoz = dinozStore();
 	if (isLogoutSessionInProgress()) {
@@ -746,7 +835,7 @@ router.beforeEach(async to => {
 		return {
 			name: 'RulesPage',
 			query: {
-				redirect: to.fullPath
+				redirect: withoutFightReceiptFragment(to.fullPath, to.hash)
 			}
 		};
 	};
@@ -790,7 +879,7 @@ router.beforeEach(async to => {
 			user.clearUser();
 			return {
 				name: 'HomePage',
-				query: { returnUrl: to.fullPath }
+				query: { returnUrl: withoutFightReceiptFragment(to.fullPath, to.hash) }
 			};
 		}
 		const rulesRedirect = getRulesRedirect();
@@ -803,6 +892,14 @@ router.beforeEach(async to => {
 		const ok = to.meta.roles.some(r => is_granted(r, user.role!));
 		if (!ok) return { name: 'NewsPage' };
 	}
+	// Vue Router can reuse the player when only the route parameters or fragment have changed.
+	if (
+		from.name === 'FightPage' &&
+		to.name === 'FightPage' &&
+		hasFightReceiptFragment(to.hash) &&
+		(to.hash !== from.hash || to.params.dinozId !== from.params.dinozId)
+	)
+		return { name: 'FightReceiptPage', hash: to.hash };
 	return true;
 });
 

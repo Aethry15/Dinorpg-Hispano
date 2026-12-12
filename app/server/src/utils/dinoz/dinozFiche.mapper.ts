@@ -1,5 +1,6 @@
 import { Condition } from '@dinorpg/core/models/conditions/conditions.js';
 import { defaultConditionKeyMaps } from '@dinorpg/core/models/conditions/defaultConditionKeyMaps.js';
+import { isClanEggRank } from '@dinorpg/core/models/clan/clanEgg.js';
 import { DinozFiche, DinozFicheLite, DinozPublicFiche } from '@dinorpg/core/models/dinoz/dinozFiche.js';
 import { DinozRestInfos } from '@dinorpg/core/models/dinoz/dinozRest.js';
 import { DinozStatusId } from '@dinorpg/core/models/dinoz/statusList.js';
@@ -16,6 +17,7 @@ import { actualPlace, getMaxXp, getRace } from '@dinorpg/core/utils/dinozUtils.j
 
 import {
 	Dinoz,
+	DinozCatch,
 	DinozItems,
 	DinozMissions,
 	DinozSkills,
@@ -26,6 +28,7 @@ import {
 	UserItems,
 	UserRewards
 } from '../../../../prisma/index.js';
+import gameConfig from '../../config/game.config.js';
 import { getMissionDefinitionByKey } from '../../Mission/Controller/mission.registry.js';
 import { resolveDisplayedMissionGoal } from '../../Mission/Service/missionCurrent.service.js';
 import { buildConditionContext } from '../conditions/buildConditionContext.js';
@@ -42,6 +45,7 @@ export const toDinozFiche = (
 	user: Pick<User, 'id' | 'engineer'> & {
 		items: Pick<UserItems, 'itemId' | 'quantity'>[];
 		rewards: Pick<UserRewards, 'rewardId'>[];
+		monislDungeonCompletions?: UserForConditionCheck['monislDungeonCompletions'];
 		//quests: Pick<PlayerQuest, 'questId' | 'progression'>[];
 		ranking: Pick<Ranking, 'dinozCount' | 'points'> | null;
 		dinoz: (Pick<
@@ -68,9 +72,11 @@ export const toDinozFiche = (
 			| 'fight'
 			| 'gather'
 		> & {
+			clanEggRank?: string | null;
 			missions?: Pick<DinozMissions, 'missionKey' | 'progression' | 'tracking' | 'isCompleted'>[];
 			items: Pick<DinozItems, 'itemId' | 'equippedAt'>[];
 			status: Pick<DinozStatus, 'statusId'>[];
+			catches?: Pick<DinozCatch, 'id' | 'monsterId' | 'hp'>[];
 			skills: Pick<DinozSkills, 'skillId' | 'state'>[];
 			followers: Pick<Dinoz, 'id' | 'fight' | 'remaining' | 'gather' | 'name'>[];
 			TournamentTeam?: { tournamentId: string | null }[];
@@ -88,12 +94,14 @@ export const toDinozFiche = (
 	}
 	userForCondition.dinoz = [dinoz];
 	const conditionContext = buildConditionContext(userForCondition, dinoz.id, defaultConditionKeyMaps, {
+		activeFeatures: gameConfig.world.activeFeatures,
 		completedClanActionKeys
 	});
 	return {
 		id: dinoz.id,
 		name: dinoz.name,
 		display: dinoz.display,
+		...(isClanEggRank(dinoz.clanEggRank) ? { clanEggRank: dinoz.clanEggRank } : {}),
 		state: dinoz.state,
 		stateTimer: dinoz.stateTimer?.toISOString(),
 		level: dinoz.level,
@@ -116,6 +124,17 @@ export const toDinozFiche = (
 			.map(item => ({ itemId: item.itemId, equippedAt: item.equippedAt.toISOString() })),
 		maxItems: backpackSlot(user.engineer, dinoz),
 		status: dinoz.status?.sort((a, b) => a.statusId - b.statusId),
+		...(dinoz.catches?.length
+			? {
+					capturedMonsters: dinoz.catches
+						.filter(caught => caught.hp > 0)
+						.map(caught => ({
+							id: caught.id,
+							monsterId: caught.monsterId,
+							hp: caught.hp
+						}))
+				}
+			: {}),
 		borderPlace:
 			dinoz.state !== null || !dinoz.fight || dinoz.leaderId
 				? []
@@ -277,6 +296,7 @@ export const canGoToThisPlace = (
 	completedClanActionKeys: string[] = []
 ) => {
 	const context = buildConditionContext(user, activeDinoz, defaultConditionKeyMaps, {
+		activeFeatures: gameConfig.world.activeFeatures,
 		completedClanActionKeys
 	});
 	return evalCondition(context, condition);
@@ -294,6 +314,7 @@ export const getCurrentMission = (dinoz: {
 	const persistedGoalIndex = activeMission.progression;
 	const persistedGoal = definition.goals[persistedGoalIndex] ?? null;
 	const displayedGoal = resolveDisplayedMissionGoal({
+		missionKey: definition.key,
 		goals: definition.goals,
 		currentGoalIndex: persistedGoalIndex,
 		currentGoal: persistedGoal,

@@ -11,6 +11,7 @@
  *
  * SPDX-License-Identifier: AGPL-3.0-or-later
  */
+import type { ClanEggRank } from '../clan/clanEgg.js';
 import type { ClinicActivityStatus } from '../clinic/clinicActivity.js';
 import { DinozCurrentMission } from '../missions/missionCurrent.js';
 import { ActionFiche } from './dinozActions.js';
@@ -25,6 +26,8 @@ export interface DinozFiche {
 	id: number;
 	name: string;
 	display: string;
+	/** Rank of the Clan Championship egg it hatched from, if any. */
+	clanEggRank?: ClanEggRank;
 	state: DinozState | null;
 	level: number;
 	currentMission?: DinozCurrentMission | null;
@@ -44,6 +47,7 @@ export interface DinozFiche {
 	maxItems: number;
 	skills: DinozSkillsDTO[];
 	status: DinozStatusDTO[];
+	capturedMonsters?: { id: number; monsterId: string; hp: number }[];
 	borderPlace: number[];
 	nbrUpFire: number;
 	nbrUpWood: number;

@@ -1,3 +1,4 @@
+import { isPepperMission } from '@dinorpg/core/models/missions/data/pepper.missions.js';
 import type { StartDinozMissionResponse } from '@dinorpg/core/models/missions/missionResponse.js';
 import { ExpectedError } from '@dinorpg/core/models/utils/expectedError.js';
 
@@ -7,6 +8,7 @@ import { assertClinicMissionAccess } from './clinicMission.access.js';
 import { assertOwnedDinoz } from './mission.access.js';
 import { getMissionDefinitionByKey } from './mission.registry.js';
 import { assertMissionStartCondition } from './mission.startConditions.js';
+import { assertPepperAccess } from './pepperMission.access.js';
 
 type MissionTransaction = Prisma.TransactionClient;
 
@@ -20,6 +22,9 @@ export async function startDinozMissionService(
 ): Promise<StartDinozMissionResponse> {
 	const dinoz = await assertOwnedDinoz(tx, params.userId, params.dinozId);
 	const missionDefinition = getMissionDefinitionByKey(params.missionKey);
+	if (isPepperMission(params.missionKey)) {
+		await assertPepperAccess(tx, params.userId, params.dinozId, { atNpc: true, mission: params.missionKey });
+	}
 	if (missionDefinition.group === 'infirmiere') {
 		await assertClinicMissionAccess(tx, params);
 	}

@@ -7,6 +7,7 @@ export async function getDinozMenuRequest(userId: string) {
 		},
 		select: {
 			id: true,
+			monislDungeonCompletions: { select: { dungeonId: true } },
 			wallets: {
 				where: {
 					type: 'GOLD'
@@ -51,6 +52,7 @@ export async function getDinozMenuRequest(userId: string) {
 				select: {
 					id: true,
 					display: true,
+					clanEggRank: true,
 					life: true,
 					maxLife: true,
 					experience: true,

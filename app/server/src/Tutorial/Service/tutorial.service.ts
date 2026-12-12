@@ -1,11 +1,15 @@
 import type { FastifyReply, FastifyRequest } from 'fastify';
 
 import { prisma } from '../../prisma.js';
-import { getCurrentTutorial, handleTutorialEvent } from '../Controller/tutorial.controller.js';
+import { getCurrentTutorial, handleTutorialEvent, skipTutorial } from '../Controller/tutorial.controller.js';
 import { TutorialEventBody } from '../Schema/tutorial.schema.js';
 
 export async function getCurrentTutorialController(req: FastifyRequest, reply: FastifyReply) {
 	return reply.send(await getCurrentTutorial(req.user.id));
+}
+
+export async function skipTutorialController(req: FastifyRequest, reply: FastifyReply) {
+	return reply.send(await skipTutorial(req.user.id));
 }
 
 export async function sendTutorialEventController(

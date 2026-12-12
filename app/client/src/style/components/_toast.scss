@@ -4,7 +4,7 @@
 	align-items: center;
 	gap: 5px;
 	opacity: 1;
-	min-width: 340px;
+	min-width: min(340px, calc(100vw - 32px));
 	max-width: calc(100vw - 32px);
 	color: #fff;
 	text-align: center;
@@ -52,6 +52,8 @@
 	}
 	.v-toast__text {
 		padding: 0;
+		min-width: 0;
+		overflow-wrap: anywhere;
 		.text-icon {
 			width: 18px;
 			height: 18px;

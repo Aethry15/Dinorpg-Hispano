@@ -4,13 +4,12 @@ import { StatTracking } from '@dinorpg/core/models/enums/StatsTracking.js';
 import { ExpectedError } from '@dinorpg/core/models/utils/expectedError.js';
 import { FastifyReply, FastifyRequest } from 'fastify';
 
-import { GameLogType } from '../../../../prisma/index.js';
+import { DinozState, GameLogType } from '../../../../prisma/index.js';
+import { assertNoActiveMtDungeon } from '../../Dungeon/mtDungeonMembership.js';
 import { safeCreateGameLog } from '../../Gamelog/Controller/gamelog.controller.js';
-import { prisma } from '../../prisma.js';
 import { advanceStarScenarioOnNaturalResurrectTx } from '../../Scenario/Controller/starScenario.controller.js';
 import { incrementUserStat } from '../../Stats/stats.service.js';
-import { getDinozFicheLiteRequest } from '../Controller/getDinozFiche.controller.js';
-import { updateDinoz } from '../Controller/updateDinoz.controller.js';
+import { withDinozGroupGameplayLocks } from './groupGameplayLock.helper.js';
 
 type Params = {
 	id: string;
@@ -22,58 +21,68 @@ export async function resurrectDinoz(req: FastifyRequest<{ Params: Params }>, _r
 		throw new ExpectedError('userNotFound');
 	}
 	const dinozId = +req.params.id;
-	// Retrieve dinoz from id
-	const dinozData = await getDinozFicheLiteRequest(dinozId);
-	if (!dinozData) {
-		throw new ExpectedError('dinozNotFound', {
-			params: {
-				dinozId
-			}
-		});
-	}
-	// Check ownership
-	if (!dinozData.user || dinozData.user.id !== user.id) {
-		throw new ExpectedError('dinozDoesNotBelongToUser', {
-			params: {
-				dinozId,
-				userId: user.id
-			}
-		});
-	}
-	if (dinozData.life > 0) {
-		throw new ExpectedError(`${dinozData.name} is not dead`);
-	}
-	const deathPlaceId = dinozData.placeId;
 	const resurrectPlaceId = PlaceEnum.DINOVILLE;
-	await updateDinoz(dinozId, {
-		life: 1,
-		experience: Math.round(dinozData.experience / 2),
-		placeId: resurrectPlaceId,
-		leader: { disconnect: true }
-	});
-	if (dinozData.followers.length > 0) {
-		for (const d of dinozData.followers) {
-			await updateDinoz(d.id, { leader: { disconnect: true } });
+	const dinozData = await withDinozGroupGameplayLocks(user.id, dinozId, async tx => {
+		const dinoz = await tx.dinoz.findUnique({
+			where: { id: dinozId },
+			select: {
+				id: true,
+				userId: true,
+				name: true,
+				life: true,
+				experience: true,
+				placeId: true,
+				state: true,
+				followers: { select: { id: true, userId: true } }
+			}
+		});
+		if (!dinoz) {
+			throw new ExpectedError('dinozNotFound', { params: { dinozId } });
 		}
-	}
-	const progressed = await prisma.$transaction(tx =>
-		advanceStarScenarioOnNaturalResurrectTx(tx, {
+		if (dinoz.userId !== user.id) {
+			throw new ExpectedError('dinozDoesNotBelongToUser', { params: { dinozId, userId: user.id } });
+		}
+		if (dinoz.state === DinozState.selling) throw new ExpectedError('dinozAlreadySelling');
+		if (dinoz.life > 0) throw new ExpectedError(`${dinoz.name} is not dead`);
+		await assertNoActiveMtDungeon(user.id, [dinozId], tx, 'dungeonHealingBlocked', 403);
+		const resurrected = await tx.dinoz.updateMany({
+			where: { id: dinozId, userId: user.id, state: dinoz.state, life: { lte: 0 }, placeId: dinoz.placeId },
+			data: {
+				life: 1,
+				experience: Math.round(dinoz.experience / 2),
+				placeId: resurrectPlaceId,
+				leaderId: null
+			}
+		});
+		if (resurrected.count !== 1) throw new ExpectedError('invalidDinozState');
+		if (dinoz.followers.length > 0) {
+			const detached = await tx.dinoz.updateMany({
+				where: {
+					id: { in: dinoz.followers.map(follower => follower.id) },
+					leaderId: dinozId
+				},
+				data: { leaderId: null }
+			});
+			if (detached.count !== dinoz.followers.length) throw new ExpectedError('invalidDinozState');
+		}
+		const progressed = await advanceStarScenarioOnNaturalResurrectTx(tx, {
 			userId: user.id,
-			deathPlaceId,
+			deathPlaceId: dinoz.placeId,
 			resurrectPlaceId
-		})
-	);
-	await incrementUserStat(StatTracking.DEATHS, dinozData.user.id, 1);
+		});
+		await incrementUserStat(StatTracking.DEATHS, user.id, 1, tx);
+		return { name: dinoz.name, progressed };
+	});
 	safeCreateGameLog({
 		type: GameLogType.Revive,
-		userId: dinozData.user.id,
+		userId: user.id,
 		dinozId,
 		dinozNameSnapshot: dinozData.name,
 		metadata: {
 			info: 'no item used'
 		}
 	});
-	return progressed
+	return dinozData.progressed
 		? {
 				category: ItemEffect.QUEST,
 				value: 'scenarios.star.texts.resurrectStarFound'

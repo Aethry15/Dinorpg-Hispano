@@ -55,12 +55,21 @@ describe('MT fight uncertain settlement cannot be replayed', () => {
 		});
 	}
 
-	it('returns a committed stored result without consuming another action', async () => {
-		const stored = { result: true, dungeonReturn: { leaderDinozId: 1, mapId: 'stepp_0' } };
-		const f = await preparedFixture('COMPLETED', stored);
+	it('preserves a sparse legacy result for review without consuming another action', async () => {
+		const f = await preparedFixture('COMPLETED');
+		const stored = { result: true, dungeonReturn: { leaderDinozId: f.dinoz.id, mapId: f.run.mapId } };
+		const beforeAttempt = await prisma.mtDungeonFightAttempt.update({
+			where: { token: f.token },
+			data: { result: stored }
+		});
 		const beforeDinoz = await prisma.dinoz.findUniqueOrThrow({ where: { id: f.dinoz.id } });
-		expect(await resolveMtDungeonFight(f.identity, f.token)).toEqual(stored);
-		expect(await resolveMtDungeonFight(f.identity, f.token)).toEqual(stored);
+		for (const result of await Promise.allSettled([
+			resolveMtDungeonFight(f.identity, f.token),
+			resolveMtDungeonFight(f.identity, f.token)
+		])) {
+			expect(result).toMatchObject({ status: 'rejected', reason: { code: 'review-required' } });
+		}
+		expect(await prisma.mtDungeonFightAttempt.findUniqueOrThrow({ where: { token: f.token } })).toEqual(beforeAttempt);
 		expect(await prisma.dinoz.findUniqueOrThrow({ where: { id: f.dinoz.id } })).toEqual(beforeDinoz);
 		expect((await prisma.mtDungeonRun.findUniqueOrThrow({ where: { id: f.run.id } })).revision).toBe(f.run.revision);
 	});

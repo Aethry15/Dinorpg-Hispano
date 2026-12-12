@@ -1,11 +1,7 @@
+import { ExpectedError } from '@dinorpg/core/models/utils/expectedError.js';
 import { FastifyReply, FastifyRequest } from 'fastify';
 
-import { claimBankSaving, createBankSaving, getBankSavings } from '../Controller/bankSaving.controller.js';
-
-type CreateBankSavingBody = {
-	amount: number;
-	durationDays: number;
-};
+import { claimBankSaving, getBankSavings } from '../Controller/bankSaving.controller.js';
 
 type ClaimBankSavingParams = {
 	id: string;
@@ -20,28 +16,8 @@ export async function getBankSavingsController(req: FastifyRequest, reply: Fasti
 	return reply.send(result);
 }
 
-export async function createBankSavingController(
-	req: FastifyRequest<{ Body: CreateBankSavingBody }>,
-	reply: FastifyReply
-) {
-	const userId = req.user?.id;
-	if (!userId) {
-		return reply.status(401).send({ error: 'Unauthorized' });
-	}
-	const result = await createBankSaving(userId, req.body.amount, req.body.durationDays);
-	req.log.info(
-		{
-			category: 'economy',
-			action: 'bank_saving_created',
-			userId,
-			savingId: result.saving.id,
-			amount: result.saving.amount,
-			durationDays: result.saving.durationDays,
-			requestId: req.id
-		},
-		'Bank saving created'
-	);
-	return reply.send(result);
+export function createBankSavingController() {
+	throw new ExpectedError('bankSavingsClosed', { statusCode: 409 });
 }
 
 export async function claimBankSavingController(

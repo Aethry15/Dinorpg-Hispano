@@ -10,10 +10,12 @@ import { FastifyReply, FastifyRequest } from 'fastify';
 
 import { GameLogType } from '../../../../prisma/index.js';
 import gameConfig from '../../config/game.config.js';
+import { assertCanLevelUpInChampionship } from '../../Clan/Service/clanBattle.service.js';
 import { addMultipleUnlockableSkills } from '../../Dinoz/Controller/addMultipleSkill.controller.js';
 import { addSkillToDinoz } from '../../Dinoz/Controller/addSkillToDinoz.controller.js';
 import { getFollowingDinoz } from '../../Dinoz/Controller/getFollowingDinoz.controller.js';
 import { updateDinoz } from '../../Dinoz/Controller/updateDinoz.controller.js';
+import { assertNoActiveMtDungeon } from '../../Dungeon/mtDungeonMembership.js';
 import { safeCreateGameLog } from '../../Gamelog/Controller/gamelog.controller.js';
 import { prisma } from '../../prisma.js';
 import { updatePoints } from '../../Ranking/Controller/updatePoints.js';
@@ -75,6 +77,7 @@ export async function learnSkillUnlocked(req: LearnSkillReq, _reply: FastifyRepl
 	if (!canLevelUp) {
 		throw new ExpectedError('dinozCannotLvlUp', { params: { id: dinozId } });
 	}
+	await assertCanLevelUpInChampionship(dinozId);
 	// must be named
 	if (dinozSkills.canRename) {
 		throw new ExpectedError(`Dinoz has to be named.`, { statusCode: 400 });
@@ -199,6 +202,8 @@ export async function addSkillToDinozWithEffects(params: {
 	if (!skill) {
 		throw new ExpectedError(`Skill ${skillId} doesn't exist.`, { statusCode: 404 });
 	}
+	// BRAVE detaches followers; both gameplay and admin callers hold the owner's lock here.
+	if (skill.id === Skill.BRAVE) await assertNoActiveMtDungeon(userId, [dinozId]);
 	await applySkillEffect(dinozSkills, skill, userId);
 	await addSkillToDinoz(dinozId, skillId, state);
 	// Important : recharger le Dinoz après application des effets.

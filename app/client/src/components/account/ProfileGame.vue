@@ -44,13 +44,13 @@
 						}"
 						>{{ userPosition }}</RouterLink
 					>
-					<span v-if="userPoints !== null"> ({{ userPoints }} points)</span>
+					<span v-if="userPoints !== null"> ({{ userPoints }} {{ $t('accountPage.goals.points') }})</span>
 				</dd>
 				<dt>
 					{{ $t(`accountPage.inscription`) }}
 				</dt>
 				<dd>
-					{{ formatDate(profile.createdAt) }}
+					{{ formatDate(profile.createdAt, $i18n.locale) }}
 				</dd>
 				<dt v-if="profile.clan">
 					{{ $t(`accountPage.clan`) }}
@@ -114,6 +114,7 @@
 				<DZButton class="no-first-letter btn-wide" @click="openDeleteModal">{{
 					$t(`accountPage.options.delete`)
 				}}</DZButton>
+				<a class="privacy-contact" href="mailto:privacidad@dinolegado.com">{{ $t('betaAdmission.deletionRequest') }}</a>
 				<DZButton class="bSmall no-first-letter" back @click="option = false">{{ $t(`common.back`) }}</DZButton>
 			</div>
 		</div>
@@ -139,6 +140,7 @@
 </template>
 
 <script lang="ts">
+import { INITIAL_DAILY_TICKETS, INITIAL_GOLD } from '@dinorpg/core/models/game/gameConfig.js';
 import { defineComponent, defineAsyncComponent, type PropType } from 'vue';
 import { userStore } from '../../store/userStore.js';
 //import eventBus from '../../events/index.js';
@@ -245,9 +247,13 @@ export default defineComponent({
 			}
 		},
 		openResetModal() {
+			const starterPack = {
+				gold: INITIAL_GOLD.toLocaleString(this.$i18n.locale),
+				tickets: INITIAL_DAILY_TICKETS
+			};
 			this.confirmActionConfig = {
 				title: this.$t('accountPage.options.reset'),
-				description: this.$t('accountPage.options.resetDescription'),
+				description: `${this.$t('accountPage.options.resetDescription', starterPack)} ${this.$t('bankR6.resetSavingsWarning')}`,
 				actionType: 'reset'
 			};
 			this.confirmActionError = null;
@@ -289,6 +295,8 @@ export default defineComponent({
 						"Vous ne pouvez pas faire ça car vous êtes dans un clan. Veuillez d'abord le quitter.";
 				} else if (errMsg === 'invalidConfirmation') {
 					this.confirmActionError = 'Mot de passe incorrect.';
+				} else if (errMsg === 'demyomRestriction.delete' || errMsg === 'demyomRestriction.reset') {
+					this.confirmActionError = this.$t(`toast.${errMsg}`);
 				} else {
 					errorHandler.handle(err, this.$toast);
 					this.confirmActionError = 'Une erreur est survenue.';
@@ -411,29 +419,23 @@ export default defineComponent({
 		}
 	}
 	dl {
-		width: 245px;
-		margin-left: 28px;
-		margin-top: 10px;
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
+		column-gap: 0.5rem;
+		margin: 10px 1.5rem;
+		overflow-wrap: anywhere;
 		dt {
-			float: left;
-			position: relative;
-			width: auto;
-			min-width: 135px;
-			max-width: 195px;
-			height: 19px;
 			font-weight: bold;
 			font-size: 9pt;
 			font-variant: small-caps;
 			color: #ffee92;
-			white-space: nowrap;
 		}
 		dd {
+			margin: 0;
 			min-height: 19px;
-			height: auto;
 			font-size: 10pt;
 			text-align: right;
 			color: #fce3bb;
-			white-space: nowrap;
 			a {
 				color: white;
 				font-weight: normal;
@@ -500,6 +502,11 @@ export default defineComponent({
 	min-width: 145px;
 	padding: 0 15px;
 	background-size: 100% 100% !important;
+}
+.privacy-contact {
+	flex-basis: 100%;
+	margin-block: 6px;
+	text-align: center;
 }
 .no-first-letter {
 	&::first-letter {

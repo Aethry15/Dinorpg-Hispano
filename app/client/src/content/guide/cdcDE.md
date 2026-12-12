@@ -10,7 +10,7 @@ In der Endphase wird kein unentschieden zugelassen und bei einem Gleichstand wir
 
 ## Das Schlachtfeld
 
-Eine Schlacht wird gestartet, wenn zwei Klane aufeinandertreffen. Sie dauert _3 Tage_ an und am Ende gewinnt der Klan mit der höchsten **Punktzahl**.
+Eine Schlacht wird gestartet, wenn zwei Klane aufeinandertreffen. Sie dauert _48 Stunden_ an und am Ende gewinnt der Klan mit der höchsten **Punktzahl**.
 
 Eine Schlacht findet an einem bestimmten Ort statt. Klanmitglieder müssen also ihre Dinoz zu diesem Ort bewegen, damit sie teilnehmen können. Ein Spieler kann bis zu _3 Dinoz_ in eine Schlacht schicken und insgesamt können sich nicht mehr als _45 Dinoz_ eines Klans auf dem Schlachtfeld befinden.
 
@@ -32,13 +32,13 @@ Eine gute Organisation zwischen Klanmitgliedern ist notwendig, um einen Sieg zu 
 
 Wie in der Schlachtdarstellung zu sehen ist, hat jeder Klan eine **Punktelinie**: Blau für den Klan links und rot für den Klan rechts.
 
-Alle _15 Minuten_ erhält jeder Klan Punkte, deren Anzahl auf dem Voranschreiten der Punktelinie basiert. Im obigen Beispiel würde also der Klan auf der linken Seite (blaue Linie) 2 Punkte und der Klan auf der rechten Seite (rote Linie) 4 Punkte erhalten.
+Alle _10 Minuten_ erhält jeder Klan Punkte, deren Anzahl auf dem Voranschreiten der Punktelinie basiert. Im obigen Beispiel würde also der Klan auf der linken Seite (blaue Linie) 2 Punkte und der Klan auf der rechten Seite (rote Linie) 4 Punkte erhalten.
 
 Die Punktelinie wird wie folgt positioniert: Sie zeigt die Position des ersten Dinoz des Klans an, dem kein Dinoz des gegnerischen Klans gegenübergetreten ist.
 
 **Achtung!** Einem gegnerischen Dinoz kann auf diese Weise ein Durchbruch gelingen, der die eigene Punktelinie nach hinten verschiebt und deinen Klan somit daran hindert, bei der nächsten Auswertung Punkte zu erzielen.
 
-Erinnerung: Ein Kampf dauert _3 Tage_ an und am Ende gewinnt der Klan mit der höchsten **Punktzahl**.
+Erinnerung: Ein Kampf dauert _48 Stunden_ an und am Ende gewinnt der Klan mit der höchsten **Punktzahl**.
 
 ## Kämpfe
 

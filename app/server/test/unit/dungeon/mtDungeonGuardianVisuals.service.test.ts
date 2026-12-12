@@ -50,6 +50,11 @@ describe('visible MT guardian visuals (never combat selection)', () => {
 	it('does not create guardians missing from the redacted scene', () => {
 		expect(getVisibleMtDungeonGuardianVisuals({ features: [] }, 100, 100, keys)).toEqual([]);
 	});
+	it.each(['minimo', 'minim2', 'mosqui'])('projects the archived mosqui frame for the door ID %s', id => {
+		expect(getVisibleMtDungeonGuardianVisuals({ features: [features[0]!] }, 100, 100, [id])).toEqual([
+			{ x: 5, y: 6, source: 'door', gfx: 'mosqui' }
+		]);
+	});
 	it('rejects malformed graphic identifiers before they reach the canvas', () => {
 		expect(
 			getVisibleMtDungeonGuardianVisuals(

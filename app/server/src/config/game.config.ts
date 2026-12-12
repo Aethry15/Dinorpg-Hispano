@@ -1,4 +1,4 @@
-import { GameConfig } from '@dinorpg/core/models/game/gameConfig.js';
+import { type GameConfig, INITIAL_GOLD } from '@dinorpg/core/models/game/gameConfig.js';
 import { GameEvent, GameEventSchedule, GameTheme } from '@dinorpg/core/models/game/gameEvents.js';
 
 import { GLOBAL } from '../context.js';
@@ -7,38 +7,14 @@ type GameEnv = 'development' | 'production';
 
 const events = [
 	{
-		event: GameEvent.APRIL_FOOLS,
-		start: {
-			month: 4,
-			day: 1
-		},
-		end: {
-			month: 4,
-			day: 1
-		},
-		theme: GameTheme.APRIL_FOOLS
-	},
-	{
-		event: GameEvent.BASTILLE_DAY,
-		start: {
-			month: 7,
-			day: 14
-		},
-		end: {
-			month: 7,
-			day: 28
-		},
-		theme: GameTheme.BASTILLE_DAY
-	},
-	{
 		event: GameEvent.BIRTHDAY,
 		start: {
-			month: 1,
-			day: 7
+			month: 6,
+			day: 1
 		},
 		end: {
-			month: 7,
-			day: 11
+			month: 6,
+			day: 30
 		},
 		theme: GameTheme.BIRTHDAY
 	},
@@ -52,7 +28,6 @@ const events = [
 			month: 12,
 			day: 25
 		},
-		softCap: 100,
 		theme: GameTheme.CHRISTMAS
 	},
 	{
@@ -61,26 +36,14 @@ const events = [
 		theme: GameTheme.EASTER
 	},
 	{
-		event: GameEvent.HALLOWEEN,
-		start: {
-			month: 10,
-			day: 31
-		},
-		end: {
-			month: 10,
-			day: 31
-		},
-		theme: GameTheme.HALLOWEEN
-	},
-	{
 		event: GameEvent.VALENTINE,
 		start: {
 			month: 2,
-			day: 13
+			day: 11
 		},
 		end: {
 			month: 2,
-			day: 15
+			day: 17
 		},
 		theme: GameTheme.VALENTINE
 	}
@@ -101,10 +64,11 @@ const gameConfig: Record<GameEnv, GameConfig> = {
 		world: {
 			disableSwampMovementBlock: true,
 			disableSwampFightRules: false,
+			allowNewInterdojoEditions: false,
 			activeFeatures: ['starquest', 'dojo', 'intro', 'cavmagnet', 'kabuki', 'clinik', 'katatombs']
 		},
 		general: {
-			initialMoney: 1_000_000,
+			initialMoney: INITIAL_GOLD,
 			initialTreasureTicket: 500,
 			starterPack: [
 				{ itemId: 1, quantity: 999 }, // potion irma
@@ -112,9 +76,9 @@ const gameConfig: Record<GameEnv, GameConfig> = {
 				{ itemId: 3, quantity: 10 }, // nuage burger
 				{ itemId: 4, quantity: 10 }, // pain chaud
 				{ itemId: 5, quantity: 10 }, // tarte
-				{ itemId: 997, quantity: 50 } // daily ticket
+				{ itemId: 997, quantity: 25 } // daily ticket
 			],
-			gameTimeZone: 'Europe/Paris'
+			gameTimeZone: 'UTC'
 		},
 		events
 	},
@@ -132,10 +96,11 @@ const gameConfig: Record<GameEnv, GameConfig> = {
 		world: {
 			disableSwampMovementBlock: false,
 			disableSwampFightRules: true,
+			allowNewInterdojoEditions: false,
 			activeFeatures: ['starquest', 'dojo', 'intro', 'cavmagnet', 'kabuki', 'clinik']
 		},
 		general: {
-			initialMoney: 100_000,
+			initialMoney: INITIAL_GOLD,
 			initialTreasureTicket: 30,
 			starterPack: [
 				{ itemId: 1, quantity: 20 }, // potion irma
@@ -143,7 +108,7 @@ const gameConfig: Record<GameEnv, GameConfig> = {
 				{ itemId: 3, quantity: 5 }, // nuage burger
 				{ itemId: 4, quantity: 1 }, // pain chaud
 				{ itemId: 5, quantity: 2 }, // tarte
-				{ itemId: 997, quantity: 2 } // daily ticket
+				{ itemId: 997, quantity: 25 } // daily ticket
 			],
 			gameTimeZone: 'UTC'
 		},
@@ -151,6 +116,7 @@ const gameConfig: Record<GameEnv, GameConfig> = {
 	}
 };
 
-const env: GameEnv = GLOBAL.config.isProduction ? 'production' : 'development';
+const env: GameEnv =
+	GLOBAL.config.isProduction || process.env.DINOLEGADO_PUBLIC_BETA === '1' ? 'production' : 'development';
 
 export default gameConfig[env];

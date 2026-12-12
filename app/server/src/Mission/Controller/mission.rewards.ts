@@ -13,8 +13,13 @@ import { ExpectedError } from '@dinorpg/core/models/utils/expectedError.js';
 
 import { GameLogType, MoneyType, type Prisma } from '../../../../prisma/index.js';
 import { addStatusToDinoz, removeStatusFromDinoz } from '../../Dinoz/Controller/dinozStatus.controller.js';
-import { safeCreateGameLog } from '../../Gamelog/Controller/gamelog.controller.js';
+import {
+	createGameLog,
+	type CreateGameLogInput,
+	safeCreateGameLog
+} from '../../Gamelog/Controller/gamelog.controller.js';
 import { incrementUserStat } from '../../Stats/stats.service.js';
+import { rewardNpcMissionListTx } from '../Service/npcMissionRewards.service.js';
 
 type MissionTransaction = Prisma.TransactionClient;
 
@@ -50,7 +55,7 @@ function getCollectionRewardId(collectionKey: string): number {
 	return rewardId;
 }
 
-async function applyMissionXpReward(tx: MissionTransaction, dinozId: number, xp: number) {
+export async function applyMissionXpReward(tx: MissionTransaction, dinozId: number, xp: number) {
 	await tx.dinoz.update({
 		where: { id: dinozId },
 		data: {
@@ -175,6 +180,7 @@ export async function applyMissionRewards(
 	params: {
 		dinozId: number;
 		definition: MissionDefinition;
+		transactionalLogs?: boolean;
 	}
 ) {
 	const dinoz = await tx.dinoz.findUnique({
@@ -200,12 +206,14 @@ export async function applyMissionRewards(
 		collections: [] as { collectionKey: string; rewardId: number; created: boolean }[],
 		effects: [] as { effectKey: string; statusId: number; action: 'add' | 'remove' }[]
 	};
+	const writeLog = (input: CreateGameLogInput) =>
+		params.transactionalLogs ? createGameLog(input, tx) : safeCreateGameLog(input);
 	for (const reward of params.definition.rewards) {
 		switch (reward.type) {
 			case 'XP': {
 				await applyMissionXpReward(tx, params.dinozId, reward.value);
 				rewardSummary.xp += reward.value;
-				await safeCreateGameLog({
+				await writeLog({
 					type: GameLogType.XPEarned,
 					userId: dinoz.userId,
 					dinozId: params.dinozId,
@@ -221,7 +229,7 @@ export async function applyMissionRewards(
 			case 'GOLD': {
 				await applyMissionGoldReward(tx, dinoz.userId, reward.value);
 				rewardSummary.gold += reward.value;
-				await safeCreateGameLog({
+				await writeLog({
 					type: GameLogType.GoldWon,
 					userId: dinoz.userId,
 					dinozId: params.dinozId,
@@ -243,7 +251,7 @@ export async function applyMissionRewards(
 					itemId,
 					quantity: reward.quantity
 				});
-				await safeCreateGameLog({
+				await writeLog({
 					type: GameLogType.ItemFound,
 					userId: dinoz.userId,
 					dinozId: params.dinozId,
@@ -316,7 +324,11 @@ export async function applyMissionRewards(
 			}
 		}
 	}
-	await safeCreateGameLog({
+	// The last mission a Dinoz had left with its NPC brings the rewards of the whole list.
+	if (dinoz.userId) {
+		await rewardNpcMissionListTx(tx, { dinozId: params.dinozId, userId: dinoz.userId, group: params.definition.group });
+	}
+	await writeLog({
 		type: GameLogType.MissionFinished,
 		userId: dinoz.userId,
 		dinozId: params.dinozId,

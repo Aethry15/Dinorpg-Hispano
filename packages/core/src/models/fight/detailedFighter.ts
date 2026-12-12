@@ -11,6 +11,7 @@
  *
  * SPDX-License-Identifier: AGPL-3.0-or-later
  */
+import type { ClanEggFightPerks, ClanEggWarUse } from '../clan/clanEgg.js';
 import { DinozStatusId } from '../dinoz/statusList.js';
 import { ElementType } from '../enums/ElementType.js';
 import { ItemFiche } from '../items/itemFiche.js';
@@ -28,6 +29,8 @@ export interface DetailedFighter {
 	userId: string | null;
 	id: number;
 	name: string;
+	/** Catalog identity of the initialized monster, independent of its display name. */
+	monsterId?: MonsterFiche['id'];
 	level: number;
 	display?: string;
 	dark?: boolean;
@@ -134,6 +137,7 @@ export interface DetailedFighter {
 	goldStolen?: Record<number, number>;
 	// Cursed
 	initiallyCursed: boolean;
+	hasCuscozMalediction?: boolean;
 	permanentStatusGained: DinozStatusId[];
 	// Previous target - only used for concentration
 	previousTarget?: number;
@@ -142,8 +146,15 @@ export interface DetailedFighter {
 	// Caught by
 	catcher?: number;
 	catchId?: number;
+	captureHealingLimit?: number;
 	// Dimensional Powder resisted
 	powderResisted?: boolean;
+	// Clan Championship: gains from the rank of the egg the Dinoz hatched from
+	clanPerks?: ClanEggFightPerks;
+	// Clan Championship: turns left that this fighter loses, immobilized by a rank A Dinoz
+	clanImmobilized?: number;
+	// Clan Championship: the Dinoz this korgon shields (rank SS)
+	clanShieldOf?: number;
 }
 
 export interface FighterResultFiche {
@@ -153,4 +164,6 @@ export interface FighterResultFiche {
 	itemsUsed: Item[];
 	goldLost: number;
 	statusGained: DinozStatusId[];
+	/** Clan Championship: the once-per-war gains spent during this fight. */
+	clanPerksUsed?: ClanEggWarUse;
 }

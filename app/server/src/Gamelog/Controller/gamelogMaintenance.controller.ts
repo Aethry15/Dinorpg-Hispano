@@ -5,7 +5,61 @@ import {
 } from '@dinorpg/core/models/gamelog/constants.js';
 
 import { GameLogRetention, GameLogType, Prisma } from '../../../../prisma/index.js';
+import {
+	collectReferencedOfferIds,
+	MARKET_OFFER_LOG_TYPES,
+	offersHoldingMarketEvidenceWhere,
+	selectPurgeableMarketLogIds
+} from '../../Market/Helpers/marketFundingEvidence.helper.js';
 import { prisma } from '../../prisma.js';
+
+/** Expired market logs examined per batch (one offer lookup and at most one delete per batch). */
+export const MARKET_LOG_PURGE_BATCH = 1_000;
+
+/**
+ * Decision 317E: expired TEMPORARY market logs follow the ordinary 30-day policy except while
+ * their offer still holds evidence (open economic obligation, review, or residual custody; see
+ * offersHoldingMarketEvidenceWhere). Batches are read by ascending id with the existing
+ * (retention, createdAt) and (type, createdAt) indexes, each batch costs one offer lookup, and the
+ * delete re-checks retention and age. Economic obligations only move towards resolution
+ * (ONGOING -> ENDED -> CLAIMED or deleted) and a real custody (refund with residue) is created
+ * from a pending ENDED offer, so a log judged purgeable is never needed evidence later; an offer
+ * that settles during the pass keeps its logs until the next pass. The only false -> true
+ * transition of the predicate is structural (a settled offer whose Dinoz is deleted afterwards,
+ * 325B) and only extends retention.
+ */
+export async function purgeExpiredMarketLogs(before: Date, batchSize = MARKET_LOG_PURGE_BATCH): Promise<number> {
+	let deleted = 0;
+	let cursor: bigint | undefined;
+	for (;;) {
+		const batch = await prisma.gameLog.findMany({
+			where: {
+				retention: GameLogRetention.TEMPORARY,
+				type: { in: [...MARKET_OFFER_LOG_TYPES] },
+				createdAt: { lt: before },
+				...(cursor !== undefined ? { id: { gt: cursor } } : {})
+			},
+			select: { id: true, metadata: true },
+			orderBy: { id: 'asc' },
+			take: batchSize
+		});
+		if (batch.length === 0) return deleted;
+		cursor = batch[batch.length - 1].id;
+		const referenced = collectReferencedOfferIds(batch);
+		const holding =
+			referenced.length > 0
+				? await prisma.offer.findMany({ where: offersHoldingMarketEvidenceWhere(referenced), select: { id: true } })
+				: [];
+		const purgeable = selectPurgeableMarketLogIds(batch, new Set(holding.map(offer => offer.id)));
+		if (purgeable.length > 0) {
+			const result = await prisma.gameLog.deleteMany({
+				where: { id: { in: purgeable }, retention: GameLogRetention.TEMPORARY, createdAt: { lt: before } }
+			});
+			deleted += result.count;
+		}
+		if (batch.length < batchSize) return deleted;
+	}
+}
 
 function subDays(date: Date, days: number) {
 	const next = new Date(date);
@@ -93,14 +147,18 @@ export async function aggregateGameLogs(from: Date, to: Date) {
 export async function purgeOldGameLogs(now = new Date()) {
 	const temporaryLogsBefore = subDays(now, TEMPORARY_GAME_LOG_RETENTION_DAYS);
 	const hourlyBefore = subMonths(now, HOURLY_GAME_LOG_RETENTION_MONTHS);
-	const deletedTemporaryLogs = await prisma.gameLog.deleteMany({
+	// Non-market TEMPORARY logs keep the ordinary policy unchanged; market logs go through 317E.
+	const deletedOrdinaryLogs = await prisma.gameLog.deleteMany({
 		where: {
 			retention: GameLogRetention.TEMPORARY,
+			type: { notIn: [...MARKET_OFFER_LOG_TYPES] },
 			createdAt: {
 				lt: temporaryLogsBefore
 			}
 		}
 	});
+	const deletedMarketLogs = await purgeExpiredMarketLogs(temporaryLogsBefore);
+	const deletedTemporaryLogs = { count: deletedOrdinaryLogs.count + deletedMarketLogs };
 	const deletedHourlyLogs = await prisma.gameLogHourly.deleteMany({
 		where: {
 			bucketAt: {

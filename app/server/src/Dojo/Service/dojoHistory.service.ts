@@ -18,6 +18,7 @@ import { FightStep } from '@dinorpg/core/models/fight/fightStep.js';
 import { ExpectedError } from '@dinorpg/core/models/utils/expectedError.js';
 import type { FastifyReply, FastifyRequest } from 'fastify';
 
+import { archivedFightVisibility } from '../../Devourer/devourerReplayAccess.js';
 import { prisma } from '../../prisma.js';
 import { dojoHistoryPageSchema, sharedFightSchema } from '../Schema/dojo.schema.js';
 import { viewFight } from './dojoTournament.service.js';
@@ -71,7 +72,8 @@ export async function getArchivedFight(req: FastifyRequest, reply: FastifyReply)
 	const userSelect = { select: { id: true, name: true } };
 	const fight = await prisma.fightArchive.findFirst({
 		where: {
-			id: body.id
+			id: body.id,
+			...archivedFightVisibility(req.user)
 		},
 		select: {
 			fighters: true,
@@ -87,6 +89,7 @@ export async function getArchivedFight(req: FastifyRequest, reply: FastifyReply)
 	if (!fight) {
 		throw new ExpectedError('archived fight not found');
 	}
+	if (fight.devourerPlaceId !== null) reply.header('Cache-Control', 'private, no-store');
 	await viewFight(userId, body.id);
 	let place = 996; // PlaceEnum.DOJO
 	let background: string | undefined;

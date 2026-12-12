@@ -12,27 +12,35 @@
   SPDX-License-Identifier: AGPL-3.0-or-later
 -->
 <template>
-	<div id="topBar">
+	<div id="topBar" :class="{ guest: !uStore.isLogged }">
 		<div class="boxRoot">
-			<a v-if="uStore.isLogged" class="connectLink" @click="openLeftMenu()">
+			<button
+				v-if="uStore.isLogged"
+				type="button"
+				class="connectLink"
+				:aria-label="$t('pmi.openDinozMenu')"
+				aria-controls="left-user-menu"
+				data-testid="pmi-mobile-menu"
+				@click="openLeftMenu()"
+			>
 				<svg class="svgIcon" focusable="false" aria-hidden="true" viewBox="0 0 24 24" data-testid="AddIcon">
 					<path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6z"></path>
 				</svg>
-			</a>
+			</button>
 		</div>
 		<div class="boxRoot">
 			<span class="time">{{ time }}</span>
 		</div>
 		<template v-if="!uStore.isLogged">
-			<div class="boxRoot">
+			<div class="boxRoot guestActions">
 				<DZLocale />
 				<hr class="separator" />
 				<a class="connectLink">
-					<button class="connectBadge" @click="openRegisterMenu">{{ $t('topBar.createAccount') }}</button>
+					<button class="button button--normal" @click="openRegisterMenu">{{ $t('topBar.createAccount') }}</button>
 				</a>
 				<hr class="separator" />
 				<a class="connectLink">
-					<button class="connectBadge" @click="openAuthMenu">{{ $t('topBar.login') }}</button>
+					<button class="button button--normal" @click="openAuthMenu">{{ $t('topBar.login') }}</button>
 				</a>
 			</div>
 		</template>
@@ -193,6 +201,10 @@ export default defineComponent({
 		rgba(0, 0, 0, 0.12) 0px 1px 5px 0px;
 	padding: 2px 8px;
 	min-width: auto;
+	&:focus-visible {
+		outline: 2px solid #ffe7b0;
+		outline-offset: -2px;
+	}
 }
 .separator {
 	flex-shrink: 0;
@@ -243,6 +255,10 @@ export default defineComponent({
 	overflow: visible;
 	transition: background-color 150ms cubic-bezier(0.4, 0, 0.2, 1);
 	color: rgb(254, 125, 0);
+	&:focus-visible {
+		outline: 2px solid #ffe7b0;
+		outline-offset: -2px;
+	}
 }
 .svgIcon {
 	user-select: none;
@@ -332,5 +348,101 @@ export default defineComponent({
 	justify-content: space-between;
 	gap: 8px;
 	overflow: hidden;
+}
+/* Guests: no dark bar. On every page the actions take the game's own button, lie on the page's own background and scroll away with it. */
+#topBar.guest {
+	position: absolute;
+	height: auto;
+	padding: 10px 14px;
+	background: none;
+	box-shadow: none;
+	overflow: visible;
+	pointer-events: none;
+	.boxRoot {
+		height: auto;
+		background: none;
+		box-shadow: none;
+		pointer-events: auto;
+	}
+	.separator {
+		display: none;
+	}
+	.connectLink {
+		padding: 0;
+		border-radius: 0;
+	}
+	.button {
+		width: auto;
+		min-width: 108px;
+		margin: 0;
+		padding-inline: 14px;
+		filter: drop-shadow(0 2px 3px rgb(73 36 9 / 45%));
+	}
+	.time {
+		color: #fff7dc;
+		font-size: 0.85rem;
+		font-weight: bold;
+		letter-spacing: 0.04em;
+		text-shadow:
+			0 1px 2px rgb(13 52 96 / 85%),
+			0 0 6px rgb(13 52 96 / 45%);
+		&:hover {
+			border: 0;
+			background: none;
+		}
+	}
+	:deep(.locale-btn) {
+		/* The icon is white: it sits on the brown of the game's buttons. */
+		min-height: 28px;
+		border-color: #e9b65a;
+		border-radius: 3px;
+		background: rgb(142 62 38 / 92%);
+		filter: drop-shadow(0 2px 3px rgb(73 36 9 / 45%));
+		&:hover {
+			border-color: #ffeb7a;
+			background: #c2541c;
+		}
+	}
+}
+/* The book keeps the room the bar used to take; the home banner has its own. */
+:global(#topBar.guest ~ .mainpage) {
+	padding-top: 48px;
+}
+/* Below this width the clock would lie on the gem of the logo. */
+@media (max-width: 899px) {
+	#topBar.guest .time {
+		display: none;
+	}
+}
+@media (max-width: 390px) {
+	#topBar.guest {
+		padding-inline: 8px;
+		.button {
+			min-width: 92px;
+			padding-inline: 8px;
+		}
+	}
+	#topBar.guest {
+		gap: 4px;
+		> .boxRoot:first-child {
+			display: none;
+		}
+		.time {
+			font-size: 0.875rem;
+		}
+	}
+	.guestActions {
+		gap: 4px;
+		.separator {
+			margin-inline-end: 0;
+		}
+		.connectLink {
+			padding-inline: 0;
+		}
+		.connectBadge {
+			min-height: 24px;
+			padding-inline: 4px;
+		}
+	}
 }
 </style>

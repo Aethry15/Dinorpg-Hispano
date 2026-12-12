@@ -36,8 +36,12 @@ function getCalendarDate(date: Date, timeZone: string): CalendarDate {
 	};
 }
 
+export function getGameCalendarDate(date = new Date()): CalendarDate {
+	return getCalendarDate(date, gameConfig.general.gameTimeZone);
+}
+
 export function getGameCalendarYear(date = new Date()): number {
-	return getCalendarDate(date, gameConfig.general.gameTimeZone).year;
+	return getGameCalendarDate(date).year;
 }
 
 function toCalendarComparable(date: CalendarDate): number {
@@ -52,7 +56,7 @@ function toFixedDateComparable(date: GameEventDate): number {
  * Returns Easter Sunday for the Gregorian calendar.
  * Meeus/Jones/Butcher algorithm.
  */
-function getEasterSunday(year: number): CalendarDate {
+export function getEasterSunday(year: number): CalendarDate {
 	const a = year % 19;
 	const b = Math.floor(year / 100);
 	const c = year % 100;

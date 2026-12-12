@@ -10,7 +10,6 @@
 	<RouterView />
 	<Footer />
 	<Toast />
-	<EventAnnouncePopup />
 </template>
 
 <script lang="ts">
@@ -24,7 +23,6 @@ import LeftUserMenu from './components/tools/LeftUserMenu.vue';
 import Toast from './components/utils/Toast.vue';
 import Messaging from './components/modal/Messaging.vue';
 import Spinner from './components/utils/Spinner.vue';
-import EventAnnouncePopup from './components/modal/EventAnnouncePopup.vue';
 
 export default defineComponent({
 	name: 'App',
@@ -37,7 +35,6 @@ export default defineComponent({
 		Footer,
 		Toast,
 		Spinner,
-		EventAnnouncePopup
 	},
 	mounted() {
 		const authToast = sessionStorage.getItem('authToast');

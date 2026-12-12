@@ -3,7 +3,9 @@ import { PlaceEnum } from '@dinorpg/core/models/enums/PlaceEnum.js';
 import { ExpectedError } from '@dinorpg/core/models/utils/expectedError.js';
 
 import { DinozConcentrationState, Prisma } from '../../../../prisma/index.js';
+import { assertNoActiveMtDungeon } from '../../Dungeon/mtDungeonMembership.js';
 import { prisma } from '../../prisma.js';
+import { lockUserGameplayTransaction } from '../../utils/database/userGameplayLock.js';
 
 const REQUIRED_DINOZ_COUNT = 7;
 
@@ -82,6 +84,8 @@ export async function startDinozConcentration(
 	userId: string,
 	dinozId: number
 ): Promise<StartConcentrationResult> {
+	await lockUserGameplayTransaction(tx, userId);
+	await assertNoActiveMtDungeon(userId, [dinozId], tx);
 	const scopeKey = await getOwnedDinozScope(tx, userId, dinozId);
 	/*
 	 * Toutes les modifications d'une même portée sont sérialisées.
@@ -359,6 +363,8 @@ export async function stopDinozConcentration(userId: string, dinozId: number): P
  */
 export async function enterDarkPortal(userId: string, dinozId: number): Promise<void> {
 	await prisma.$transaction(async tx => {
+		await lockUserGameplayTransaction(tx, userId);
+		await assertNoActiveMtDungeon(userId, [dinozId], tx);
 		const initialParticipation = await getOwnedParticipation(tx, userId, dinozId);
 		await lockConcentrationScope(tx, initialParticipation.session.scopeKey);
 		const participation = await getOwnedParticipation(tx, userId, dinozId);
@@ -442,5 +448,16 @@ export async function assertDinozNotConcentrating(dinozId: number): Promise<void
 				dinozId
 			}
 		});
+	}
+}
+
+/** Transactional form for callers that already hold a gameplay lock. */
+export async function assertDinozNotConcentratingTx(tx: Transaction, dinozId: number): Promise<void> {
+	const concentration = await tx.dinozConcentration.findUnique({
+		where: { dinozId },
+		select: { dinozId: true }
+	});
+	if (concentration) {
+		throw new ExpectedError('dinozConcentrating', { params: { dinozId } });
 	}
 }

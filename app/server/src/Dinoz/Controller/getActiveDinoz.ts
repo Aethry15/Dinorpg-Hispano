@@ -1,4 +1,4 @@
-import { DinozState } from '../../../../prisma/index.js';
+import { DinozState, Prisma } from '../../../../prisma/index.js';
 import gameConfig from '../../config/game.config.js';
 import { prisma } from '../../prisma.js';
 
@@ -22,8 +22,8 @@ export async function getActiveDinoz(userId: string) {
 	return dinozList;
 }
 
-export async function getActiveDinozCount(userId: string) {
-	return prisma.dinoz.count({
+export async function getActiveDinozCount(userId: string, client: Pick<Prisma.TransactionClient, 'dinoz'> = prisma) {
+	return client.dinoz.count({
 		where: {
 			userId,
 			OR: [{ state: null }, { state: { not: { in: [DinozState.frozen, DinozState.sacrificed] } } }]

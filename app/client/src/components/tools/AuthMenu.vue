@@ -16,14 +16,17 @@
 					{{ mode === 'register' ? $t('topBar.createAccount') : $t('topBar.login') }}
 				</h2>
 			</div>
+			<BrandLogo v-if="authMenuCalled" class="auth-brand" />
 			<div class="formWrapper">
-				<form @submit.prevent="submitAccount">
+				<AccountIdentity v-if="showRecovery" mode="recovery" />
+				<template v-else-if="mode === 'register'">
+					<p v-if="admissionSeats" class="admission-seats">{{ $t('betaAdmission.seats', admissionSeats) }}</p>
+					<BetaAdmissionForm v-if="admissionOpen && authMenuCalled" />
+					<p v-else role="status">{{ $t(admissionMessage) }}</p>
+				</template>
+				<form v-else @submit.prevent="submitAccount">
 					<label for="name">{{ $t('topBar.authMenu.name') }}</label>
 					<input v-model="name" type="text" id="name" :placeholder="$t('topBar.authMenu.namePlaceholder')" />
-					<div v-if="mode === 'register' && nameStatus" :class="nameStatus.available ? 'name-ok' : 'name-bad'">
-						<template v-if="nameStatus.reason === 'ok'">{{ $t('topBar.authMenu.nameOk') }}</template>
-						<template v-if="nameStatus.reason === 'taken'">{{ $t('topBar.authMenu.nameBad') }}</template>
-					</div>
 					<label for="password">{{ $t('topBar.authMenu.password') }}</label>
 					<input
 						v-model="password"
@@ -31,25 +34,11 @@
 						id="password"
 						:placeholder="$t('topBar.authMenu.passwordPlaceholder')"
 					/>
-					<div v-if="mode === 'register'" class="rulesAcceptance">
-						<label class="rulesAcceptanceLabel">
-							<input v-model="rulesAccepted" type="checkbox" />
-							<i18n-t keypath="gameRules.registration.label" tag="span" scope="global">
-								<template #rules>
-									<RouterLink :to="{ name: 'RulesPage' }" target="_blank" @click.stop>
-										{{ $t('gameRules.registration.link') }}
-									</RouterLink>
-								</template>
-								<template #version>
-									<strong>{{ gameRulesVersion }}</strong>
-								</template>
-							</i18n-t>
-						</label>
-					</div>
-					<button type="submit" :disabled="!canSubmit">
-						{{ mode === 'register' ? $t('topBar.createAccount') : $t('topBar.login') }}
-					</button>
+					<button type="submit">{{ $t('topBar.login') }}</button>
 				</form>
+				<button v-if="mode === 'login'" type="button" @click="showRecovery = !showRecovery">
+					{{ $t(showRecovery ? 'topBar.login' : 'accountIdentity.recoveryRequest') }}
+				</button>
 			</div>
 		</div>
 	</Transition>
@@ -57,36 +46,53 @@
 
 <script lang="ts">
 import { defineComponent } from 'vue';
+
 import eventBus from '../../events';
 import { UserService } from '../../services';
-import { GAME_RULES_VERSION } from '@dinorpg/core/models/game/gameRules.js';
+import AccountIdentity from '../account/AccountIdentity.vue';
+import BrandLogo from '../common/BrandLogo.vue';
+import BetaAdmissionForm from './BetaAdmissionForm.vue';
 
 export default defineComponent({
 	name: 'AuthMenu',
+	components: { BrandLogo, AccountIdentity, BetaAdmissionForm },
 	data() {
 		return {
 			authMenuCalled: false,
+			showRecovery: false,
 			mode: 'register',
 			name: '',
 			password: '',
-			nameStatus: null as null | { available: boolean; reason: string },
-			debounceTimer: null as any,
-			rulesAccepted: false,
-			gameRulesVersion: GAME_RULES_VERSION
+			admissionMessage: 'common.loading',
+			admissionOpen: false,
+			admissionSeats: null as { capacity: number; admitted: number; available: number } | null,
+			admissionRequest: 0
 		};
-	},
-	computed: {
-		canSubmit(): boolean {
-			if (this.mode === 'login') return true;
-			// mode register → pseudo dispo + password ok
-			return (
-				this.name.length >= 3 && this.password.length >= 6 && this.nameStatus?.available === true && this.rulesAccepted
-			);
-		}
 	},
 	methods: {
 		close() {
+			this.admissionRequest++;
 			this.authMenuCalled = false;
+			this.showRecovery = false;
+		},
+		async readAdmissionStatus() {
+			const request = ++this.admissionRequest;
+			this.admissionMessage = 'common.loading';
+			this.admissionOpen = false;
+			this.admissionSeats = null;
+			let message = 'betaAdmission.unavailable';
+			try {
+				const { open, capacity, admitted, available } = await UserService.getAdmissionStatus();
+				if (request !== this.admissionRequest) return;
+				this.admissionOpen = open === true;
+				if (capacity != null && admitted != null && available != null) {
+					this.admissionSeats = { capacity, admitted, available };
+				}
+				if (open === false) message = import.meta.env.VITE_OFFICIAL_PRODUCTION ? 'betaAdmission.officialClosed' : 'betaAdmission.closed';
+			} catch {
+				// Registration remains unavailable when the server state cannot be read.
+			}
+			if (request === this.admissionRequest) this.admissionMessage = message;
 		},
 		async submitAccount() {
 			try {
@@ -94,31 +100,16 @@ export default defineComponent({
 					typeof this.$route.query.returnUrl === 'string' && this.$route.query.returnUrl.startsWith('/')
 						? this.$route.query.returnUrl
 						: '/news';
-
-				if (this.mode === 'register') {
-					await UserService.register(this.name, this.password, GAME_RULES_VERSION);
-					await UserService.login(this.name, this.password);
-					sessionStorage.setItem(
-						'authToast',
-						JSON.stringify({
-							message: this.$t('topBar.authMenu.accountCreatedWithSuccess'),
-							type: 'success'
-						})
-					);
-					this.close();
-					window.location.assign(targetUrl);
-				} else {
-					await UserService.login(this.name, this.password);
-					sessionStorage.setItem(
-						'authToast',
-						JSON.stringify({
-							message: this.$t('topBar.authMenu.welcomeBack', { name: this.name }),
-							type: 'success'
-						})
-					);
-					this.close();
-					window.location.assign(targetUrl);
-				}
+				await UserService.login(this.name, this.password);
+				sessionStorage.setItem(
+					'authToast',
+					JSON.stringify({
+						message: this.$t('topBar.authMenu.welcomeBack', { name: this.name }),
+						type: 'success'
+					})
+				);
+				this.close();
+				window.location.assign(targetUrl);
 			} catch (e: any) {
 				const data = e.response?.data;
 				const msg = data?.message ?? 'unknown';
@@ -129,46 +120,16 @@ export default defineComponent({
 	},
 	mounted() {
 		eventBus.on('authMenu', e => {
+			this.admissionRequest++;
 			this.authMenuCalled = e.show;
-			this.mode = e.mode; // "login" ou "register"
+			this.mode = e.mode;
 			if (e.show) {
 				this.name = '';
 				this.password = '';
-				this.nameStatus = null;
-				this.rulesAccepted = false;
-				clearTimeout(this.debounceTimer);
+				this.showRecovery = false;
+				if (e.mode === 'register') void this.readAdmissionStatus();
 			}
 		});
-	},
-	watch: {
-		name(newVal: string) {
-			clearTimeout(this.debounceTimer);
-			// ✅ pas de check en login (et si le menu n'est pas ouvert)
-			if (!this.authMenuCalled || this.mode !== 'register') {
-				this.nameStatus = null;
-				return;
-			}
-			// ✅ évite de spammer l’API si trop court / vide
-			const trimmed = newVal.trim();
-			if (trimmed.length < 3) {
-				this.nameStatus = null;
-				return;
-			}
-			// Debounce 300ms pour éviter le spam
-			this.debounceTimer = setTimeout(async () => {
-				try {
-					const result = await UserService.checkName(newVal);
-					this.nameStatus = result; // { available, reason }
-				} catch {
-					this.nameStatus = null;
-				}
-			}, 300);
-		},
-		mode() {
-			this.nameStatus = null;
-			this.rulesAccepted = false;
-			clearTimeout(this.debounceTimer);
-		}
 	}
 });
 </script>
@@ -202,9 +163,16 @@ export default defineComponent({
 	outline: 0px;
 	right: 0px;
 	width: 310px;
+	max-width: 100vw;
 	background-color: rgb(17, 19, 23);
 	color: rgb(183, 185, 198);
 	background-image: none;
+}
+.auth-brand {
+	flex: none;
+	width: calc(100% - 32px);
+	max-width: 278px;
+	margin: 0.35rem auto 0;
 }
 .menu {
 	display: flex;
@@ -219,6 +187,7 @@ export default defineComponent({
 	}
 	&-name {
 		margin: 0px;
+		min-width: 0;
 		font-size: 29px;
 		letter-spacing: -0.24px;
 		font-family: arial, sans-serif;
@@ -230,6 +199,7 @@ export default defineComponent({
 		flex-grow: 1;
 		padding-left: 16px;
 		padding-right: 16px;
+		overflow-wrap: anywhere;
 	}
 }
 .burgerClose {
@@ -268,15 +238,15 @@ export default defineComponent({
 	font-size: 2rem;
 }
 .formWrapper {
-	padding: 20px;
+	padding: 14px 16px;
 	display: flex;
 	flex-direction: column;
-	gap: 20px;
+	gap: 12px;
 }
 form {
 	display: flex;
 	flex-direction: column;
-	gap: 16px;
+	gap: 10px;
 }
 label {
 	font-size: 14px;
@@ -285,9 +255,11 @@ label {
 	text-transform: uppercase;
 	letter-spacing: 0.5px;
 }
-input {
-	width: 90%;
-	padding: 10px 12px;
+.formWrapper :deep(input:not([type='checkbox'], [type='radio'])) {
+	box-sizing: border-box;
+	width: 100%;
+	min-height: 36px;
+	padding: 7px 9px;
 	border-radius: 6px;
 	border: 1px solid rgba(255, 255, 255, 0.15);
 	background-color: rgba(255, 255, 255, 0.05);
@@ -305,13 +277,25 @@ input {
 		background-color: rgba(255, 255, 255, 0.1);
 	}
 }
-button[type='submit'] {
-	margin-top: 10px;
+.formWrapper :deep(fieldset) {
+	min-width: 0;
+	overflow-wrap: anywhere;
+}
+.formWrapper :deep(label > input:not([type='checkbox'], [type='radio'])) {
+	display: block;
+	margin-top: 3px;
+}
+.formWrapper :deep(button) {
+	box-sizing: border-box;
+	display: block;
+	width: 100%;
+	min-height: 44px;
 	padding: 10px 12px;
 	background-color: rgb(254, 125, 0);
-	color: white;
+	color: #2a180c;
+	font-family: inherit;
 	font-size: 15px;
-	font-weight: 600;
+	font-weight: 700;
 	border: none;
 	border-radius: 6px;
 	cursor: pointer;
@@ -323,10 +307,17 @@ button[type='submit'] {
 		background-color: rgb(230, 110, 0);
 		transform: scale(0.98);
 	}
+	&:focus-visible {
+		outline: 2px solid #ffdf9b;
+		outline-offset: 3px;
+	}
 	&:disabled {
 		opacity: 0.5;
 		cursor: not-allowed;
 	}
+}
+.formWrapper :deep(form + form) {
+	margin-top: 16px;
 }
 .name-ok {
 	color: #52ff70;

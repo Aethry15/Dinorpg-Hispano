@@ -25,6 +25,8 @@ export type ItemFeedBack =
 	| {
 			category: ItemEffect.EGG | ItemEffect.SPHERE | ItemEffect.TRANSE_NOCTURNE;
 			value: string;
+			/** Rank of the Clan Championship egg that hatched, if it was one. */
+			rank?: string;
 	  }
 	| {
 			category: ItemEffect.SPECIAL;

@@ -28,7 +28,7 @@ import { setSkillStateHandler } from '../Service/setSkillState.service.js';
 import { stopResting } from '../Service/stopRestingDinoz.service.js';
 import { unfollowDinoz } from '../Service/unfollowDinoz.service.js';
 import { unfreezeDinoz } from '../Service/unfreezeDinoz.service.js';
-import { useIrma } from '../Service/useIrma.service.js';
+import { useIrma, useIrmaBatch } from '../Service/useIrma.service.js';
 
 export async function dinozRoutes(app: FastifyInstance) {
 	// Menu
@@ -122,6 +122,17 @@ export async function dinozRoutes(app: FastifyInstance) {
 			}
 		},
 		useIrma
+	);
+	app.post(
+		'/:id/irma5',
+		{
+			preHandler: app.authenticate,
+			schema: {
+				tags: ['Dinoz'],
+				params: dinozIdParamsSchema
+			}
+		},
+		useIrmaBatch
 	);
 	app.put(
 		'/move',

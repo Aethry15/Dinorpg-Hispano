@@ -1,7 +1,7 @@
 import { prisma } from '../../prisma.js';
 
-export async function getAllDinozFromAccount(userId: string) {
-	const dinozList = await prisma.dinoz.findMany({
+export async function getAllDinozFromAccount(userId: string, db: Pick<typeof prisma, 'dinoz'> = prisma) {
+	const dinozList = await db.dinoz.findMany({
 		where: {
 			userId
 		},

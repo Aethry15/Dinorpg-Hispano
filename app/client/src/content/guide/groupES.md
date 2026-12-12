@@ -4,7 +4,7 @@ Cuando tienes varios Dinos, los puedes desplazar y hacer combatir en grupo. Para
 
 Cuando tu grupo ha sido constituido, puedes desplazar a todos los Dinos de una sola vez:
 
-![Les Groupes](asset://guide/group)
+![Grupos](asset://guide/group)
 
 Sin embargo, algunos desplazamientos requieren estatus particulares y los Dinos que no los tengan serán separados automáticamente del grupo.
 

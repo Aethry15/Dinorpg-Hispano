@@ -7,47 +7,60 @@ import { ExpectedError } from '@dinorpg/core/models/utils/expectedError.js';
 import { actualPlace } from '@dinorpg/core/utils/dinozUtils.js';
 import type { FastifyReply, FastifyRequest } from 'fastify';
 
-import { DinozState, GameLogType } from '../../../../prisma/index.js';
+import { DinozState, GameLogType, type Prisma } from '../../../../prisma/index.js';
+import { assertNotInClanBattle } from '../../Clan/Service/clanBattle.service.js';
 import { getCompletedClanActionKeys } from '../../Clan/Service/completedClanActionKeys.service.js';
 import gameConfig from '../../config/game.config.js';
+import { assertNoActiveMtDungeon } from '../../Dungeon/mtDungeonMembership.js';
 import { fightMonstersAtPlace } from '../../Fight/Service/fight.service.js';
+import { requireStoredFightReceipt } from '../../Fight/Service/fightReceipt.service.js';
 import { movementListener } from '../../Fight/Service/movementListener.service.js';
+import { settleTowerGuardianFight } from '../../Fight/Service/towerGuardianFight.service.js';
 import { safeCreateGameLog } from '../../Gamelog/Controller/gamelog.controller.js';
 import { prisma } from '../../prisma.js';
 import { processScenarioMoveFight } from '../../Scenario/Service/scenarioMoveFight.service.js';
 import { incrementUserStat } from '../../Stats/stats.service.js';
 import { refreshTutorialProgress } from '../../Tutorial/Controller/tutorial.controller.js';
 import { assertTutorialMovementAllowed } from '../../Tutorial/Controller/tutorial.movement.js';
-import { withUserGameplayLock } from '../../utils/database/userGameplayLock.js';
+import { withUserGameplayLock, withUserGameplayTransaction } from '../../utils/database/userGameplayLock.js';
 import { canGoToThisPlace, isAlive } from '../../utils/dinoz/dinozFiche.mapper.js';
 import { UserForConditionCheck } from '../../utils/user/userConditionCheck.js';
 import { getDinozFightDataRequest } from '../Controller/getDinozFight.controller.js';
-import { updateDinoz, updateMultipleDinoz } from '../Controller/updateDinoz.controller.js';
+import { updateDinoz, updateMultipleDinoz, useStoredAction } from '../Controller/updateDinoz.controller.js';
 import type { MoveDinozInput } from '../Schema/dinoz.schema.js';
 
 type Req = FastifyRequest<{ Body: MoveDinozInput }>;
 
-export async function moveDinozUnlocked(req: Req, _reply: FastifyReply) {
+export async function moveDinozUnlocked(req: Req, _reply: FastifyReply, towerTx?: Prisma.TransactionClient) {
 	const { dinozId, placeId, autoReequip } = req.body;
 	const authedId = req.user.id;
 	const dayOfWeek = new Date().getDay();
-	const user = await getDinozFightDataRequest(dinozId, authedId);
+	const user = await getDinozFightDataRequest(dinozId, authedId, towerTx);
 	if (!user) throw new ExpectedError('userNotFound', { params: { authedId } });
 	const dinoz = user.dinoz.find(d => d.id === dinozId);
 	if (!dinoz) throw new ExpectedError('dinozNotFound', { params: { dinozId } });
 	if (dinoz.state === DinozState.clinic) throw new ExpectedError('clinic.treatmentInProgress', { statusCode: 409 });
+	// Decision 330B: a Dinoz put up for sale stays where it is listed. Checked under the gameplay
+	// lock (moveDinozHandler) on fresh data and before any side effect (follower release, fights,
+	// movement events, Syphon, missions, stats or logs). Publication takes the same lock.
+	if (dinoz.state === DinozState.selling) throw new ExpectedError('invalidDinozState');
 	if (dinoz.canRename) throw new ExpectedError(`Dinoz has to be named`);
 	if (dinoz.leaderId) {
 		throw new ExpectedError('notLeader', { params: { dinozId } });
 	}
+	await assertNoActiveMtDungeon(authedId, [dinozId], towerTx);
 	let team = user.dinoz;
 	// Go through followers and make those that are unavailable leave the group.
 	const unavailableFollowers = team.filter(d => d.life <= 0 || d.state !== null);
 	if (unavailableFollowers.length > 0) {
 		for (const d of unavailableFollowers) {
-			await updateDinoz(d.id, { leader: { disconnect: true } });
+			await updateDinoz(d.id, { leader: { disconnect: true } }, towerTx);
 		}
 		team = team.filter(d => d.life > 0 && d.state === null);
+	}
+	// A Dinoz fighting in the Clan Championship stays on its battlefield until the battle is over.
+	if (gameConfig.world.clanChampionshipEnabled) {
+		await assertNotInClanBattle([dinozId, ...team.map(member => member.id)], towerTx);
 	}
 
 	// Ordre de priorité pour les kills de mission :
@@ -79,14 +92,17 @@ export async function moveDinozUnlocked(req: Req, _reply: FastifyReply) {
 	if (!moveToDesiredPlace) {
 		throw new ExpectedError(`${currentPlace.name} is not adjacent with ${desiredPlace.name}`);
 	}
-	await assertTutorialMovementAllowed({
-		userId: authedId,
-		fromPlace: currentPlace.placeId,
-		toPlace: desiredPlace.placeId
-	});
+	await assertTutorialMovementAllowed(
+		{
+			userId: authedId,
+			fromPlace: currentPlace.placeId,
+			toPlace: desiredPlace.placeId
+		},
+		towerTx
+	);
 	// Check if condition to go to desired place are fulfilled for dinoz and followers
 	if (moveToDesiredPlace.condition) {
-		const completedClanActionKeys = await getCompletedClanActionKeys(prisma, authedId);
+		const completedClanActionKeys = await getCompletedClanActionKeys(towerTx ?? prisma, authedId);
 		for (const member of team) {
 			const memberToTest: UserForConditionCheck = {
 				...user,
@@ -107,6 +123,10 @@ export async function moveDinozUnlocked(req: Req, _reply: FastifyReply) {
 		currentPlace.placeId === PlaceEnum.MARAIS_COLLANT
 	) {
 		throw new ExpectedError('noMovement', { params: { placeName: currentPlace.name } });
+	}
+	if (desiredPlace.placeId === PlaceEnum.TOUR_SOMBRE_ENTREE) {
+		if (!towerTx || finalPlace !== PlaceEnum.TOUR_SOMBRE) throw new ExpectedError('request.invalid');
+		return settleTowerGuardianFight(towerTx, user, team, dinozId, autoReequip);
 	}
 	let fight: FightResult | false;
 	/**
@@ -175,8 +195,7 @@ export async function moveDinozUnlocked(req: Req, _reply: FastifyReply) {
 
 		if (!fight) {
 			fight = await movementListener(user, team, finalPlace, dinozId, {
-				autoReequip,
-				triggerPlace: desiredPlace.placeId
+				autoReequip
 			});
 		}
 
@@ -202,8 +221,7 @@ export async function moveDinozUnlocked(req: Req, _reply: FastifyReply) {
 	}
 	if (!fight) {
 		fight = await movementListener(user, team, finalPlace, dinozId, {
-			autoReequip,
-			triggerPlace: desiredPlace.placeId
+			autoReequip
 		});
 	}
 	if (!fight) {
@@ -265,6 +283,7 @@ export async function moveDinozUnlocked(req: Req, _reply: FastifyReply) {
 			fight: false
 		});
 	}
+	await useStoredAction(team.map(member => member.id));
 	// Increment move stat
 	await incrementUserStat(StatTracking.MOVES, authedId, 1);
 	/*
@@ -310,5 +329,39 @@ export async function moveDinozUnlocked(req: Req, _reply: FastifyReply) {
 }
 
 export async function moveDinozHandler(req: Req, reply: FastifyReply) {
-	return withUserGameplayLock(req.user.id, () => moveDinozUnlocked(req, reply));
+	const { placeId, operationId, dinozId, autoReequip = false } = req.body;
+	const userId = req.user.id;
+	if (placeId !== PlaceEnum.TOUR_SOMBRE_ENTREE) {
+		return withUserGameplayLock(userId, () => moveDinozUnlocked(req, reply));
+	}
+	if (!operationId) throw new ExpectedError('request.invalid');
+	return withUserGameplayTransaction(userId, async tx => {
+		const previous = await tx.directFightReceipt.findUnique({ where: { operationId } });
+		if (previous) {
+			if (
+				previous.userId !== userId ||
+				previous.dinozId !== dinozId ||
+				previous.autoReequip !== autoReequip ||
+				!previous.result ||
+				typeof previous.result !== 'object' ||
+				!('towerGuardian' in previous.result)
+			) {
+				throw new ExpectedError('fightOperationConflict', { statusCode: 409 });
+			}
+			return requireStoredFightReceipt(previous.result.towerGuardian);
+		}
+		const result = await moveDinozUnlocked(req, reply, tx);
+		const saved = await tx.directFightReceipt.createMany({
+			data: {
+				operationId,
+				userId,
+				dinozId,
+				autoReequip,
+				result: JSON.parse(JSON.stringify({ towerGuardian: result })) as Prisma.InputJsonObject
+			},
+			skipDuplicates: true
+		});
+		if (saved.count !== 1) throw new ExpectedError('fightOperationConflict', { statusCode: 409 });
+		return result;
+	});
 }

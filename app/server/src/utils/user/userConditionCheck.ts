@@ -17,6 +17,7 @@ export type UserForConditionCheck = Pick<User, 'id'> & {
 	messie?: boolean;
 	items: Pick<UserItems, 'itemId' | 'quantity'>[];
 	rewards: Pick<UserRewards, 'rewardId'>[];
+	monislDungeonCompletions?: { dungeonId: string }[];
 	scenarios?: {
 		scenarioKey: string;
 		progression: number;

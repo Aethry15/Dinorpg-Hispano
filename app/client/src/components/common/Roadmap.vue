@@ -12,7 +12,7 @@
   SPDX-License-Identifier: AGPL-3.0-or-later
 -->
 <template>
-	<div class="roadmap">
+	<div v-if="roadmap.length" class="roadmap">
 		<h3>{{ $t('newsPage.roadmap.title') }}</h3>
 		<ul class="timeline">
 			<li v-for="entry in roadmap" :key="entry.position" @click="showTable(entry)">

@@ -15,10 +15,13 @@
 						<div class="scenario-progress">
 							{{ scenario.progression }} / {{ scenario.maxProgression }}
 							<small>tracking: {{ scenario.tracking }}</small>
+							<small v-if="isServiceManagedScenario(scenario.scenarioKey)"
+								>Gestionado por un servicio específico · no editable</small
+							>
 						</div>
 					</li>
 				</ul>
-				<form class="scenario-form" @submit.prevent="submit">
+				<form v-if="editableScenarios.length > 0" class="scenario-form" @submit.prevent="submit">
 					<div class="field">
 						<label for="scenarioSelect">Scénario</label>
 						<DZSelect id="scenarioSelect" v-model="form.scenarioKey" :options="scenarioOptions" />
@@ -41,6 +44,7 @@
 						{{ submitting ? 'Enregistrement...' : 'Modifier le scénario' }}
 					</DZButton>
 				</form>
+				<p v-else>No hay escenarios disponibles para edición genérica.</p>
 			</div>
 		</div>
 	</div>
@@ -66,6 +70,15 @@ const emit = defineEmits<{
 
 const submitting = ref(false);
 const { t } = useI18n();
+const serviceManagedScenarioKeys = new Set(['mbegin', 'monisl']);
+
+function isServiceManagedScenario(scenarioKey: string): boolean {
+	return serviceManagedScenarioKeys.has(scenarioKey);
+}
+
+const editableScenarios = computed(() =>
+	props.user.scenarios.filter(scenario => !isServiceManagedScenario(scenario.scenarioKey))
+);
 
 const form = reactive({
 	scenarioKey: '' as ScenarioKey | '',
@@ -74,14 +87,14 @@ const form = reactive({
 });
 
 const scenarioOptions = computed<SelectOption<ScenarioKey>[]>(() =>
-	props.user.scenarios.map(scenario => ({
+	editableScenarios.value.map(scenario => ({
 		value: scenario.scenarioKey as ScenarioKey,
 		label: `${t(scenarioLabel(scenario))} (${scenario.scenarioKey})`
 	}))
 );
 
 const selectedScenario = computed<AdminUserScenario | undefined>(() =>
-	props.user.scenarios.find(scenario => scenario.scenarioKey === form.scenarioKey)
+	editableScenarios.value.find(scenario => scenario.scenarioKey === form.scenarioKey)
 );
 
 function scenarioLabel(scenario: AdminUserScenario): string {
@@ -100,8 +113,9 @@ function fillFromSelectedScenario() {
 watch(
 	() => props.user.scenarios,
 	scenarios => {
-		if (!form.scenarioKey && scenarios.length > 0) {
-			form.scenarioKey = scenarios[0].scenarioKey as ScenarioKey;
+		const editable = scenarios.filter(scenario => !isServiceManagedScenario(scenario.scenarioKey));
+		if (!form.scenarioKey && editable.length > 0) {
+			form.scenarioKey = editable[0].scenarioKey as ScenarioKey;
 		}
 
 		fillFromSelectedScenario();

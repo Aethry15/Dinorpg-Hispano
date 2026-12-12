@@ -14,7 +14,7 @@
 <template>
 	<div class="section" v-if="header">
 		<h2 class="titlePage" v-html="header"></h2>
-		<h3 class="subTitlePage" width="520" height="27" v-html="subHeader" />
+		<h3 v-if="subHeader" class="subTitlePage" v-html="subHeader" />
 	</div>
 </template>
 
@@ -42,16 +42,26 @@ export default defineComponent({
 
 <style lang="scss" scoped>
 .section {
-	height: fit-content;
+	display: flex;
+	flex-wrap: wrap;
+	align-items: baseline;
+	gap: 0 12px;
+	min-width: 0;
 	background-image: url('../../assets/design/title/title_h1.webp');
 	background-position: left bottom;
 	background-repeat: no-repeat;
-	padding-bottom: 2px;
+	padding: 0 8px 18px 12px;
+
+	h2,
+	h3 {
+		min-width: 0;
+		margin: 0;
+		overflow-wrap: anywhere;
+	}
 	.titlePage {
 		color: #71b703;
-		display: inline;
-		float: left;
-		font-family: 'Berlin Sans FB Demi';
+		font-family: 'Berlin Sans FB Demi', 'Trebuchet MS', 'Segoe UI', Arial, sans-serif;
+		font-weight: bold;
 		font-variant: small-caps;
 		font-size: 25px;
 		text-shadow:
@@ -60,14 +70,12 @@ export default defineComponent({
 			-1px 0px #fdf1bf,
 			0px -1px #fdf1bf,
 			0px -1px 2px #b25d21;
-		line-height: 28px;
-		margin-left: 12px;
+		line-height: 1.15;
 	}
 	.subTitlePage {
 		color: #a5512d;
-		display: inline;
-		float: left;
-		font-family: 'Berlin Sans FB Demi';
+		font-family: 'Berlin Sans FB Demi', 'Trebuchet MS', 'Segoe UI', Arial, sans-serif;
+		font-weight: bold;
 		font-variant: small-caps;
 		font-size: 19px;
 		text-shadow:
@@ -76,8 +84,7 @@ export default defineComponent({
 			-1px 0px #fdf1bf,
 			0px -1px #fdf1bf,
 			0px -1px 2px #b25d21;
-		line-height: 32px;
-		margin-left: 12px;
+		line-height: 1.2;
 	}
 }
 </style>

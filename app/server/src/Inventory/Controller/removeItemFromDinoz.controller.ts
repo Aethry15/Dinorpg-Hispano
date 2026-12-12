@@ -11,10 +11,15 @@
  *
  * SPDX-License-Identifier: AGPL-3.0-or-later
  */
+import type { Prisma } from '../../../../prisma/index.js';
 import { prisma } from '../../prisma.js';
 
-export async function removeItemFromDinoz(dinozId: number, itemId: number) {
-	const item = await prisma.dinozItems.findFirst({
+export async function removeItemFromDinoz(
+	dinozId: number,
+	itemId: number,
+	db: Pick<Prisma.TransactionClient, 'dinozItems'> = prisma
+) {
+	const item = await db.dinozItems.findFirst({
 		where: {
 			itemId,
 			dinozId
@@ -28,7 +33,7 @@ export async function removeItemFromDinoz(dinozId: number, itemId: number) {
 		return;
 	}
 
-	await prisma.dinozItems.delete({
+	await db.dinozItems.delete({
 		where: { id: item.id }
 	});
 }

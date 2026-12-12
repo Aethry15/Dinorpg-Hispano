@@ -14,10 +14,21 @@ vi.mock('../../../src/Dungeon/Service/mtDungeonRuntime.service.js', () => ({
 		})
 	})
 }));
-const row = { mapId: 'stepp_0', x: 2, y: 1, l: 0, flags: [], locked: false, pending: null };
-const dbFor = (value: unknown = row, leaderId: number | null = null) => ({
-	dinoz: { findFirst: vi.fn().mockResolvedValue({ leaderId }) },
-	mtDungeonRun: { findFirst: vi.fn().mockResolvedValue(value) }
+const row = {
+	userId: 'user',
+	leaderDinozId: 5,
+	leaderDinoz: { userId: 'user', leaderId: null },
+	mapId: 'stepp_0',
+	x: 2,
+	y: 1,
+	l: 0,
+	flags: [],
+	locked: false,
+	pending: null
+};
+const dbFor = (value: unknown = row, leaderId: number | null = null, id = 5) => ({
+	dinoz: { findMany: vi.fn().mockResolvedValue([{ id, leaderId }]) },
+	mtDungeonRun: { findMany: vi.fn().mockResolvedValue(value ? [value] : []) }
 });
 
 describe('MT dungeon manual healing guard', () => {
@@ -27,11 +38,11 @@ describe('MT dungeon manual healing guard', () => {
 		await expect(assertNoMtDungeonHealing('user', 5, db)).rejects.toThrow('dungeonHealingBlocked');
 	});
 	it('accepts followers on their leader’s active tile', async () => {
-		const db: any = dbFor(row, 5);
+		const db: any = dbFor(row, 5, 6);
 		await expect(assertNoMtDungeonHealing('user', 6, db, true)).resolves.toBeUndefined();
-		expect(db.mtDungeonRun.findFirst).toHaveBeenCalledWith(
+		expect(db.mtDungeonRun.findMany).toHaveBeenCalledWith(
 			expect.objectContaining({
-				where: { userId: 'user', leaderDinozId: { in: [6, 5] } }
+				where: { OR: [{ leaderDinozId: { in: [6, 5] } }, { leaderDinoz: { leaderId: { in: [6, 5] } } }] }
 			})
 		);
 	});
@@ -39,7 +50,9 @@ describe('MT dungeon manual healing guard', () => {
 		for (const bad of [
 			{ ...row, flags: [9] },
 			{ ...row, pending: { kind: 'scenario' } },
-			{ ...row, x: 1 }
+			{ ...row, x: 1 },
+			{ ...row, leaderDinoz: { ...row.leaderDinoz, leaderId: 7 } },
+			{ ...row, userId: 'other' }
 		]) {
 			await expect(assertNoMtDungeonHealing('user', 5, dbFor(bad) as any, true)).rejects.toThrow(
 				'dungeonHealingBlocked'

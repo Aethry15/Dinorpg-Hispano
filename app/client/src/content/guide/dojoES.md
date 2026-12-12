@@ -2,7 +2,7 @@
 
 Un **Dojo** es tu templo de Maestro, donde puedes entrenar tus Dinos. Desde allí participas también en los combates de clasificación al **Torneo Inter-Dojos**.
 
-- ![](asset://act/act_train) Puedes hacer que tus Dinos se entrenen enfrentándose entre ellos o contra los de tu mismo clan haciendo clic en el botón \"Entrenar mis Dinos\".
+- ![](asset://act/act_train) Puedes hacer que tus Dinos se entrenen enfrentándose entre ellos o contra los de tu mismo clan haciendo clic en el botón "Entrenar mis Dinos".
 
 Se te ofrece un máximo de 50 desafíos cada día, en series de 5, depende de ti ganarlos para que tu Dojo ascienda en la clasificación.
 

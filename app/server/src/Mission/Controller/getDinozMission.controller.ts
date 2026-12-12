@@ -1,3 +1,4 @@
+import { PEPPER_MISSION_GROUP } from '@dinorpg/core/models/missions/data/pepper.missions.js';
 import type { DinozMissionGroupResponse, DinozMissionStatus } from '@dinorpg/core/models/missions/missionResponse.js';
 
 import type { Prisma } from '../../../../prisma/index.js';
@@ -5,6 +6,7 @@ import { assertClinicMissionAccess } from './clinicMission.access.js';
 import { assertOwnedDinoz } from './mission.access.js';
 import { getMissionDefinitionsByGroup } from './mission.registry.js';
 import { checkMissionStartCondition } from './mission.startConditions.js';
+import { assertPepperAccess } from './pepperMission.access.js';
 
 type MissionTransaction = Prisma.TransactionClient;
 
@@ -17,6 +19,10 @@ export async function getDinozMissionGroup(
 	}
 ): Promise<DinozMissionGroupResponse> {
 	const dinoz = await assertOwnedDinoz(tx, params.userId, params.dinozId);
+	const pepper =
+		params.group === PEPPER_MISSION_GROUP
+			? await assertPepperAccess(tx, params.userId, params.dinozId, { atNpc: true })
+			: null;
 
 	if (params.group === 'infirmiere') {
 		await assertClinicMissionAccess(tx, params);
@@ -94,10 +100,12 @@ export async function getDinozMissionGroup(
 			continue;
 		}
 
-		const isUnlocked = await checkMissionStartCondition(tx, {
-			dinoz,
-			condition: definition.condition
-		});
+		const isUnlocked =
+			(definition.key !== 'mcapt5' || pepper?.stage === 18) &&
+			(await checkMissionStartCondition(tx, {
+				dinoz,
+				condition: definition.condition
+			}));
 
 		const status: DinozMissionStatus = isUnlocked ? 'AVAILABLE' : 'LOCKED';
 		const canStart = isUnlocked && !hasAnyActiveMission;

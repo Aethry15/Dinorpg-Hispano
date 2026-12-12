@@ -8,6 +8,7 @@ import { FastifyReply, FastifyRequest } from 'fastify';
 
 import { MoneyType } from '../../../../prisma/index.js';
 import { readUrl } from '../../config/config.js';
+import { assertNoActiveMtDungeon } from '../../Dungeon/mtDungeonMembership.js';
 import { addItemToInventory } from '../../Inventory/Controller/addItem.controller.js';
 import { prisma } from '../../prisma.js';
 import { setUserScenarioProgression } from '../../Scenario/Controller/scenarioProgress.controller.js';
@@ -194,6 +195,7 @@ export async function digWithDinozHandler(req: DigWithDinozRequest, reply: Fasti
 	const userId = req.user.id;
 	const dinozId = req.params.id;
 	return withUserGameplayLock(userId, async () => {
+		await assertNoActiveMtDungeon(userId, [dinozId]);
 		const result = await digWithDinoz(userId, dinozId);
 		return reply.send(result);
 	});

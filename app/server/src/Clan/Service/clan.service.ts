@@ -6,8 +6,10 @@ import { FastifyReply, FastifyRequest } from 'fastify';
 import sharp from 'sharp';
 
 import { MoneyType } from '../../../../prisma/index.js';
+import { getEventEdition } from '../../Events/Service/eventTracking.service.js';
 import { getActiveGameEvents } from '../../GameEvent/Service/gameEvent.service.js';
 import { prisma } from '../../prisma.js';
+import { assertClanMembershipOpen } from './clanChampionship.service.js';
 import { getSpecificClanEventRank } from '../../Ranking/Controller/getEventRanking.controller.js';
 import { removeMoney, removeMoneyTx } from '../../User/Controller/money.controller.js';
 import { memberHasRight } from '../Controller/memberHasRight.controller.js';
@@ -230,6 +232,7 @@ export async function deleteClan(req: FastifyRequest, reply: FastifyReply) {
 	if (clan.leaderId !== userId) {
 		throw new ExpectedError('Permission denied');
 	}
+	await assertClanMembershipOpen([clanId]);
 
 	await prisma.$transaction([
 		prisma.clanJoinRequest.deleteMany({ where: { clanId } }),
@@ -424,6 +427,14 @@ export async function updateClanName(req: FastifyRequest, reply: FastifyReply) {
 				authorMessage: oldClan.name
 			}
 		});
+
+		const activeEvents = getActiveGameEvents().map(event => event.event);
+		if (activeEvents.length > 0) {
+			await tx.clanEventTracking.updateMany({
+				where: { clanId, edition: getEventEdition(), eventId: { in: activeEvents } },
+				data: { clanName: body.name }
+			});
+		}
 
 		return clan;
 	});

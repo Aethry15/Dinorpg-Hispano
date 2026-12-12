@@ -1,6 +1,6 @@
 import gameConfig from '../../config/game.config.js';
 import { getEventEdition } from '../../Events/Service/eventTracking.service.js';
-import { getGameEventDateRange } from '../../GameEvent/Service/gameEvent.service.js';
+import { getActiveGameEvents, getGameEventDateRange } from '../../GameEvent/Service/gameEvent.service.js';
 import { prisma } from '../../prisma.js';
 
 function getDaysSinceEventStart(eventId: string, edition: number): number {
@@ -98,6 +98,16 @@ export async function getClanEventRanking(
 			}
 		})
 	]);
+	// Keep the original snapshot for past editions and clans that no longer exist.
+	const live = edition === getEventEdition() && getActiveGameEvents().some(event => event.event === eventId);
+	const clans =
+		live && trackings.length
+			? await prisma.clan.findMany({
+					where: { id: { in: trackings.map(row => row.clanId) } },
+					select: { id: true, name: true, langs: true }
+				})
+			: [];
+	const current = new Map(clans.map(clan => [clan.id, clan]));
 	const daysSinceStart = getDaysSinceEventStart(eventId, edition);
 	return {
 		eventId,
@@ -107,9 +117,9 @@ export async function getClanEventRanking(
 		pageSize,
 		ranking: trackings.map((tracking, index) => ({
 			position: skip + index + 1,
-			clanName: tracking.clanName,
+			clanName: current.get(tracking.clanId)?.name ?? tracking.clanName,
 			clanId: tracking.clanId,
-			languages: tracking.clanLangs,
+			languages: current.get(tracking.clanId)?.langs ?? tracking.clanLangs,
 			totalKills: tracking.total,
 			averageKills: (tracking.total / daysSinceStart).toFixed(1)
 		}))

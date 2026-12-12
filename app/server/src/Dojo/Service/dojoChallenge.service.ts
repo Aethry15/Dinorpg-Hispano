@@ -26,10 +26,11 @@ import { Skill } from '@dinorpg/core/models/skills/skillList.js';
 import { ExpectedError } from '@dinorpg/core/models/utils/expectedError.js';
 import type { FastifyReply, FastifyRequest } from 'fastify';
 
-import { Prisma } from '../../../../prisma/index.js';
+import { DinozState, Prisma } from '../../../../prisma/index.js';
 import { calculateFightBetweenPlayers } from '../../Fight/Service/fight.service.js';
 import { prisma } from '../../prisma.js';
 import { addTreasureTicket, removeMoneyTx } from '../../User/Controller/money.controller.js';
+import { withUserGameplayTransaction } from '../../utils/database/userGameplayLock.js';
 import { DOJO_CHALLENGE_RULES } from '../../utils/fight/fight.mapper.js';
 import { TournamentManager } from '../../utils/tournamentManager.js';
 import { getDojo } from '../Controller/dojo.controller.js';
@@ -46,6 +47,7 @@ import {
 	replaceMyTeam
 } from '../Controller/dojoChallenge.controller.js';
 import { challengeFightSchema, createMyTeamSchema, skipOpponentSchema } from '../Schema/dojo.schema.js';
+import { recordDojoContribution } from './dojoBalance.service.js';
 import { archiveFight, getDinozForDojoFight } from './dojoTest.service.js';
 
 export async function skipOpponent(req: FastifyRequest, reply: FastifyReply) {
@@ -82,13 +84,13 @@ export async function skipOpponent(req: FastifyRequest, reply: FastifyReply) {
 	const victory = ranking.DojoChallengeHistory.filter(h => h.victory).length;
 	const worth = victory / (ranking.DojoChallengeHistory.length + 1);
 
-	await prisma.$transaction(async tx => {
-		await removeMoneyTx(tx, userId, DOJO_FIGHT_COST);
-
-		await tx.tournament.update({
-			where: { id: tournament.id },
-			data: { cashPrice: { increment: DOJO_FIGHT_COST } }
+	await withUserGameplayTransaction(userId, async tx => {
+		const state = await tx.dojoOpponents.findUnique({
+			where: { dojoId_dinozId: { dojoId: myDojo.id, dinozId: body.dinozId } }
 		});
+		if (!state?.fighted || state.achieved) throw new ExpectedError('opponent already defeated');
+		await recordDojoContribution(tx, tournament.id, userId, DOJO_FIGHT_COST, 'skip');
+		await removeMoneyTx(tx, userId, DOJO_FIGHT_COST);
 		await tx.dojoOpponents.update({
 			where: {
 				dojoId_dinozId: {
@@ -215,24 +217,22 @@ export async function fightChallenge(req: FastifyRequest, reply: FastifyReply) {
 	const challengeWon = parseChallenge(activeChallenge, fightResult.stats) <= 0 && victory;
 
 	const newChallenge = generateRandomChallenge();
-	await prisma.$transaction(async tx => {
+	await withUserGameplayTransaction(userId, async tx => {
 		const dojo = await tx.dojo.findUniqueOrThrow({
 			where: { userId },
 			include: { DojoChallengeHistory: true }
 		});
 
-		await removeMoneyTx(tx, userId, DOJO_FIGHT_COST);
-
-		await tx.tournament.update({
-			where: {
-				id: tournament.id
-			},
-			data: {
-				cashPrice: {
-					increment: DOJO_FIGHT_COST
-				}
-			}
+		const fighter = await tx.dojoTeam.findUnique({
+			where: { dojoId_dinozId: { dojoId: dojo.id, dinozId: body.myDinozId } }
 		});
+		const opponentNow = await tx.dojoOpponents.findUnique({
+			where: { dojoId_dinozId: { dojoId: dojo.id, dinozId: body.opponentId } }
+		});
+		if (!fighter || fighter.fighted || !opponentNow || opponentNow.achieved)
+			throw new ExpectedError('dojo.tournament.qualificationOver');
+		await recordDojoContribution(tx, tournament.id, userId, DOJO_FIGHT_COST, 'challenge');
+		await removeMoneyTx(tx, userId, DOJO_FIGHT_COST);
 		await tx.dojoTeam.update({
 			where: {
 				dojoId_dinozId: {
@@ -345,7 +345,24 @@ export async function createMyTeam(req: FastifyRequest, reply: FastifyReply) {
 	const opponentIds = await pickOpponentIds(team, myDojo.userId);
 	const newChallenge = generateRandomChallenge();
 
-	return reply.send(await replaceMyTeam(body.team, opponentIds, myDojo.id, newChallenge));
+	const updated = await withUserGameplayTransaction(userId, async tx => {
+		const dojoStillOwned = await tx.dojo.findFirst({ where: { id: myDojo.id, userId }, select: { id: true } });
+		if (!dojoStillOwned) throw new ExpectedError('dojo not found');
+		const selected = await tx.dinoz.findMany({
+			where: {
+				id: { in: body.team },
+				userId,
+				OR: [
+					{ state: null },
+					{ state: { notIn: [DinozState.frozen, DinozState.sacrificed, DinozState.selling, DinozState.unfreezing] } }
+				]
+			},
+			select: { id: true }
+		});
+		if (selected.length !== new Set(body.team).size) throw new ExpectedError('wrong player dinoz');
+		return replaceMyTeam(tx, body.team, opponentIds, myDojo.id, newChallenge);
+	});
+	return reply.send(updated);
 }
 
 export async function getMyTeam(req: FastifyRequest, reply: FastifyReply) {

@@ -9,7 +9,8 @@ import {
 import { NotificationType } from '@dinorpg/core/models/notif/notifType.js';
 import { ExpectedError } from '@dinorpg/core/models/utils/expectedError.js';
 
-import { Role } from '../../../../prisma/index.js';
+import { Prisma, Role } from '../../../../prisma/index.js';
+import { requireForumPosting } from '../../OfficialStaff/operations.js';
 import { prisma } from '../../prisma.js';
 import type { CreateForumMessageBody, CreateForumTopicBody, UpdateForumMessageBody } from '../Schema/forum.schema.js';
 
@@ -19,8 +20,9 @@ function forumError(code: string, statusCode = 400): ExpectedError {
 	});
 }
 
-async function getPostingUser(userId: string) {
-	const user = await prisma.user.findUnique({
+async function getPostingUser(userId: string, tx: Prisma.TransactionClient) {
+	await requireForumPosting(tx, userId);
+	const user = await tx.user.findUnique({
 		where: {
 			id: userId
 		},
@@ -254,6 +256,36 @@ const topicAuthorInclude = {
 } as const;
 
 export const forumService = {
+	async findGameAdministratorAuthors(messages: ForumMessageView[]) {
+		const ids = [...new Set(messages.flatMap(message => (message.authorId ? [message.authorId] : [])))];
+		if (!ids.length) return [];
+		const [status] = await prisma.$queryRaw<{ installed: boolean }[]>`
+			SELECT COALESCE(has_table_privilege(to_regclass('public.game_administrator'), 'SELECT'), false) AS installed
+		`;
+		if (!status?.installed) return [];
+		const matches = await prisma.$queryRaw<{ playerId: string }[]>`
+			SELECT "playerId" FROM public.game_administrator WHERE "playerId" IN (${Prisma.join(ids.map(id => Prisma.sql`${id}::uuid`))})
+		`;
+		return matches.map(match => match.playerId);
+	},
+	async playerCanModerate(userId: string, topicId: number) {
+		const [status] = await prisma.$queryRaw<{ installed: boolean }[]>`
+			SELECT to_regprocedure('public.player_forum_can_moderate(uuid,integer)') IS NOT NULL AS installed
+		`;
+		if (!status?.installed) return false;
+		const [result] = await prisma.$queryRaw<{ allowed: boolean }[]>`
+			SELECT public.player_forum_can_moderate(${userId}::uuid, ${topicId}::integer) AS allowed
+		`;
+		return result?.allowed === true;
+	},
+	async moderateAsPlayer(userId: string, topicId: number, messageId: number | null) {
+		if (!(await this.playerCanModerate(userId, topicId))) throw forumError('forum.message.forbidden', 403);
+		const [result] = await prisma.$queryRaw<{ applied: boolean }[]>`
+			SELECT public.player_forum_moderate(${userId}::uuid, ${topicId}::integer, ${messageId}::integer) AS applied
+		`;
+		if (!result?.applied) throw forumError('forum.message.forbidden', 403);
+		return { success: true as const };
+	},
 	async listTopics(category: ForumCategory, page: number, userId?: string) {
 		const skip = (page - 1) * FORUM_TOPICS_PER_PAGE;
 		const [topics, total] = await Promise.all([
@@ -450,38 +482,40 @@ export const forumService = {
 		};
 	},
 	async createTopic(category: ForumCategory, input: CreateForumTopicBody, userId: string) {
-		const user = await getPostingUser(userId);
-		const topic = await prisma.forumTopic.create({
-			data: {
-				category,
-				title: input.title,
-				authorId: user.id,
-				authorName: user.name,
-				messageCount: 1,
-				messages: {
-					create: {
-						authorId: user.id,
-						authorName: user.name,
-						content: input.content
-					}
-				},
-				subscriptions: {
-					create: {
-						user: {
-							connect: {
-								id: user.id
+		return prisma.$transaction(async tx => {
+			const user = await getPostingUser(userId, tx);
+			const topic = await tx.forumTopic.create({
+				data: {
+					category,
+					title: input.title,
+					authorId: user.id,
+					authorName: user.name,
+					messageCount: 1,
+					messages: {
+						create: {
+							authorId: user.id,
+							authorName: user.name,
+							content: input.content
+						}
+					},
+					subscriptions: {
+						create: {
+							user: {
+								connect: {
+									id: user.id
+								}
 							}
 						}
 					}
-				}
-			},
-			include: topicAuthorInclude
+				},
+				include: topicAuthorInclude
+			});
+			return mapTopic(topic, new Set());
 		});
-		return mapTopic(topic, new Set());
 	},
 	async createMessage(topicId: number, input: CreateForumMessageBody, userId: string) {
-		const user = await getPostingUser(userId);
 		return prisma.$transaction(async tx => {
+			const user = await getPostingUser(userId, tx);
 			const now = new Date();
 			/*
 			 * On incrémente uniquement si :
@@ -610,48 +644,50 @@ export const forumService = {
 		input: UpdateForumMessageBody,
 		userId: string
 	): Promise<ForumMessageView> {
-		/*
-		 * On applique les mêmes restrictions de mute que pour
-		 * l'envoi d'un nouveau message.
-		 */
-		await getPostingUser(userId);
-		/*
-		 * updateMany nous permet d'effectuer le contrôle
-		 * d'appartenance et la modification en une seule opération.
-		 */
-		const updated = await prisma.forumMessage.updateMany({
-			where: {
-				id: messageId,
-				topicId,
-				authorId: userId,
-				deletedAt: null
-			},
-			data: {
-				content: input.content
-			}
-		});
-		if (updated.count === 0) {
-			const existing = await prisma.forumMessage.findFirst({
+		return prisma.$transaction(async tx => {
+			/*
+			 * On applique les mêmes restrictions de mute que pour
+			 * l'envoi d'un nouveau message.
+			 */
+			await getPostingUser(userId, tx);
+			/*
+			 * updateMany nous permet d'effectuer le contrôle
+			 * d'appartenance et la modification en une seule opération.
+			 */
+			const updated = await tx.forumMessage.updateMany({
 				where: {
 					id: messageId,
-					topicId
+					topicId,
+					authorId: userId,
+					deletedAt: null
 				},
-				select: {
-					id: true
+				data: {
+					content: input.content
 				}
 			});
-			if (!existing) {
-				throw forumError('forum.message.notFound', 404);
+			if (updated.count === 0) {
+				const existing = await tx.forumMessage.findFirst({
+					where: {
+						id: messageId,
+						topicId
+					},
+					select: {
+						id: true
+					}
+				});
+				if (!existing) {
+					throw forumError('forum.message.notFound', 404);
+				}
+				throw forumError('forum.message.forbidden', 403);
 			}
-			throw forumError('forum.message.forbidden', 403);
-		}
-		const message = await prisma.forumMessage.findUniqueOrThrow({
-			where: {
-				id: messageId
-			},
-			include: messageAuthorInclude
+			const message = await tx.forumMessage.findUniqueOrThrow({
+				where: {
+					id: messageId
+				},
+				include: messageAuthorInclude
+			});
+			return mapMessage(message);
 		});
-		return mapMessage(message);
 	},
 	async deleteMessage(topicId: number, messageId: number, userId: string) {
 		const message = await prisma.forumMessage.findFirst({

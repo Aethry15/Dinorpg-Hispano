@@ -923,6 +923,8 @@ export const bossList: Readonly<Record<Boss, MonsterFiche>> = {
 		id: Boss.DEMYOM_DEFENDER,
 		boss: true,
 		name: 'cuzbos',
+		display: 'singmu',
+		size: 500,
 		level: 30,
 		elements: {
 			fire: 10,
@@ -936,7 +938,7 @@ export const bossList: Readonly<Record<Boss, MonsterFiche>> = {
 		resilience: 40,
 		hp: 300,
 		odds: 100,
-		xp: 50,
+		xp: 130,
 		skills: [Skill.M_DEMYOM_ATTACK, Skill.M_DEMYOM_HEAL],
 		zones: [],
 		canBeCaptured: false,
@@ -949,6 +951,7 @@ export const bossList: Readonly<Record<Boss, MonsterFiche>> = {
 		boss: true,
 		name: 'frking',
 		level: 30,
+		xp: 30,
 		elements: {
 			fire: 0,
 			wood: 0,
@@ -969,7 +972,7 @@ export const bossList: Readonly<Record<Boss, MonsterFiche>> = {
 	[Boss.ANTRAXOV]: {
 		id: Boss.ANTRAXOV,
 		boss: true,
-		name: 'frking',
+		name: 'muking',
 		level: 30,
 		elements: {
 			fire: 0,

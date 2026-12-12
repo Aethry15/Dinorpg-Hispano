@@ -15,8 +15,8 @@ export interface UserProfile {
 	description: string | null;
 	customText: string | null;
 	language: Language | null;
-	gender: Gender | null;
-	age: number | null;
+	gender?: Gender | null;
+	age?: number | null;
 	dinoz: DinozPublicFiche[];
 	rewards: Reward[];
 	stats: UserStats[];

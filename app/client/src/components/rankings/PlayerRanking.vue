@@ -19,7 +19,7 @@
 			<tr>
 				<th class="thPos">{{ $t('ranking.th.pos') }}</th>
 				<th class="thPlayer">{{ $t('common.master') }}</th>
-				<th class="thDinoz">Dinoz</th>
+				<th class="thDinoz">{{ $t('common.dinoz') }}</th>
 				<th class="thPoints">{{ $t('ranking.th.points') }}</th>
 				<th class="thPoints">{{ $t('ranking.th.average') }}</th>
 			</tr>

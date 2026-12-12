@@ -12,15 +12,16 @@
   SPDX-License-Identifier: AGPL-3.0-or-later
 -->
 <template>
-	<img v-if="loaded" :src="dinoImg" />
+	<img v-if="dinoImg" :src="dinoImg" alt="" />
 </template>
 
-<script lang="ts">
-import { defineComponent } from 'vue';
-import { dino as DinoCtor } from '@eternaltwin/dinorpg_animations';
+<script lang="ts" setup>
+import { computed, ref, watch } from 'vue';
+import { loadAnimations } from '../../utils/animations';
 
 type DinoInstance = {
 	toRawImage: (callback: (base64: string) => void, width?: number, height?: number) => void;
+	destroy: (options: { children: boolean }) => void;
 };
 
 type DinoConstructor = new (options: {
@@ -31,42 +32,57 @@ type DinoConstructor = new (options: {
 	scale?: number;
 	shadow?: boolean;
 	congel?: boolean;
+	autoUpdate?: boolean;
 }) => DinoInstance;
 
-export default defineComponent({
-	name: 'DinozAnimation',
-	data() {
-		return {
-			dinoImg: undefined as string | undefined,
-			loaded: false as boolean
-		};
-	},
-	props: {
-		display: { type: String, required: true },
-		life: { type: Number, required: true },
-		flip: { type: Boolean, default: false },
-		isFrozen: { type: Boolean, required: false }
-	},
-	mounted() {
-		const Dino = DinoCtor as unknown as DinoConstructor;
+const props = defineProps<{
+	display: string;
+	life: number;
+	flip?: boolean;
+	isFrozen?: boolean;
+}>();
 
-		const dinos = new Dino({
-			data: this.display,
-			flip: this.flip,
-			damages: this.life > 0.5 ? 0 : this.life > 0.1 ? 1 : 2,
-			dark: false,
-			scale: 1,
-			shadow: true,
-			congel: this.isFrozen ?? false
+const dinoImg = ref('');
+const damages = computed(() => (props.life > 0.5 ? 0 : props.life > 0.1 ? 1 : 2));
+
+watch(
+	[() => props.display, damages, () => props.flip, () => props.isFrozen],
+	async ([display, damage, flip, frozen], previous, onCleanup) => {
+		// Keep the previous raster while the same Dinoz's appearance is updated.
+		if (display !== previous[0]) dinoImg.value = '';
+		if (!display) return;
+		let current = true;
+		onCleanup(() => {
+			current = false;
 		});
-		dinos.toRawImage(
-			value => {
-				this.dinoImg = value;
-				this.loaded = true;
-			},
-			190,
-			165
-		);
-	}
-});
+
+		const animations = await loadAnimations().catch(() => undefined);
+		if (!animations || !current) return;
+		const Dino = animations.dino as unknown as DinoConstructor;
+		let model: DinoInstance | undefined;
+		try {
+			model = new Dino({
+				data: display,
+				flip,
+				damages: damage,
+				dark: false,
+				scale: 1,
+				shadow: true,
+				congel: frozen,
+				autoUpdate: false
+			});
+			model.toRawImage(
+				value => {
+					model?.destroy({ children: true });
+					if (current && value.startsWith('data:image/')) dinoImg.value = value;
+				},
+				190,
+				165
+			);
+		} catch {
+			model?.destroy({ children: true });
+		}
+	},
+	{ immediate: true }
+);
 </script>

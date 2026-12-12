@@ -36,6 +36,9 @@ export function getVisibleMtDungeonGuardianVisuals(
 				height: mapHeight,
 				serverMonsterSprites: canonicalMonsterSprites
 			}).sprite;
+			// Motion Twin monsters.xml assigns both Minimouk species the mosqui frame.
+			// Resolve the frame after selection to preserve the original weights and ordering.
+			if (gfx === 'minimo' || gfx === 'minim2') gfx = 'mosqui';
 		}
 		// Fail closed on malformed IDs; never manufacture a placeholder or disclose hidden guardians.
 		if (!/^[a-z][a-z0-9]*$/.test(gfx)) continue;

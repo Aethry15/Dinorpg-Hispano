@@ -1,9 +1,11 @@
 import { defaultConditionKeyMaps } from '@dinorpg/core/models/conditions/defaultConditionKeyMaps.js';
-import { Action, ActionFiche, actionList } from '@dinorpg/core/models/dinoz/dinozActions.js';
+import { Action, ActionFiche, actionList, IRMA_BATCH } from '@dinorpg/core/models/dinoz/dinozActions.js';
 import { DinozStatusId } from '@dinorpg/core/models/dinoz/statusList.js';
 import { MapZone } from '@dinorpg/core/models/enums/MapZone.js';
 import { PlaceEnum } from '@dinorpg/core/models/enums/PlaceEnum.js';
 import { ShopType } from '@dinorpg/core/models/enums/ShopType.js';
+import { isPepperMission } from '@dinorpg/core/models/missions/data/pepper.missions.js';
+import { Item, itemList } from '@dinorpg/core/models/items/itemList.js';
 import { MissionGoal } from '@dinorpg/core/models/missions/missionGoal.js';
 import { placeListv2 } from '@dinorpg/core/models/place/placeListv2.js';
 import { DOJO_SCENARIO_KEY, DOJO_SCENARIO_STEPS } from '@dinorpg/core/models/scenarios/data/dojoScenario.js';
@@ -29,13 +31,16 @@ import {
 import { getSpecificSecret } from '../../jobs/controller/getSpecificSecret.js';
 import { type DinozMissionState, resolveCurrentMission } from '../../Mission/Service/missionCurrent.service.js';
 import { prisma } from '../../prisma.js';
+import { canAccessDemonShop } from '../../Shop/Service/demonShop.service.js';
 import { buildConditionContext, BuildConditionContextOptions } from '../../utils/conditions/buildConditionContext.js';
 import { checkCondition } from '../../utils/conditions/checkCondition.js';
+import { isInChampionshipBattle } from '../../Clan/Service/clanBattle.service.js';
 import { canFreezeDinozAction, canStartUnfreezingDinozAction } from '../../utils/dinoz/canFreezeDinozAction.js';
 import { canLevelUp, isAlive } from '../../utils/dinoz/dinozFiche.mapper.js';
 import { type CompiledGatherData, getCompiledGather } from '../../utils/gather/gather.compiler.js';
 import { UserForConditionCheck } from '../../utils/user/userConditionCheck.js';
 import { getActiveDinozCount, getUserMaxDinoz } from '../Controller/getActiveDinoz.js';
+import { npcMissionChestsAt } from '../../Mission/Service/npcMissionRewards.service.js';
 
 type GatherEntry = CompiledGatherData;
 
@@ -399,6 +404,15 @@ export async function getAvailableActions(
 			}
 		}
 	}
+	// Five potions at once: five actions for the Dinoz, or for every Dinoz of the group.
+	const irmaStock = user.items?.find(item => item.itemId === itemList[Item.POTION_IRMA].itemId)?.quantity ?? 0;
+	const irmaTeam = 1 + dinoz.followers.length;
+	if (availableActions.includes(actionList[Action.IRMA]) && irmaStock >= IRMA_BATCH) {
+		availableActions.splice(availableActions.indexOf(actionList[Action.IRMA]) + 1, 0, actionList[Action.IRMA5]);
+	}
+	if (availableActions.includes(actionList[Action.IRMAS]) && irmaStock >= IRMA_BATCH * irmaTeam) {
+		availableActions.splice(availableActions.indexOf(actionList[Action.IRMAS]) + 1, 0, actionList[Action.IRMAS5]);
+	}
 	if (!dinoz.leaderId && dinoz.fight && dinoz.followers.filter(f => !f.fight).length <= 0) {
 		availableActions.push(actionList[Action.FIGHT]);
 	}
@@ -423,6 +437,13 @@ export async function getAvailableActions(
 	}
 	if (dinoz.placeId === PlaceEnum.FORCEBRUT && dinoz.status.some(s => s.statusId === DinozStatusId.TOURNA)) {
 		availableActions.push(actionList[Action.FB_TOURNAMENT]);
+	}
+	// Chest of an NPC mission list the account completed and was not rewarded for yet.
+	if (dinoz.life > 0 && canAccessDemonShop(dinoz, user.rewards)) {
+		availableActions.push(actionList[Action.DEMON_SHOP]);
+	}
+	for (const chest of await npcMissionChestsAt(prisma, user.id, dinoz.placeId)) {
+		availableActions.push({ ...actionList[Action.NPC_MISSION_CHEST], prop: chest.group, label: chest.npcNameKey });
 	}
 	// Dig action
 	if (
@@ -461,7 +482,7 @@ export async function getAvailableActions(
 		);
 	}
 	// Level up action
-	if (canLevelUp(dinoz, gameConfig)) {
+	if (canLevelUp(dinoz, gameConfig) && !(await isInChampionshipBattle(dinoz.id))) {
 		availableActions.push(actionList[Action.LEVEL_UP]);
 	}
 	// Market action
@@ -500,7 +521,10 @@ export async function getAvailableActions(
 	if (resolvedMission?.currentGoal?.type === 'WAIT') {
 		return [];
 	}
-	if (resolvedMission?.currentGoal) {
+	if (
+		resolvedMission?.currentGoal &&
+		(!isPepperMission(resolvedMission.definition.key) || gameConfig.world.activeFeatures.includes('monisl'))
+	) {
 		const missionAction = getMissionActionFiche(resolvedMission.currentGoal, actualPlace(dinoz).placeId);
 		//console.log('[missions:missionAction]', missionAction);
 		if (missionAction) {
@@ -576,7 +600,12 @@ export async function getAvailableActions(
 				followerDinoz.missions as unknown as DinozMissionState[],
 				dinoz.placeId
 			);
-			if (followerMission?.currentGoal && followerMission.currentGoal.type !== 'WAIT') {
+			if (
+				followerMission?.currentGoal &&
+				followerMission.currentGoal.type !== 'WAIT' &&
+				(!isPepperMission(followerMission.definition.key) ||
+					(gameConfig.world.activeFeatures.includes('monisl') && followerMission.currentGoal.type !== 'FIGHT_ACTION'))
+			) {
 				const missionAction = getMissionActionFiche(followerMission.currentGoal, actualPlace(dinoz).placeId);
 				if (missionAction) {
 					pushUniqueAction(availableActions, {

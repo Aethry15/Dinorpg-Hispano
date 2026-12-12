@@ -1,5 +1,3 @@
-import { custom } from 'zod';
-
 import gameConfig from '../../config/game.config.js';
 import { prisma } from '../../prisma.js';
 import { toDinozPublicFiche } from '../../utils/dinoz/dinozFiche.mapper.js';
@@ -105,7 +103,9 @@ export async function getUserProfileService(id: string) {
 					order: true
 				}
 			},
-			profile: true,
+			profile: {
+				select: { description: true, customText: true, language: true, avatar: true, avatarType: true }
+			},
 			rewards: true,
 			statsTracking: {
 				select: {
@@ -132,8 +132,6 @@ export async function getUserProfileService(id: string) {
 		description: user.profile.description,
 		customText: user.profile.customText,
 		language: user.profile.language,
-		gender: user.profile.gender,
-		age: user.profile.age,
 		avatar,
 		completion: user.ranking?.completion ?? 0,
 		dinoz: user.dinoz.map(d => {

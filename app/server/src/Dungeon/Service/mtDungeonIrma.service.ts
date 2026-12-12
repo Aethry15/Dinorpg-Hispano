@@ -6,6 +6,7 @@ import { Item, itemList } from '@dinorpg/core/models/items/itemList.js';
 
 import { Prisma } from '../../../../prisma/index.js';
 import { prisma } from '../../prisma.js';
+import { assertMtDungeonAvailable } from '../mtDungeonSuspension.js';
 import { mtDungeonDependencies } from './mtDungeonRuntime.service.js';
 import type { MtSessionIdentity } from './mtDungeonSession.service.js';
 
@@ -34,9 +35,10 @@ export async function useMtDungeonIrma(
 							leaderDinozId: identity.leaderDinozId,
 							leaderDinoz: { userId: identity.userId }
 						},
-						select: { id: true, revision: true }
+						select: { id: true, revision: true, mapId: true }
 					});
 					if (!run) throw new MtDungeonIrmaError('not-found');
+					assertMtDungeonAvailable(run.mapId);
 					if (run.revision !== revision) throw new MtDungeonIrmaError('conflict');
 					const members = await tx.dinoz.findMany({
 						where: {

@@ -1,11 +1,6 @@
 /**
- * STEP 19 - Development-only guardian combat adapter.
- * This runs the REAL Remastered combat engine, but the ONE-monster team is
- * EXPERIMENTAL. MT's server-side door encounter composition is not archived.
- *
- * Off in production; separate explicit opt-in in addition to step 18 tools.
- * Durable attempt records prevent repeat payouts after partial failures.
- * Note: rewardFightVsMonsters is not transaction-aware. REVIEW is fail-closed.
+ * MT guardian combat uses the current Remastered generator with the XML roster.
+ * The archived client provides visual selection, not the historical combat composition.
  */
 import { randomUUID } from 'node:crypto';
 
@@ -15,24 +10,17 @@ import {
 	MT_GUARDIAN_TRIAL_INDEX
 } from '@dinorpg/core/models/dungeon/dungeon.guardianTrial.js';
 import type { MtDungeonSession } from '@dinorpg/core/models/dungeon/dungeon.session.js';
-import { settleMtDungeonInteraction } from '@dinorpg/core/models/dungeon/dungeon.session.js';
 import type { FightResult } from '@dinorpg/core/models/fight/fightResult.js';
 import type { MonsterFiche } from '@dinorpg/core/models/monster/monsterFiche.js';
 import { getMonsterKeyById, monsterByKey } from '@dinorpg/core/models/monster/monsterKeyMap.js';
 import { placeListv2 } from '@dinorpg/core/models/place/placeListv2.js';
 
 import { Prisma } from '../../../../prisma/index.js';
-import { GLOBAL } from '../../context.js';
 import { getDinozFightDataRequest } from '../../Dinoz/Controller/getDinozFight.controller.js';
-import {
-	calculateFightVsMonsters,
-	generateMonsterList,
-	rewardFightVsMonsters
-} from '../../Fight/Service/fight.service.js';
+import { generateMonsterList } from '../../Fight/Service/fight.service.js';
 import { prisma } from '../../prisma.js';
-import { detachDeadMtDungeonFollowers, mtDungeonLeaderIsDead } from './mtDungeonCasualties.service.js';
-import { isWipedMtDungeonParty } from './mtDungeonDefeat.service.js';
-import { saveMtDungeonProgress } from './mtDungeonProgress.service.js';
+import { assertMtDungeonAvailable, createMtDungeonFightSeed } from '../mtDungeonSuspension.js';
+import { canResumeMtDungeonPreparedFight, resolveMtDungeonCombat } from './mtDungeonFightSettlement.service.js';
 import { getMtDungeonArchive, mtDungeonDependencies } from './mtDungeonRuntime.service.js';
 import type { MtSessionIdentity } from './mtDungeonSession.service.js';
 
@@ -101,6 +89,7 @@ export async function prepareMtGuardianTrial(identity: MtSessionIdentity, revisi
 			}
 		});
 		if (!run) throw new MtDungeonGuardianTrialError('not-found');
+		assertMtDungeonAvailable(run.mapId);
 		const session = await deps.repository.load(identity);
 		if (!session) throw new MtDungeonGuardianTrialError('not-found');
 		if (session.revision !== revision) throw new MtDungeonGuardianTrialError('stale-revision');
@@ -109,6 +98,8 @@ export async function prepareMtGuardianTrial(identity: MtSessionIdentity, revisi
 			where: { runId_revision: { runId: run.id, revision } }
 		});
 		if (old) {
+			if (old.status === 'PREPARED' && !(await canResumeMtDungeonPreparedFight(prisma, intent.mapId, old)))
+				throw new MtDungeonGuardianTrialError('review-required');
 			if (old.status !== 'PREPARED') throw wrongAttemptStatus(old.status);
 			if (
 				old.mapId !== intent.mapId ||
@@ -130,10 +121,8 @@ export async function prepareMtGuardianTrial(identity: MtSessionIdentity, revisi
 		const dungeonId = session.mapId.slice(0, session.mapId.lastIndexOf('_'));
 		const definition = getMtDungeonArchive().definition(dungeonId);
 		const entrance = Object.values(placeListv2).find(place => place.name === definition.enter.place);
-		/* MT20N PREPARE GUARDIAN: remove legacy deceased followers */
-		await prisma.$transaction(tx => detachDeadMtDungeonFollowers(tx, identity));
 		const user = await getDinozFightDataRequest(identity.leaderDinozId, identity.userId);
-		const party = user?.dinoz ?? [];
+		const party = user?.dinoz.filter(dinoz => dinoz.id === identity.leaderDinozId || dinoz.life > 0) ?? [];
 		const leader = party.find(d => d.id === identity.leaderDinozId);
 		// A dungeon battle must never accidentally include an unrelated Dinoz.
 		const validParty =
@@ -175,7 +164,7 @@ export async function prepareMtGuardianTrial(identity: MtSessionIdentity, revisi
 					scenarioIndex: MT_GUARDIAN_TRIAL_INDEX,
 					pendingJson: intent.pendingJson,
 					monsterKeys: monsterKeys as string[],
-					fightSeed: token,
+					...createMtDungeonFightSeed(),
 					status: 'PREPARED'
 				}
 			});
@@ -188,168 +177,38 @@ export async function prepareMtGuardianTrial(identity: MtSessionIdentity, revisi
 	});
 }
 
-/** Execute once. An uncertain reward application is never automatically retried. */
+/** Resolve the roster selected and stored by guardian preparation. */
 export async function resolveMtGuardianTrial(identity: MtSessionIdentity, token: string): Promise<FightResult> {
-	if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(token))
-		throw new MtDungeonGuardianTrialError('not-found');
-	const deps = mtDungeonDependencies();
-	return deps.withLock(identity.userId, async () => {
-		const attempt = await prisma.mtDungeonFightAttempt.findUnique({
-			where: { token },
-			include: { run: { include: { leaderDinoz: { select: { userId: true } } } } }
-		});
-		if (
-			!attempt ||
-			attempt.run.userId !== identity.userId ||
-			attempt.run.leaderDinozId !== identity.leaderDinozId ||
-			attempt.run.leaderDinoz.userId !== identity.userId ||
-			attempt.scenarioIndex !== MT_GUARDIAN_TRIAL_INDEX
-		)
-			throw new MtDungeonGuardianTrialError('not-found');
-		if (attempt.status === 'COMPLETED') {
-			if (!attempt.result) throw new MtDungeonGuardianTrialError('review-required');
-			return attempt.result as unknown as FightResult;
-		}
-		if (attempt.status !== 'PREPARED') throw wrongAttemptStatus(attempt.status);
-		const session = await deps.repository.load(identity);
-		if (!session) throw new MtDungeonGuardianTrialError('not-found');
-		const intent = intentFor(session);
-		try {
-			assertMtGuardianTrialBinding(session, {
-				...intent,
-				revision: attempt.revision,
-				mapId: attempt.mapId,
-				scenarioIndex: MT_GUARDIAN_TRIAL_INDEX,
-				pendingJson: attempt.pendingJson,
-				monsterKeys: [attempt.monsterKeys[0] ?? '']
-			});
-		} catch {
-			throw new MtDungeonGuardianTrialError('conflict');
-		}
-		const dungeonId = session.mapId.slice(0, session.mapId.lastIndexOf('_'));
-		const allowed = new Set(getMtDungeonArchive().definition(dungeonId).monsters);
-		if (
-			!attempt.monsterKeys.length ||
-			attempt.monsterKeys.length > 24 ||
-			attempt.monsterKeys.some(key => !allowed.has(key))
-		)
-			throw new MtDungeonGuardianTrialError('unknown-monster');
-		const monsters = attempt.monsterKeys.map(knownMonster);
-		const dungeonPlace = Object.values(placeListv2).find(
-			place =>
-				place.name ===
-				getMtDungeonArchive().definition(session.mapId.slice(0, session.mapId.lastIndexOf('_'))).enter.place
-		)?.placeId;
-		/* MT20N RESOLVE GUARDIAN: remove deceased followers */
-		await prisma.$transaction(tx => detachDeadMtDungeonFollowers(tx, identity));
-		const user = await getDinozFightDataRequest(identity.leaderDinozId, identity.userId);
-		const team = user?.dinoz;
-		const leader = team?.find(d => d.id === identity.leaderDinozId);
-		if (
-			!user ||
-			!team?.length ||
-			!leader ||
-			leader.leaderId !== null ||
-			leader.placeId === null ||
-			dungeonPlace === undefined ||
-			leader.placeId !== dungeonPlace ||
-			team.some(
-				d =>
-					d.life <= 0 ||
-					d.state !== null ||
-					d.canRename ||
-					!d.fight ||
-					d.concentration !== null ||
-					d.placeId !== leader.placeId ||
-					(d.id !== leader.id && d.leaderId !== leader.id)
-			)
-		)
-			throw new MtDungeonGuardianTrialError('group-unavailable');
-		const claim = await prisma.mtDungeonFightAttempt.updateMany({
-			where: { id: attempt.id, status: 'PREPARED' },
-			data: { status: 'PROCESSING' }
-		});
-		if (claim.count !== 1) throw new MtDungeonGuardianTrialError('already-processing');
-		try {
-			const squad = [leader, ...team.filter(d => d.id !== leader.id)];
-			const fight = calculateFightVsMonsters(squad, user, leader.placeId, monsters, attempt.fightSeed);
-			// Trial battles have genuine effects and may award XP/loot, as in the
-			// existing engine. Disable the unsupported dungeon gold and hunt rewards.
-			const result = await rewardFightVsMonsters(squad, monsters, fight, leader.placeId, user, {
-				disableGoldReward: true,
-				disableMonsterHuntReward: true
-			});
-			const cfg = deps.getConfiguration(session.mapId);
-			const settled = settleMtDungeonInteraction(cfg, session, result.result);
-			// Include the verified dungeon origin in stored and returned fight results.
-			const dungeonResult: FightResult = {
-				...result,
-				dungeonReturn: { leaderDinozId: identity.leaderDinozId, mapId: session.mapId }
-			};
-			const stored = JSON.parse(JSON.stringify(dungeonResult)) as Prisma.InputJsonValue;
-			await prisma.$transaction(async tx => {
-				// Exactly one fight action per party member, whether won or lost.
-				const consumed = await tx.dinoz.updateMany({
-					where: { userId: identity.userId, id: { in: squad.map(d => d.id) }, fight: true },
-					data: { fight: false }
-				});
-				if (consumed.count !== squad.length) throw new MtDungeonGuardianTrialError('conflict');
-				// The fight engine has already persisted all HP losses.
-				// A full-party wipe ends the run; resurrection is possible outside.
-				if ((await isWipedMtDungeonParty(tx, identity)) || (await mtDungeonLeaderIsDead(tx, identity))) {
-					await saveMtDungeonProgress(tx, identity, settled, cfg);
-					const removed = await tx.mtDungeonRun.deleteMany({
-						where: {
-							id: attempt.runId,
-							userId: identity.userId,
-							leaderDinozId: identity.leaderDinozId,
-							revision: session.revision
-						}
-					});
-					if (removed.count !== 1) throw new MtDungeonGuardianTrialError('conflict');
-					// FK cascade deletes the fight attempt; a replay cannot award rewards again.
-					return;
-				}
-				// MT20N: persist the group reduction together with run settlement.
-				await detachDeadMtDungeonFollowers(tx, identity);
-				const updated = await tx.mtDungeonRun.updateMany({
-					where: {
-						id: attempt.runId,
-						userId: identity.userId,
-						leaderDinozId: identity.leaderDinozId,
-						revision: session.revision
-					},
-					data: {
-						revision: settled.revision,
-						x: settled.position.x,
-						y: settled.position.y,
-						l: settled.position.l,
-						keys: [...settled.keys],
-						flags: [...settled.flags],
-						fog: settled.fog === null ? null : Uint8Array.from(settled.fog),
-						locked: settled.locked,
-						pending: Prisma.DbNull,
-						stageStates: settled.stageStates as unknown as Prisma.InputJsonValue
-					}
-				});
-				if (updated.count !== 1) throw new MtDungeonGuardianTrialError('conflict');
-				await tx.mtDungeonFightAttempt.update({
-					where: { id: attempt.id },
-					data: { status: 'COMPLETED', result: stored }
-				});
-			});
-			return dungeonResult;
-		} catch (error) {
-			// Reward service is not part of the above transaction. Fail closed.
+	return resolveMtDungeonCombat(identity, token, {
+		kind: 'guardian',
+		error: code => new MtDungeonGuardianTrialError(code),
+		encounter(session, attempt) {
+			const intent = intentFor(session);
 			try {
-				await prisma.mtDungeonFightAttempt.updateMany({
-					where: { id: attempt.id, status: 'PROCESSING' },
-					data: { status: 'REVIEW' }
+				assertMtGuardianTrialBinding(session, {
+					...intent,
+					revision: attempt.revision,
+					mapId: attempt.mapId,
+					scenarioIndex: MT_GUARDIAN_TRIAL_INDEX,
+					pendingJson: attempt.pendingJson,
+					monsterKeys: [attempt.monsterKeys[0] ?? '']
 				});
 			} catch {
-				/* PROCESSING also prevents replay */
+				throw new MtDungeonGuardianTrialError('conflict');
 			}
-			throw error;
+			const archive = getMtDungeonArchive();
+			const definition = archive.definition(session.mapId.slice(0, session.mapId.lastIndexOf('_')));
+			if (
+				!attempt.monsterKeys.length ||
+				attempt.monsterKeys.length > 24 ||
+				attempt.monsterKeys.some(key => !definition.monsters.includes(key))
+			)
+				throw new MtDungeonGuardianTrialError('unknown-monster');
+			return {
+				config: archive.configuration(session.mapId),
+				placeId: Object.values(placeListv2).find(place => place.name === definition.enter.place)?.placeId,
+				monsters: attempt.monsterKeys.map(knownMonster)
+			};
 		}
 	});
 }

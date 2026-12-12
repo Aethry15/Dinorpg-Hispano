@@ -6,9 +6,10 @@ export async function updateGrid(
 	userId: string,
 	dinozId: number,
 	gridId: number,
-	grid: Omit<Prisma.UserGatherUpdateInput, 'id'>
+	grid: Omit<Prisma.UserGatherUpdateInput, 'id'>,
+	db: Pick<Prisma.TransactionClient, 'userGather'> = prisma
 ) {
-	const newGrid = prisma.userGather.update({
+	const newGrid = db.userGather.update({
 		where: {
 			id: gridId
 		},

@@ -11,12 +11,21 @@
 					})
 				}}
 			</p>
-			<textarea v-model="reason" maxlength="500" :placeholder="$t('forum.moderation.reasonPlaceholder')"></textarea>
+			<textarea
+				v-if="requiresReason"
+				v-model="reason"
+				maxlength="500"
+				:placeholder="$t('forum.moderation.reasonPlaceholder')"
+			></textarea>
 			<div class="forum-moderation-modal__actions">
 				<DZButton size="small" @click="$emit('close')">
 					{{ $t('forum.actions.cancel') }}
 				</DZButton>
-				<DZButton size="small" :disabled="!reason.trim() || loading" @click="$emit('confirm', reason.trim())">
+				<DZButton
+					size="small"
+					:disabled="(requiresReason && !reason.trim()) || loading"
+					@click="$emit('confirm', reason.trim())"
+				>
 					{{ $t('forum.moderation.delete') }}
 				</DZButton>
 			</div>
@@ -29,10 +38,14 @@ import { ref } from 'vue';
 
 import DZButton from '../utils/DZButton.vue';
 
-defineProps<{
-	authorName: string;
-	loading: boolean;
-}>();
+withDefaults(
+	defineProps<{
+		authorName: string;
+		loading: boolean;
+		requiresReason?: boolean;
+	}>(),
+	{ requiresReason: true }
+);
 
 defineEmits<{
 	close: [];

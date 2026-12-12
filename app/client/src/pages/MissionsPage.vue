@@ -158,6 +158,7 @@ export default defineComponent({
 		},
 		npcName(): string {
 			const groupLower = this.group.toLowerCase();
+			if (groupLower === 'capture') return this.$t('npc.monislPeace.name.pepper');
 			const groupToNpcKey: Record<string, string> = {
 				bob: 'baoBob',
 				dian: 'dian',

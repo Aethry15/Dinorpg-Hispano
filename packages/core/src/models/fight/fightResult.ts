@@ -55,6 +55,8 @@ export interface MonsterHuntRewardResult {
 	}[];
 }
 
+export type PublicFightOutcome = 'victory' | 'defeat' | 'tie' | 'timeout';
+
 export interface FightResult {
 	fighters: FighterRecap[];
 	goldEarned: number;
@@ -62,6 +64,8 @@ export interface FightResult {
 	levelUp: boolean;
 	totalHpLost: number;
 	result: boolean;
+	/** Explicit motor outcome. Absent on legacy receipts. */
+	outcome?: PublicFightOutcome;
 	history: FightStep[];
 	hpLost: {
 		id: number;
@@ -76,6 +80,7 @@ export interface FightResult {
 	endText?: FightText;
 	itemWon?: number;
 	itemWonQuantity?: number;
+	eventItems?: Array<{ itemId: number; count: number }>;
 	monsterHuntLoot?: MonsterHuntLootResult[];
 	monsterHuntRewards?: MonsterHuntRewardResult[];
 	statusReward?: DinozStatusId;
@@ -184,6 +189,9 @@ export enum FightOutcome {
 	Timeout
 }
 export interface FightProcessResult {
+	/** Lethal damage to Grotox in his palace. The encounter ends before he dies. */
+	grotoxDefeated?: true;
+	monislOutpostExpelled?: true;
 	// Seed used for the fight
 	seed: string;
 	// Outcome of the fight

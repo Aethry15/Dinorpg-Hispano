@@ -2,8 +2,9 @@ import { ExpectedError } from '@dinorpg/core/models/utils/expectedError.js';
 import type { FastifyReply, FastifyRequest } from 'fastify';
 
 import { GameLogType, Role } from '../../../../prisma/index.js';
-import { CreateGameLogInput, safeCreateGameLog } from '../../Gamelog/Controller/gamelog.controller.js';
+import { createGameLog, CreateGameLogInput, safeCreateGameLog } from '../../Gamelog/Controller/gamelog.controller.js';
 import { prisma } from '../../prisma.js';
+import { withUserGameplayTransaction } from '../../utils/database/userGameplayLock.js';
 import {
 	getAdminUserDetails,
 	getAdminUserDinoz,
@@ -121,16 +122,28 @@ export async function updateAdminUserWalletHandler(request: FastifyRequest, repl
 	if (!parsedParams.success || !parsedBody.success) {
 		return reply.status(400).send({ message: 'Invalid request payload' });
 	}
-	await updateAdminUserWallet(parsedParams.data.id, parsedBody.data);
-	await logAdminUserAction(
-		request,
-		getAddRemoveLogType(parsedBody.data.operation, GameLogType.AdminAddMoney, GameLogType.AdminRemoveMoney),
-		asLogMetadata({
-			section: 'wallet',
-			payload: parsedBody.data
-		}),
-		[parsedParams.data.id, parsedBody.data.type, String(parsedBody.data.amount)]
-	);
+	const targetUserId = parsedParams.data.id;
+	/*
+	 * Decision 326B: the adjustment and its AUDIT log share one transaction, taken under the
+	 * target account gameplay lock (the lock market bids, refunds and settlements of that
+	 * account hold). A failed log rolls the adjustment back; a failed adjustment writes no log.
+	 */
+	await withUserGameplayTransaction(targetUserId, async tx => {
+		await updateAdminUserWallet(targetUserId, parsedBody.data, tx);
+		await createGameLog(
+			{
+				type: getAddRemoveLogType(parsedBody.data.operation, GameLogType.AdminAddMoney, GameLogType.AdminRemoveMoney),
+				actorUserId: request.user.id,
+				userId: targetUserId,
+				values: [targetUserId, parsedBody.data.type, String(parsedBody.data.amount)],
+				metadata: asLogMetadata({
+					section: 'wallet',
+					payload: parsedBody.data
+				})
+			},
+			tx
+		);
+	});
 	return reply.status(204).send();
 }
 

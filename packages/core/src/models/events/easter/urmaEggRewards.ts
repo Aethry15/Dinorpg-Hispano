@@ -39,9 +39,7 @@ export const URMA_EGG_REWARDS: readonly WeightedItemReward[] = [
 	{ item: Item.GOBLIN_COSTUME, weight: 30 },
 	{ item: Item.DANGER_DETECTOR, weight: 20 },
 	{ item: Item.SURVIVING_RATION, weight: 20 },
-	{ item: Item.FEROSS_EGG_RARE, weight: 1 },
-	{ item: Item.TOUFUFU_BABY_RARE, weight: 1 },
-	{ item: Item.RARE_KABUKI_EGG, weight: 1 }
+	{ item: Item.RARE_KABUKI_EGG, weight: 3 }
 ] as const;
 
 export const URMA_EGG_EXPECTED_TOTAL_WEIGHT = 1200;

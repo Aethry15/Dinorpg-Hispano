@@ -1,4 +1,5 @@
 import { ScenarioKey, scenarioList } from '@dinorpg/core/models/scenarios/scenarioList.js';
+import { Reward } from '@dinorpg/core/models/rewards/rewardList.js';
 import { z } from 'zod';
 
 import { MoneyType, Role } from '../../../../prisma/index.js';
@@ -65,7 +66,11 @@ export const updateAdminUserIngredientsSchema = z.object({
 });
 
 export const updateAdminUserRewardsSchema = z.object({
-	rewardId: z.number().int().positive(),
+	rewardId: z
+		.number()
+		.int()
+		.positive()
+		.refine(id => id !== Reward.FOUNDER_GEM),
 	operation: z.enum(['add', 'remove'])
 });
 
@@ -148,7 +153,11 @@ export const updateAdminDinozBodySchema = z.object({
 	leaderId: z.number().int().positive().nullable().optional()
 });
 
-const scenarioKeys = Object.keys(scenarioList) as [ScenarioKey, ...ScenarioKey[]];
+const scenarioKeys: [ScenarioKey | 'monisl', ...(ScenarioKey | 'monisl')[]] = [
+	'star',
+	...Object.keys(scenarioList).filter((key): key is ScenarioKey => key !== 'star'),
+	'monisl'
+];
 
 export const updateAdminUserScenarioSchema = z
 	.object({
@@ -157,8 +166,8 @@ export const updateAdminUserScenarioSchema = z
 		tracking: z.number().int().min(0).default(0)
 	})
 	.superRefine((data, ctx) => {
-		const scenario = scenarioList[data.scenarioKey];
-		if (data.progression > scenario.maxProgression) {
+		const scenario = scenarioList[data.scenarioKey as ScenarioKey];
+		if (scenario && data.progression > scenario.maxProgression) {
 			ctx.addIssue({
 				code: z.ZodIssueCode.custom,
 				path: ['progression'],

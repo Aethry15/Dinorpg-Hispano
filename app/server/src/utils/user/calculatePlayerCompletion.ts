@@ -25,8 +25,8 @@ import { getBoxHandlerInformations } from '../../User/Controller/getBoxHandlerIn
  * @param playerId {string} id of the player
  * @returns Completion score (0 - 100)
  */
-export async function calculatePlayerCompletion(playerId: string) {
-	const user = await prisma.user.findUnique({
+export async function calculatePlayerCompletion(playerId: string, db: Pick<typeof prisma, 'user'> = prisma) {
+	const user = await db.user.findUnique({
 		where: { id: playerId },
 		select: { statsTracking: true }
 	});

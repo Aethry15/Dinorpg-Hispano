@@ -15,7 +15,8 @@
 	<div v-if="enabled" class="modal-background">
 		<div class="modal-box">
 			<button class="modal-close" @click="$emit('close')">{{ $t(`modal.close`) }}</button>
-			<div class="details">
+			<p v-if="isCursed" role="status">{{ $t('toast.demyomRestriction.reincarnate') }}</p>
+			<div v-else class="details">
 				<div class="choice">
 					<div class="title">
 						<p
@@ -86,6 +87,7 @@ import { errorHandler } from '../../utils/errorHandler.js';
 import eventBus from '../../events/index.js';
 import { getImgURL } from '../../utils/getImgURL.js';
 import type { DinozFiche } from '@dinorpg/core/models/dinoz/dinozFiche.js';
+import { DinozStatusId } from '@dinorpg/core/models/dinoz/statusList.js';
 import { userStore } from '../../store/userStore.js';
 
 export default defineComponent({
@@ -103,6 +105,9 @@ export default defineComponent({
 		return { uStore };
 	},
 	computed: {
+		isCursed(): boolean {
+			return this.dinoz.status.some(status => status.statusId === DinozStatusId.CUSCOUZ_MALEDICTION);
+		},
 		Price(): number {
 			return Math.round(this.dinoz.race.price * this.dinoz.level ** 0.5);
 		},
@@ -121,7 +126,7 @@ export default defineComponent({
 	},
 	methods: {
 		async reincarnate(keepSeed: boolean): Promise<void> {
-			if (keepSeed && this.isKeepSeedLimitReached) return;
+			if (this.isCursed || (keepSeed && this.isKeepSeedLimitReached)) return;
 			const dinozId = parseInt(this.$route.params.id as string);
 
 			const confirmFinal = await this.$confirm({

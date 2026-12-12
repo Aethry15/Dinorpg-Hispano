@@ -1007,6 +1007,7 @@ export const monsterList: Readonly<Record<Monster, MonsterFiche>> = {
 	[Monster.VEGETOX_GUARD]: {
 		id: Monster.VEGETOX_GUARD,
 		name: 'mugard',
+		xp: 17,
 		hp: 30,
 		elements: {
 			fire: 0,
@@ -1034,6 +1035,7 @@ export const monsterList: Readonly<Record<Monster, MonsterFiche>> = {
 	[Monster.VEGETOX_GUARD_2]: {
 		id: Monster.VEGETOX_GUARD_2,
 		name: 'veginf',
+		display: 'mugard',
 		hp: 30,
 		elements: {
 			fire: 0,
@@ -1055,6 +1057,7 @@ export const monsterList: Readonly<Record<Monster, MonsterFiche>> = {
 	[Monster.FRUTOX_DEFENDER]: {
 		id: Monster.FRUTOX_DEFENDER,
 		name: 'frutox',
+		xp: 17,
 		hp: 50,
 		elements: {
 			fire: 0,
@@ -2084,12 +2087,14 @@ export const monsterList: Readonly<Record<Monster, MonsterFiche>> = {
 		skills: [Skill.M_ALL_FOR_ONE],
 		xp: 3,
 		zones: [],
-		canBeCaptured: true
+		canBeCaptured: true,
+		display: 'minimo'
 	},
 	[Monster.MOUKTIZ]: {
 		id: Monster.MOUKTIZ,
 		name: 'mosqui',
 		level: 20,
+		xp: 17,
 		elements: {
 			fire: 0,
 			wood: 0,
@@ -2102,7 +2107,8 @@ export const monsterList: Readonly<Record<Monster, MonsterFiche>> = {
 		resilience: 40,
 		hp: 30,
 		odds: 100,
-		skills: [Skill.M_UNTOUCHABLE, Skill.M_INITIATIVE_RESET], // TODO missing skill to summon other mouktiz
+		// MT: mosqui:rminit -> intangibility event, Minimouk (minim2) summon event and initiative reset
+		skills: [Skill.M_UNTOUCHABLE, Skill.M_MOUKTIZ_SUMMON, Skill.M_INITIATIVE_RESET],
 		zones: [MapZone.ILEMONSTRE],
 		canBeCaptured: true
 	},
@@ -2110,6 +2116,7 @@ export const monsterList: Readonly<Record<Monster, MonsterFiche>> = {
 		id: Monster.MANTOOZE,
 		name: 'mantoo',
 		level: 25,
+		xp: 18,
 		elements: {
 			fire: 0,
 			wood: 0,
@@ -2131,6 +2138,7 @@ export const monsterList: Readonly<Record<Monster, MonsterFiche>> = {
 		id: Monster.FRUKOPTER,
 		name: 'ffrutx',
 		level: 30,
+		xp: 18,
 		elements: {
 			fire: 0,
 			wood: 0,
@@ -2152,6 +2160,7 @@ export const monsterList: Readonly<Record<Monster, MonsterFiche>> = {
 		id: Monster.DEMYOM,
 		name: 'singmu',
 		level: 30,
+		xp: 20,
 		elements: {
 			fire: 0,
 			wood: 0,
@@ -2176,6 +2185,7 @@ export const monsterList: Readonly<Record<Monster, MonsterFiche>> = {
 		id: Monster.DEMYOM_RUINS,
 		name: 'singmu',
 		level: 30,
+		xp: 20,
 		elements: {
 			fire: 0,
 			wood: 0,
@@ -2197,7 +2207,9 @@ export const monsterList: Readonly<Record<Monster, MonsterFiche>> = {
 	[Monster.DEMYOM_2]: {
 		id: Monster.DEMYOM_2,
 		name: 'singm2',
+		display: 'singmu',
 		level: 30,
+		xp: 13,
 		elements: {
 			fire: 0,
 			wood: 0,

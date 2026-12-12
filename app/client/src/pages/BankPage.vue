@@ -8,7 +8,7 @@
 				<img :src="getImgURL('icons', 'info_button')" alt="info_button" />
 			</h3>
 			<img class="art" :src="getImgURL('shop', 'bank_rotshil')" :alt="formatContent($t(`bank.rotshil`))" />
-			<p class="shopText" v-html="formatContent($t(`bank.description`))" />
+			<p class="shopText">{{ $t('bankR6.description') }}</p>
 		</div>
 	</div>
 	<div class="infos">

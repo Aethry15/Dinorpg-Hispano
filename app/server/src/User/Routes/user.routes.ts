@@ -1,11 +1,11 @@
 import { FastifyInstance } from 'fastify';
 
+import { getAdmissionStatus as readAdmissionState, type OfficialAdmissionPolicy } from '../../Admission/admission.js';
 import { acceptGameRules } from '../Controller/acceptGameRules.controller.js';
-import { checkNameUser } from '../Controller/checkNameUser.controller.js';
-import { createUser } from '../Controller/createUser.controller.js';
+import { getAdmissionStatus, rejectClosedRegistration } from '../Controller/createUser.controller.js';
 import { deleteUser } from '../Controller/deleteUser.controller.js';
 import { loginUser } from '../Controller/loginUser.controller.js';
-import { logoutUser } from '../Controller/logoutUser.controller.js';
+import { logoutAllUser, logoutUser } from '../Controller/logoutUser.controller.js';
 import { meUser } from '../Controller/meUser.controller.js';
 import { resetUser } from '../Controller/resetUser.controller.js';
 import { searchUsersByName } from '../Controller/searchUsersByName.controller.js';
@@ -20,8 +20,6 @@ import {
 	acceptGameRulesSchema,
 	changeUserPasswordSchema,
 	confirmActionSchema,
-	createUserResponseSchema,
-	createUserSchema,
 	loginResponseSchema,
 	loginSchema,
 	updateUserProfileResponseSchema,
@@ -29,9 +27,15 @@ import {
 	userIdParamSchema,
 	userNameParamSchema
 } from '../Schema/user.schema.js';
+import type { AccountMail } from '../Service/accountRecovery.service.js';
 import { changeUserPassword } from '../Service/changeUserPassword.service.js';
+import { accountRecoveryRoutes } from './accountRecovery.routes.js';
 
-export async function userRoutes(app: FastifyInstance) {
+export async function userRoutes(
+	app: FastifyInstance,
+	options: { accountMail?: AccountMail; admission?: boolean; publicBeta?: boolean; official?: OfficialAdmissionPolicy }
+) {
+	accountRecoveryRoutes(app, options.accountMail);
 	// Routes GET
 	// Me infos
 	app.get(
@@ -42,7 +46,7 @@ export async function userRoutes(app: FastifyInstance) {
 				tags: ['Users']
 			}
 		},
-		meUser
+		(req, reply) => meUser(req, reply, Boolean(options.official))
 	);
 	app.post(
 		'/me/rules/accept',
@@ -99,7 +103,12 @@ export async function userRoutes(app: FastifyInstance) {
 		},
 		resetUser
 	);
-	// Check name of account creation
+	app.get('/registration-status', { schema: { tags: ['Users'] } }, async (req, reply) => {
+		if (!options.admission && !options.official) return getAdmissionStatus(req, reply);
+		const state = await readAdmissionState(options.official);
+		return reply.header('Cache-Control', 'no-store').send(options.publicBeta ? state : { open: state.open });
+	});
+	// The legacy account-creation endpoints remain closed until verified admission replaces them.
 	app.get(
 		'/check-name/:name',
 		{
@@ -108,7 +117,7 @@ export async function userRoutes(app: FastifyInstance) {
 				params: userNameParamSchema
 			}
 		},
-		checkNameUser
+		rejectClosedRegistration
 	);
 	// Search name of ranking
 	app.get(
@@ -139,8 +148,14 @@ export async function userRoutes(app: FastifyInstance) {
 			reply.send(res);
 		}
 	);
-	// Profil public d'un autre joueur
-	app.get('/:id/profile', { schema: { tags: ['Users'] } }, getUserProfileController);
+	app.get(
+		'/:id/profile',
+		{
+			preHandler: [app.authenticate],
+			schema: { tags: ['Users'], params: userIdParamSchema }
+		},
+		getUserProfileController
+	);
 	// Routes POST/PUT/PATCH
 	app.post(
 		'/register',
@@ -151,15 +166,9 @@ export async function userRoutes(app: FastifyInstance) {
 					timeWindow: '1 hour'
 				}
 			},
-			schema: {
-				tags: ['Users'],
-				body: createUserSchema,
-				response: {
-					201: createUserResponseSchema
-				}
-			}
+			schema: { tags: ['Users'] }
 		},
-		createUser
+		rejectClosedRegistration
 	);
 	app.post(
 		'/login',
@@ -197,4 +206,5 @@ export async function userRoutes(app: FastifyInstance) {
 	app.post('/me/avatar', { preHandler: [app.authenticate], schema: { tags: ['Users'] } }, uploadAvatarController);
 	// Routes DELETE
 	app.delete('/logout', { schema: { tags: ['Users'] } }, logoutUser);
+	app.delete('/logout/all', { schema: { tags: ['Users'] } }, logoutAllUser);
 }

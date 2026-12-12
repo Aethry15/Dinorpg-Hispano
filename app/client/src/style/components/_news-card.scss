@@ -1,0 +1,27 @@
+// Shared presentation extracted from NewsPage.vue. See its attribution and NOTICE.md.
+$heading-ink: #ffee92;
+$content-ink: #f4e4bc;
+$frame-edge: #92471f;
+
+@mixin frame($width: 90%, $max-width: 496px) {
+	width: $width;
+	max-width: $max-width;
+	padding: 10px;
+	display: flex;
+	flex-direction: column;
+	gap: 10px;
+	border: 1px solid $heading-ink;
+	outline: 1px solid $frame-edge;
+}
+
+@mixin headline {
+	font-size: 20pt;
+	font-weight: bold;
+	line-height: 1em;
+}
+
+@mixin body-copy {
+	color: $content-ink;
+	line-height: 1.4;
+	overflow-wrap: anywhere;
+}

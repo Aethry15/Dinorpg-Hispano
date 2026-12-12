@@ -1,7 +1,13 @@
+import type { Prisma } from '../../../../prisma/index.js';
 import { prisma } from '../../prisma.js';
 
-export const removeItem = async (userId: string, itemId: number, quantity: number) => {
-	const item = await prisma.userItems.update({
+export const removeItem = async (
+	userId: string,
+	itemId: number,
+	quantity: number,
+	db: Pick<Prisma.TransactionClient, 'userItems'> = prisma
+) => {
+	const item = await db.userItems.update({
 		where: {
 			itemId_userId: {
 				itemId,
@@ -17,7 +23,7 @@ export const removeItem = async (userId: string, itemId: number, quantity: numbe
 
 	// Delete item if quantity is <= 0
 	if (item.quantity <= 0) {
-		await prisma.userItems.delete({
+		await db.userItems.delete({
 			where: {
 				itemId_userId: {
 					itemId,

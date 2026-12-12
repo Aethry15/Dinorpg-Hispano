@@ -24,6 +24,23 @@ datasource db {
   provider = "postgresql"
 }
 
+/// Confirmed R6 exchange. Account resets and deletion must preserve evidence and weekly consumption.
+model BankExchangeReceipt {
+  accountId     String    @db.Uuid
+  operationId   String    @db.Uuid
+  direction     String
+  quantity      Int
+  policyVersion String    @default("R6")
+  weekStartUtc  DateTime? @db.Timestamptz(3)
+  confirmedAt   DateTime  @db.Timestamptz(3)
+  unitGold      Int
+  goldDelta     Int
+  ticketDelta   Int
+
+  @@id([accountId, operationId])
+  @@index([accountId, weekStartUtc])
+}
+
 model BankSaving {
   id String @id @default(uuid()) @db.Uuid
   amount          Int
@@ -46,6 +63,8 @@ model Dinoz {
   canRename          Boolean              @default(false)
   raceId             Int
   display            String               @db.VarChar
+  // Rank of the Clan Championship egg it hatched from (F to SSS), if any.
+  clanEggRank        String?              @db.VarChar(3)
   level              Int                  @default(1)
   life               Int
   maxLife            Int
@@ -92,6 +111,7 @@ model Dinoz {
   mtDungeonProgress  MtDungeonProgress[]
   clinicTreatments   ClinicTreatment[]
   surgery            DinozSurgery?
+  clanBattles        ClanBattleDinoz[]
 
   @@index([userId])
   @@index([leaderId])
@@ -596,6 +616,7 @@ model News {
   poll         Poll?
 
   likedBy      NewsLike[]
+  official     OfficialNews?
 
 
 
@@ -607,6 +628,13 @@ model News {
 
   @@map("news")
 
+}
+
+model OfficialNews {
+  newsId Int @id
+  category String
+  revision Int @default(0)
+  news News @relation(fields: [newsId], references: [id], onDelete: Restrict)
 }
 
 
@@ -1064,8 +1092,16 @@ model SignupIpMonthCounter {
 
 
 model User {
+  betaAdmissionReceipts BetaAdmissionReceipt[]
 
   id          String    @id @default(uuid()) @db.Uuid
+
+  accountIdentity AccountIdentity?
+  dailyTicketGrant DailyTicketGrant?
+  christmasDailyTicketGrants ChristmasDailyTicketGrant[]
+  anniversaryCandleGrants AnniversaryCandleGrant[]
+  pendingBoxOpenings PendingBoxOpening[]
+  forumRestriction ForumRestriction?
 
   name        String    @unique
 
@@ -1120,7 +1156,7 @@ model User {
   ranking       Ranking?
 
   rewards       UserRewards[]
-  tournamentPayments TournamentRewardPayment[]
+  npcMissionRewards UserNpcMissionReward[]
   scenarios     UserScenario[]
 
   statsTracking UserTracking[]
@@ -1140,6 +1176,7 @@ model User {
   dinoz     Dinoz[]
 
   dinozShop UserDinozShop[]
+  demonShopOffers DemonShopOffer[]
 
 
 
@@ -1249,6 +1286,9 @@ model User {
   mtDungeonRuns MtDungeonRun[]
 
   mtDungeonProgress MtDungeonProgress[]
+  monislDungeonGoldReserves MonislDungeonGoldReserve[]
+  monislDungeonChestClaims MonislDungeonChestClaim[]
+  monislDungeonCompletions MonislDungeonCompletion[]
 
   clinicTreatment ClinicTreatment?
 }
@@ -1276,6 +1316,33 @@ model Notification {
 }
 
 
+
+model DemonShopProfile {
+  raceId         Int     @id
+  enabled        Boolean @default(false)
+  price          Int
+  fire           Int
+  wood           Int
+  water          Int
+  lightning      Int
+  air            Int
+  racialSkillIds Int[]
+  skillRolls     Json
+}
+
+model DemonShopOffer {
+  id Int @id @default(autoincrement())
+  userId String @db.Uuid
+  day DateTime @db.Date
+  slot Int @db.SmallInt
+  raceId Int
+  display String
+  price Int
+  invokedDinozId Int?
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, day, slot])
+}
 
 model UserDinozShop {
 
@@ -1721,6 +1788,9 @@ model Clan {
   discussion    ClanMessage[]
 
   actions       ClanActionProgress[]
+  battlesLeft   ClanBattle[]      @relation("ClanBattleLeft")
+  battlesRight  ClanBattle[]      @relation("ClanBattleRight")
+  championshipEntries ClanChampionshipEntry[]
 
   users         User[]
 
@@ -2177,7 +2247,6 @@ model Tournament {
   participants TournamentTeam[]
 
   fights       FightArchive[]
-  rewardPayments TournamentRewardPayment[]
   cashPrice    Int              @default(0)
 
   nextRound    DateTime         @default(now())
@@ -2190,12 +2259,10 @@ model Tournament {
 
 // Exactly-once tournament payouts. The composite key is also the retry checkpoint.
 model TournamentRewardPayment {
-  tournamentId String     @db.Uuid
-  userId       String     @db.Uuid
+  tournamentId String   @db.Uuid
+  userId       String   @db.Uuid
   rank         Int
-  grantedAt    DateTime   @default(now()) @db.Timestamptz(3)
-  tournament   Tournament @relation(fields: [tournamentId], references: [id], onDelete: Cascade)
-  user         User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  grantedAt    DateTime @default(now()) @db.Timestamptz(3)
 
   @@id([tournamentId, userId])
   @@index([userId])
@@ -2568,6 +2635,69 @@ enum OfferStatus {
 
 
 
+model AccountIdentity {
+  userId        String   @id @db.Uuid
+  epoch         BigInt   @default(0)
+  verifiedEmail String?
+  verifiedAt    DateTime? @db.Timestamptz(3)
+
+  user        User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  sessions    AccountSession[]
+  credentials AccountCredential[]
+}
+
+model DailyTicketGrant {
+  userId String   @id @db.Uuid
+  lastDay DateTime @db.Date
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model ChristmasDailyTicketGrant {
+  userId String @db.Uuid
+  day DateTime @db.Date
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, day])
+}
+
+model AccountSession {
+  tokenHash         String    @id @db.VarChar(64)
+  userId            String    @db.Uuid
+  epoch             BigInt
+  issuedAt          DateTime  @db.Timestamptz(3)
+  lastSeenAt        DateTime  @db.Timestamptz(3)
+  absoluteExpiresAt DateTime  @db.Timestamptz(3)
+  idleExpiresAt     DateTime  @db.Timestamptz(3)
+  revokedAt         DateTime? @db.Timestamptz(3)
+
+  identity AccountIdentity @relation(fields: [userId], references: [userId], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([absoluteExpiresAt])
+}
+
+enum AccountCredentialPurpose {
+  VERIFY_EMAIL
+  RECOVER_ACCESS
+}
+
+model AccountCredential {
+  tokenHash   String                   @id @db.VarChar(64)
+  userId      String                   @db.Uuid
+  purpose     AccountCredentialPurpose
+  destination String
+  epoch       BigInt
+  issuedAt    DateTime                 @db.Timestamptz(3)
+  expiresAt   DateTime                 @db.Timestamptz(3)
+  consumedAt  DateTime?                @db.Timestamptz(3)
+  revokedAt   DateTime?                @db.Timestamptz(3)
+
+  identity AccountIdentity @relation(fields: [userId], references: [userId], onDelete: Cascade)
+
+  @@index([userId, purpose])
+  @@index([expiresAt])
+}
+
 enum Role {
 
   PLAYER
@@ -2600,6 +2730,35 @@ model DevourerControl {
 
   @@index([userId])
 
+}
+
+model DevourerOwnershipEvent {
+  id          Int      @id @default(autoincrement())
+  placeId     Int
+  ownerId     String?  @db.Uuid
+  effectiveAt DateTime @db.Timestamptz(6)
+
+  settlements DevourerSeedSettlement[]
+
+  @@index([placeId, effectiveAt, id])
+  @@map("devourer_ownership_event")
+}
+
+model DevourerSeedSettlement {
+  placeId     Int
+  cutoff      DateTime @db.Timestamptz(3)
+  ownershipId Int
+  ownership   DevourerOwnershipEvent @relation(fields: [ownershipId], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  quantity    Int
+
+  @@id([placeId, cutoff])
+  @@map("devourer_seed_settlement")
+}
+
+model DevourerAttackReset {
+  cutoff DateTime @id @db.Timestamptz(3)
+
+  @@map("devourer_attack_reset")
 }
 
 
@@ -3210,6 +3369,9 @@ model MtDungeonFightAttempt {
 
   fightSeed     String       @db.Text
 
+  /// Set only by the versioned write-only preparer. Existing attempts remain unverified.
+  atomicPreparationVersion Int?
+
   status        String       @default("PREPARED") @db.VarChar(16)
 
   result        Json?
@@ -3228,6 +3390,79 @@ model MtDungeonFightAttempt {
 
 }
 
+/// Durable result of one ordinary direct fight, independent of changes in Dinoz ownership.
+model DirectFightReceipt {
+  operationId String   @id @db.Uuid
+  userId      String   @db.Uuid
+  dinozId     Int
+  autoReequip Boolean
+  result      Json
+  createdAt   DateTime @default(now()) @db.Timestamptz(3)
+}
+
+model PepperMissionReceipt {
+  operationId String @id @db.Uuid
+  userId String @db.Uuid
+  dinozId Int
+  missionId Int
+  missionKey String
+  progression Int
+  action String
+  autoReequip Boolean @default(false)
+  result Json
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+
+  @@index([dinozId])
+}
+
+/// Auditable settlement and replay independent of the lifetime of the run and its leader.
+model MtDungeonFightReceipt {
+  attemptId String @id @db.Uuid
+
+  token String @unique @db.Uuid
+
+  userId String @db.Uuid
+
+  leaderDinozId Int
+
+  runId String @db.Uuid
+
+  scenarioIndex Int
+
+  result Json
+
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+}
+
+/// Snapshot of an uncertain expedition released administratively. Independent of live rows.
+model MtDungeonFightRecovery {
+  runId String @id @db.Uuid
+  userId String @db.Uuid
+  leaderDinozId Int
+  dungeonId String @db.VarChar(64)
+  attemptId String @db.Uuid
+  tokens String[] @db.Uuid
+  operatorId String @db.Uuid
+  reason String @db.VarChar(500)
+  fingerprint String @db.Char(64)
+  evidence Json
+  releasedAt DateTime @default(now()) @db.Timestamptz(3)
+
+  @@index([userId, dungeonId])
+}
+
+/// Owner-scoped receipt of a suspension exit, independent of the live run.
+model MtDungeonSuspendedExit {
+  runId           String   @id @db.Uuid
+  userId          String   @db.Uuid
+  leaderDinozId   Int
+  mapId           String   @db.VarChar(64)
+  revision        Int
+  entrancePlaceId Int
+  cancelledAttempt Json?
+  createdAt       DateTime @default(now()) @db.Timestamptz(3)
+}
+
 model MtDungeonGoldPool {
   dungeonId     String   @id @db.VarChar(64)
   initialGold   Int
@@ -3236,6 +3471,62 @@ model MtDungeonGoldPool {
   updatedAt     DateTime @updatedAt @db.Timestamptz(3)
 }
 
+
+/// The gold allocation belongs to the account; the remaining balance is the sum of unclaimed deposits.
+model MonislDungeonGoldReserve {
+  userId           String   @db.Uuid
+  dungeonId        String   @db.VarChar(64)
+  totalGold        Int
+  algorithmVersion Int
+  definitionHash   String   @db.Char(64)
+  createdAt        DateTime @default(now()) @db.Timestamptz(3)
+
+  owner    User                      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  deposits MonislDungeonGoldDeposit[]
+
+  @@id([userId, dungeonId])
+}
+
+/// The canonical map and tile identify one deposit across all expeditions.
+model MonislDungeonGoldDeposit {
+  userId    String    @db.Uuid
+  dungeonId String    @db.VarChar(64)
+  mapId     String    @db.VarChar(64)
+  level     Int
+  x         Int
+  y         Int
+  amount    Int
+  claimedAt DateTime? @db.Timestamptz(3)
+
+  reserve MonislDungeonGoldReserve @relation(fields: [userId, dungeonId], references: [userId, dungeonId], onDelete: Cascade)
+
+  @@id([userId, dungeonId, mapId, level, x, y])
+}
+
+/// The scenario index is local to the canonical stage map.
+model MonislDungeonChestClaim {
+  userId        String   @db.Uuid
+  dungeonId     String   @db.VarChar(64)
+  mapId         String   @db.VarChar(64)
+  scenarioIndex Int
+  claimedAt     DateTime @default(now()) @db.Timestamptz(3)
+
+  owner User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, dungeonId, mapId, scenarioIndex])
+}
+
+/// The account's completion survives deletion of the expedition and its leader.
+model MonislDungeonCompletion {
+  userId      String   @db.Uuid
+  dungeonId   String   @db.VarChar(64)
+  finalMapId  String   @db.VarChar(64)
+  completedAt DateTime @default(now()) @db.Timestamptz(3)
+
+  owner User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, dungeonId])
+}
 
 // Progression collective, persistée par clan.
 model ClanActionProgress {
@@ -3249,4 +3540,586 @@ model ClanActionProgress {
   clan Clan @relation(fields: [clanId], references: [id], onDelete: Cascade)
 
   @@id([clanId, actionKey])
+}
+
+enum StaffRole {
+  STAFF_OWNER
+  STAFF_ADMIN
+  STAFF_MODERATOR
+  STAFF_OPERATOR
+}
+
+enum StaffIdentityState {
+  ENROLLMENT
+  ACTIVE
+  RECOVERY
+  DISABLED
+}
+
+enum StaffFactorState {
+  PENDING
+  ACTIVE
+  REVOKED
+  EXPIRED
+}
+
+enum StaffChallengePurpose {
+  ENROLLMENT
+  RECOVERY
+  REAUTH
+}
+
+enum StaffAuditCategory {
+  SECURITY
+  SUPPORT
+  GOLD
+  ITEMS
+  DINOZ
+  PROGRESS
+}
+
+enum StaffOperationState {
+  PROPOSED
+  APPROVED
+  APPLIED
+  REJECTED
+}
+
+model StaffIdentity {
+  id String @id @default(uuid()) @db.Uuid
+  login String @unique
+  passwordHash String
+  role StaffRole
+  state StaffIdentityState @default(ENROLLMENT)
+  generation BigInt @default(0)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  disabledAt DateTime? @db.Timestamptz(3)
+  scopes StaffPermissionScope[]
+  forumScopes ForumStaffScope[]
+  factors StaffTotpFactor[]
+  sessions StaffSession[]
+  challenges StaffChallenge[]
+  casesOpened SupportCase[] @relation("CaseInitiator")
+  casesAssigned SupportCase[] @relation("CaseAssignee")
+  proposedOperations AdminOperation[] @relation("StaffProposer")
+  approvedOperations AdminOperation[] @relation("StaffApprover")
+  executedOperations AdminOperation[] @relation("StaffExecutor")
+  auditEvents AdminAuditEvent[]
+}
+
+model StaffPermissionScope {
+  staffId String @db.Uuid
+  capability String
+  scopeKind String
+  scopeKey String
+  staff StaffIdentity @relation(fields: [staffId], references: [id], onDelete: Restrict)
+  @@id([staffId, capability, scopeKind, scopeKey])
+}
+
+model StaffTotpFactor {
+  id String @id @default(uuid()) @db.Uuid
+  staffId String @db.Uuid
+  state StaffFactorState @default(PENDING)
+  formatVersion Int @default(1)
+  algorithm String @default("SHA1")
+  digits Int @default(6)
+  periodSeconds Int @default(30)
+  keyVersion String?
+  wrappedKey Bytes?
+  nonce Bytes?
+  ciphertext Bytes?
+  tag Bytes?
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  expiresAt DateTime @db.Timestamptz(3)
+  confirmedAt DateTime? @db.Timestamptz(3)
+  endedAt DateTime? @db.Timestamptz(3)
+  lastAcceptedStep BigInt?
+  staff StaffIdentity @relation(fields: [staffId], references: [id], onDelete: Restrict)
+  sessions StaffSession[]
+  recoveryCodes StaffRecoveryCode[]
+  challenges StaffChallenge[]
+  @@unique([id, staffId])
+  @@index([staffId, state])
+}
+
+model StaffSession {
+  tokenHash String @id @db.VarChar(64)
+  staffId String @db.Uuid
+  factorId String @db.Uuid
+  generation BigInt
+  issuedAt DateTime @db.Timestamptz(3)
+  lastSeenAt DateTime @db.Timestamptz(3)
+  expiresAt DateTime @db.Timestamptz(3)
+  idleExpiresAt DateTime @db.Timestamptz(3)
+  revokedAt DateTime? @db.Timestamptz(3)
+  staff StaffIdentity @relation(fields: [staffId], references: [id], onDelete: Restrict)
+  factor StaffTotpFactor @relation(fields: [factorId, staffId], references: [id, staffId], onDelete: Restrict)
+  challenges StaffChallenge[]
+  @@unique([tokenHash, staffId])
+  @@index([staffId, revokedAt])
+  @@index([expiresAt])
+}
+
+model StaffChallenge {
+  id String @id @default(uuid()) @db.Uuid
+  tokenHash String @unique @db.VarChar(64)
+  staffId String @db.Uuid
+  factorId String? @db.Uuid
+  sessionHash String? @db.VarChar(64)
+  operationId String? @db.Uuid
+  action String?
+  resource String?
+  requestHash String? @db.VarChar(64)
+  purpose StaffChallengePurpose
+  generation BigInt
+  createdAt DateTime @db.Timestamptz(3)
+  expiresAt DateTime @db.Timestamptz(3)
+  verifiedAt DateTime? @db.Timestamptz(3)
+  consumedAt DateTime? @db.Timestamptz(3)
+  revokedAt DateTime? @db.Timestamptz(3)
+  staff StaffIdentity @relation(fields: [staffId], references: [id], onDelete: Restrict)
+  factor StaffTotpFactor? @relation(fields: [factorId, staffId], references: [id, staffId], onDelete: Restrict)
+  session StaffSession? @relation(fields: [sessionHash, staffId], references: [tokenHash, staffId], onDelete: Restrict)
+  operation AdminOperation? @relation(fields: [operationId], references: [id], onDelete: Restrict)
+  @@index([staffId, purpose, expiresAt])
+}
+
+model StaffRecoveryCode {
+  id String @id @default(uuid()) @db.Uuid
+  staffId String @db.Uuid
+  factorId String @db.Uuid
+  batchId String @db.Uuid
+  digest String @db.VarChar(64)
+  issuedAt DateTime @db.Timestamptz(3)
+  usedAt DateTime? @db.Timestamptz(3)
+  revokedAt DateTime? @db.Timestamptz(3)
+  factor StaffTotpFactor @relation(fields: [factorId, staffId], references: [id, staffId], onDelete: Restrict)
+  @@unique([factorId, digest])
+  @@index([staffId, batchId])
+}
+
+model StaffAttemptWindow {
+  subject String @db.VarChar(64)
+  purpose String
+  kind String
+  failuresAt DateTime[] @db.Timestamptz(3)
+  @@id([subject, purpose, kind])
+}
+
+model SupportCase {
+  id String @id @default(uuid()) @db.Uuid
+  openedById String @db.Uuid
+  assignedToId String? @db.Uuid
+  appealOfId String? @db.Uuid
+  subjectRef String?
+  evidenceRef String?
+  severity String
+  state String
+  summary String
+  revision Int @default(0)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+  openedBy StaffIdentity @relation("CaseInitiator", fields: [openedById], references: [id], onDelete: Restrict)
+  assignedTo StaffIdentity? @relation("CaseAssignee", fields: [assignedToId], references: [id], onDelete: Restrict)
+  appealOf SupportCase? @relation("CaseAppeal", fields: [appealOfId], references: [id], onDelete: Restrict)
+  appeals SupportCase[] @relation("CaseAppeal")
+  operations AdminOperation[]
+  auditEvents AdminAuditEvent[]
+  @@index([assignedToId, state])
+}
+
+model AdminOperation {
+  id String @id @default(uuid()) @db.Uuid
+  caseId String @db.Uuid
+  proposerId String @db.Uuid
+  approverId String? @db.Uuid
+  executorId String? @db.Uuid
+  action String
+  resource String
+  requestHash String @db.VarChar(64)
+  idempotencyKey String
+  reason String
+  authorizationRef String?
+  receiptRef String?
+  state StaffOperationState @default(PROPOSED)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+  supportCase SupportCase @relation(fields: [caseId], references: [id], onDelete: Restrict)
+  proposer StaffIdentity @relation("StaffProposer", fields: [proposerId], references: [id], onDelete: Restrict)
+  approver StaffIdentity? @relation("StaffApprover", fields: [approverId], references: [id], onDelete: Restrict)
+  executor StaffIdentity? @relation("StaffExecutor", fields: [executorId], references: [id], onDelete: Restrict)
+  challenges StaffChallenge[]
+  auditEvents AdminAuditEvent[]
+  @@unique([proposerId, action, idempotencyKey])
+  @@index([caseId, state])
+}
+
+model AdminAuditEvent {
+  id String @id @default(uuid()) @db.Uuid
+  actorId String @db.Uuid
+  actorRole StaffRole
+  capability String?
+  category StaffAuditCategory
+  event String
+  target String
+  caseId String? @db.Uuid
+  operationId String? @db.Uuid
+  authorizationRef String?
+  reason String?
+  result String
+  receiptRef String?
+  before Json?
+  after Json?
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  actor StaffIdentity @relation(fields: [actorId], references: [id], onDelete: Restrict)
+  supportCase SupportCase? @relation(fields: [caseId], references: [id], onDelete: Restrict)
+  operation AdminOperation? @relation(fields: [operationId], references: [id], onDelete: Restrict)
+  @@unique([operationId, event])
+  @@index([actorId, createdAt])
+  @@index([caseId, createdAt])
+}
+model BetaAdmissionDocumentSet {
+  id String @id @default(uuid()) @db.Uuid
+  termsVersion String
+  privacyVersion String
+  betaVersion String
+  materials Json
+  sha256 String @unique @db.VarChar(64)
+  publishedAt DateTime @default(now()) @db.Timestamptz(3)
+  campaigns BetaAdmissionCampaign[]
+  requests BetaAdmissionRequest[]
+  receipts BetaAdmissionReceipt[]
+}
+
+model BetaAdmissionCampaign {
+  id String @id
+  open Boolean @default(false)
+  capacity Int?
+  revision Int @default(0)
+  epoch Int @default(0)
+  documentSetId String? @db.Uuid
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+  documentSet BetaAdmissionDocumentSet? @relation(fields: [documentSetId], references: [id], onDelete: Restrict)
+  requests BetaAdmissionRequest[]
+  receipts BetaAdmissionReceipt[]
+}
+
+model BetaAdmissionRequest {
+  id String @id @default(uuid()) @db.Uuid
+  campaignId String
+  documentSetId String @db.Uuid
+  epoch Int
+  name String
+  email String
+  passwordHash String?
+  identityHash String @db.VarChar(64)
+  originHash String @db.VarChar(64)
+  handleHash String @unique @db.VarChar(64)
+  credentialHash String @unique @db.VarChar(64)
+  issuedAt DateTime @db.Timestamptz(3)
+  expiresAt DateTime @db.Timestamptz(3)
+  consumedAt DateTime? @db.Timestamptz(3)
+  acceptedAt DateTime @db.Timestamptz(3)
+  language String
+  gameRulesVersion String
+  reissuedAt DateTime[] @db.Timestamptz(3)
+  campaign BetaAdmissionCampaign @relation(fields: [campaignId], references: [id], onDelete: Restrict)
+  documentSet BetaAdmissionDocumentSet @relation(fields: [documentSetId], references: [id], onDelete: Restrict)
+  receipt BetaAdmissionReceipt?
+  @@index([campaignId, issuedAt])
+  @@index([campaignId, identityHash, issuedAt])
+  @@index([campaignId, originHash, issuedAt])
+}
+
+model BetaAdmissionReceipt {
+  id String @id @default(uuid()) @db.Uuid
+  founderSeat OfficialFounderSeat?
+  campaignId String
+  requestId String? @unique @db.Uuid
+  accountId String @db.Uuid
+  userId String? @db.Uuid
+  documentSetId String? @db.Uuid
+  acceptedAt DateTime? @db.Timestamptz(3)
+  language String?
+  grantedAt DateTime @default(now()) @db.Timestamptz(3)
+  campaign BetaAdmissionCampaign @relation(fields: [campaignId], references: [id], onDelete: Restrict)
+  request BetaAdmissionRequest? @relation(fields: [requestId], references: [id], onDelete: Restrict)
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+  documentSet BetaAdmissionDocumentSet? @relation(fields: [documentSetId], references: [id], onDelete: Restrict)
+  @@unique([campaignId, accountId])
+}
+
+model OfficialFounderSeat {
+  position Int @id
+  receiptId String @unique @db.Uuid
+  receipt BetaAdmissionReceipt @relation(fields: [receiptId], references: [id], onDelete: Restrict)
+}
+
+model CompensationEntry {
+  id String @id @db.Uuid
+  incident String
+  userId String @db.Uuid
+  evidenceRef String
+  policyRef String
+  unit String
+  amount Int
+  proposerId String @db.Uuid
+  approverId String? @db.Uuid
+  deliveredAt DateTime? @db.Timestamptz(3)
+  @@unique([incident, userId])
+}
+
+model ForumStaffScope {
+  staffId String @db.Uuid
+  category ForumCategory
+  language String
+  staff StaffIdentity @relation(fields: [staffId], references: [id], onDelete: Restrict)
+  @@id([staffId, category, language])
+}
+
+model ForumRestriction {
+  userId String @id @db.Uuid
+  expiresAt DateTime @db.Timestamptz(3)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model AnniversaryCandleGrant {
+  userId    String @db.Uuid
+  edition   Int
+  day       Int
+  quantity  Int
+  delivered Int @default(0)
+  user      User @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@id([userId, edition, day])
+}
+
+model PendingBoxOpening {
+  userId   String @db.Uuid
+  boxId    Int
+  itemId   Int?
+  quantity Int
+  user     User @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@id([userId, boxId])
+}
+
+model DojoContribution {
+  id           BigInt   @id @default(autoincrement())
+  tournamentId String   @db.Uuid
+  userId       String   @db.Uuid
+  kind         String
+  amount       Int
+  recordedAt   DateTime @default(now()) @db.Timestamptz(6)
+
+  @@index([tournamentId])
+}
+
+model DojoSettlement {
+  tournamentId  String    @id @db.Uuid
+  base          Int
+  awards        Int
+  systemFunding Int
+  systemUsed    Int
+  reserve       Int
+  ranking       Json      @db.JsonB
+  cancelled     Boolean   @default(false)
+  completedAt   DateTime? @db.Timestamptz(6)
+  transferredTo String?   @db.Uuid
+
+  @@index([transferredTo])
+}
+
+model DojoQualificationPayment {
+  tournamentId String @db.Uuid
+  userId       String @db.Uuid
+  score        Int
+
+  @@id([tournamentId, userId])
+}
+
+model PendingDojoPrize {
+  tournamentId String    @db.Uuid
+  userId       String    @db.Uuid
+  stage        String
+  itemId       Int
+  quantity     Int
+  createdAt    DateTime  @default(now()) @db.Timestamptz(6)
+  deliveredAt  DateTime? @db.Timestamptz(6)
+
+  @@id([tournamentId, userId, stage, itemId])
+  @@index([userId])
+}
+
+// Clan Championship: one battle between two clans on a board.
+enum ClanBattleSide {
+  left
+  right
+}
+
+enum ClanBattleDinozState {
+  active
+  left
+  dead
+}
+
+model ClanBattle {
+  id          Int       @id @default(autoincrement())
+  leftClanId  Int
+  rightClanId Int
+  leftClan    Clan      @relation("ClanBattleLeft", fields: [leftClanId], references: [id], onDelete: Cascade)
+  rightClan   Clan      @relation("ClanBattleRight", fields: [rightClanId], references: [id], onDelete: Cascade)
+  // Where on the map the battle is fought: a Dinoz must be there to enter it.
+  placeId     Int
+  theme       String
+  obstacles   Json
+  leftScore   Int       @default(0)
+  rightScore  Int       @default(0)
+  startAt     DateTime  @db.Timestamptz(3)
+  endAt       DateTime  @db.Timestamptz(3)
+  // Time of the last score count applied; counts fall due at a fixed interval after it.
+  lastCountAt DateTime  @db.Timestamptz(3)
+  finishedAt  DateTime? @db.Timestamptz(3)
+  createdAt   DateTime  @default(now()) @db.Timestamptz(3)
+
+  dinoz  ClanBattleDinoz[]
+  fights ClanBattleFight[]
+  events ClanBattleEvent[]
+  championshipMatch ClanChampionshipMatch?
+
+  @@index([finishedAt, endAt])
+  @@index([leftClanId])
+  @@index([rightClanId])
+}
+
+model ClanBattleDinoz {
+  id         Int                  @id @default(autoincrement())
+  battleId   Int
+  dinozId    Int
+  side       ClanBattleSide
+  x          Int
+  y          Int
+  // Moves held at `movesSince`; one more is earned for each interval elapsed after it.
+  moves      Int
+  movesSince DateTime             @db.Timestamptz(3)
+  state      ClanBattleDinozState @default(active)
+  joinedAt   DateTime             @default(now()) @db.Timestamptz(3)
+  // Once-per-war gains of its egg rank already spent in this war (S: revive, SS: korgon shield).
+  reviveUsed Boolean              @default(false)
+  shieldUsed Boolean              @default(false)
+
+  battle ClanBattle @relation(fields: [battleId], references: [id], onDelete: Cascade)
+  dinoz  Dinoz      @relation(fields: [dinozId], references: [id], onDelete: Cascade)
+
+  @@unique([battleId, dinozId])
+  @@index([battleId, state])
+  @@index([dinozId, state])
+}
+
+model ClanBattleFight {
+  id           Int            @id @default(autoincrement())
+  battleId     Int
+  archiveId    String         @unique @db.Uuid
+  attackerSide ClanBattleSide
+  attackerWon  Boolean
+  x            Int
+  y            Int
+  attacker     String
+  defender     String
+  fighters     Int
+  // Life points each fighter lost: [{ id, side, x, y, lost, dead }], id being its ClanBattleDinoz row.
+  losses       Json           @default("[]")
+  createdAt    DateTime       @default(now()) @db.Timestamptz(3)
+
+  battle ClanBattle @relation(fields: [battleId], references: [id], onDelete: Cascade)
+
+  @@index([battleId, id])
+}
+
+// Everything that happened on the board, in order, to replay a battle afterwards.
+model ClanBattleEvent {
+  id        Int      @id @default(autoincrement())
+  battleId  Int
+  type      String
+  data      Json
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+
+  battle ClanBattle @relation(fields: [battleId], references: [id], onDelete: Cascade)
+
+  @@index([battleId, id])
+}
+
+// One edition of the Clan Championship: registration, a group phase, then knock-out finals.
+model ClanChampionship {
+  id                Int       @id @default(autoincrement())
+  registrationAt    DateTime  @db.Timestamptz(3)
+  registrationEndAt DateTime  @db.Timestamptz(3)
+  startAt           DateTime  @unique @db.Timestamptz(3)
+  // registration, groups, finals or finished
+  phase             String    @default("registration")
+  // 0 during registration, then the round being played
+  round             Int       @default(0)
+  championClanId    Int?
+  finishedAt        DateTime? @db.Timestamptz(3)
+  createdAt         DateTime  @default(now()) @db.Timestamptz(3)
+
+  entries ClanChampionshipEntry[]
+  matches ClanChampionshipMatch[]
+}
+
+// A registered clan and its line of the group table.
+model ClanChampionshipEntry {
+  id             Int      @id @default(autoincrement())
+  championshipId Int
+  clanId         Int
+  points         Int      @default(0)
+  wins           Int      @default(0)
+  draws          Int      @default(0)
+  losses         Int      @default(0)
+  byes           Int      @default(0)
+  scoreFor       Int      @default(0)
+  scoreAgainst   Int      @default(0)
+  createdAt      DateTime @default(now()) @db.Timestamptz(3)
+
+  championship ClanChampionship @relation(fields: [championshipId], references: [id], onDelete: Cascade)
+  clan         Clan             @relation(fields: [clanId], references: [id], onDelete: Cascade)
+
+  @@unique([championshipId, clanId])
+}
+
+// A pairing of a round. A side left empty is a free pass for the other clan, with no battle.
+model ClanChampionshipMatch {
+  id             Int       @id @default(autoincrement())
+  championshipId Int
+  round          Int
+  slot           Int
+  leftClanId     Int?
+  rightClanId    Int?
+  battleId       Int?      @unique
+  winnerClanId   Int?
+  resolvedAt     DateTime? @db.Timestamptz(3)
+
+  championship ClanChampionship @relation(fields: [championshipId], references: [id], onDelete: Cascade)
+  battle       ClanBattle?      @relation(fields: [battleId], references: [id], onDelete: SetNull)
+
+  @@unique([championshipId, round, slot])
+}
+
+model InitialGoldAdjustment {
+  operation        String   @id
+  creditedAccounts Int
+  creditedGold     BigInt
+  appliedAt        DateTime @default(now()) @db.Timestamptz(3)
+}
+
+// An account that already got the one-time reward for completing an NPC's whole mission list.
+model UserNpcMissionReward {
+  id        Int      @id @default(autoincrement())
+  userId    String   @db.Uuid
+  group     String   @db.VarChar(32)
+  claimedAt DateTime @default(now()) @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, group])
 }

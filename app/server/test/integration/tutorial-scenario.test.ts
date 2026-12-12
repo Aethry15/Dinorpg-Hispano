@@ -15,7 +15,8 @@ import {
 	getCurrentTutorial,
 	handleTutorialEvent,
 	handleTutorialEventTx,
-	refreshTutorialProgress
+	refreshTutorialProgress,
+	skipTutorial
 } from '../../src/Tutorial/Controller/tutorial.controller.js';
 import { assertTutorialMovementAllowed } from '../../src/Tutorial/Controller/tutorial.movement.js';
 import { cleanDatabase } from '../helpers/database.js';
@@ -521,6 +522,41 @@ describe('Tutorial scenario', () => {
 	});
 
 	describe('completed tutorial', () => {
+		it('lets a new player skip before adopting a Dinoz and keeps the decision on reload', async () => {
+			const user = await createTestUser();
+			const initialGold = await getGold(user.id);
+			await expectCurrentObjective(user.id, 'dinoz');
+			await expect(skipTutorial(user.id)).resolves.toMatchObject({ completed: true, objective: null });
+			await expectCurrentObjective(user.id, null);
+			expect(await getGold(user.id)).toBe(initialGold);
+		});
+
+		it('unblocks a player who already started and grants no rewards for skipped objectives', async () => {
+			const user = await createTestUser();
+			const dinoz = await createTestDinoz({ userId: user.id, canRename: false });
+			await setTutorialProgression(user.id, getObjectiveProgression('speak'));
+			await handleTutorialEvent({ userId: user.id, dinozId: dinoz.id, event: 'GUIDE_MICHEL_SPOKEN' });
+			const earnedGold = await getGold(user.id);
+			const movement = {
+				userId: user.id,
+				fromPlace: PlaceEnum.DINOVILLE,
+				toPlace: PlaceEnum.UNIVERSITE
+			};
+			await expect(assertTutorialMovementAllowed(movement)).rejects.toMatchObject({
+				code: 'tutorialMovementRestricted'
+			});
+			const responses = await Promise.all([skipTutorial(user.id), skipTutorial(user.id)]);
+			expect(responses).toEqual([
+				{ completed: true, progression: TUTORIAL_COMPLETED_PROGRESSION, objective: null },
+				{ completed: true, progression: TUTORIAL_COMPLETED_PROGRESSION, objective: null }
+			]);
+			await expect(assertTutorialMovementAllowed(movement)).resolves.toBeUndefined();
+			const finished = await handleTutorialEvent({ userId: user.id, dinozId: dinoz.id, event: 'TUTORIAL_FINISHED' });
+			expect(finished).toMatchObject({ completed: true, advanced: false });
+			expect(await getGold(user.id)).toBe(earnedGold);
+			expect(await getItemQuantity(user.id, itemList[Item.POTION_ANGEL].itemId)).toBe(0);
+		});
+
 		it('does not grant the final reward twice', async () => {
 			const user = await createTestUser();
 			const dinoz = await createTestDinoz({

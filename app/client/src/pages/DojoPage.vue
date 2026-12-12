@@ -260,7 +260,7 @@ export default defineComponent({
 	user-select: none;
 	display: flex;
 	flex-direction: column;
-	background-image: url('../assets/battle/forcebrut.webp');
+	background-image: url('../assets/place/forcebrut.webp');
 	background-repeat: no-repeat;
 	background-size: cover;
 	background-position-x: center;

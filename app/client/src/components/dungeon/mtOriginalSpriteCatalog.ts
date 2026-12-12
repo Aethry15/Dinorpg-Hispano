@@ -1,11 +1,7 @@
 import { mtDungeonTileFrame } from '@dinorpg/core/models/dungeon/dungeon.rand.js';
-import type {
-	MtDungeonScene,
-	MtFloorTile,
-	MtSceneFeature,
-	MtWallTile
-} from '@dinorpg/core/models/dungeon/dungeon.scene.js';
+import type { MtFloorTile, MtSceneFeature, MtWallTile } from '@dinorpg/core/models/dungeon/dungeon.scene.js';
 
+import type { MtDungeonRenderScene } from '../../services/mtDungeon.service.js';
 import { resolveMtDungeonOverlayArt } from './mtDungeonOverlayAtlas.js';
 import originalPngList from './mtOriginalGfxManifest.json';
 
@@ -13,7 +9,7 @@ import originalPngList from './mtOriginalGfxManifest.json';
 
 export const MT_ORIGINAL_PNG: readonly string[] = Object.freeze([...originalPngList]);
 
-// The additional 40×29 sprite was recovered later by the project.
+// The project provides the additional 40×29 healing sprite outside the archive.
 // Keep the historical 201-PNG manifest and its tests unchanged.
 const originals = new Set([...MT_ORIGINAL_PNG, 'item_heal.png']);
 
@@ -146,7 +142,7 @@ interface NumberedFrame {
  */
 
 function originalFrameSelection(
-	scene: MtDungeonScene,
+	scene: MtDungeonRenderScene,
 	unresolved: Set<string>
 ): (tile: MtFloorTile | MtWallTile, count: number) => number | null {
 	const tiles = new Map<number, Map<number, NumberedFrame>>();
@@ -170,7 +166,8 @@ function originalFrameSelection(
 		for (let i = 0; i <= tile.randomDrawIndex; i++) {
 			const previous = draws?.get(i);
 			if (!previous || previous.count < 1) {
-				unresolved.add(`Séquence mt.Rand incomplète à seed ${tile.frameSeed} (tirage ${i}) : frame Flash manquante`);
+				if (import.meta.env.DEV)
+					unresolved.add(`Séquence mt.Rand incomplète à seed ${tile.frameSeed} (tirage ${i}) : frame Flash manquante`);
 				cache.set(key, null);
 				return null;
 			}
@@ -178,7 +175,7 @@ function originalFrameSelection(
 		}
 		const selected = mtDungeonTileFrame(tile.frameSeed, counts);
 		if (selected > count) {
-			unresolved.add(`Frame mt.Rand non exportée : ${key}, frame ${selected}/${count}`);
+			if (import.meta.env.DEV) unresolved.add(`Frame mt.Rand non exportée : ${key}, frame ${selected}/${count}`);
 			cache.set(key, null);
 			return null;
 		}
@@ -198,14 +195,14 @@ function itemArt(feature: MtSceneFeature, unresolved: Set<string>): string | nul
 			// h/v naming corresponds to the archived PNG groups. Registration
 			// inside SWF still needs measurement against the original timeline.
 			const dir = feature.orientation === 1 ? 'h' : 'v';
-			unresolved.add('Ancrage des objets de porte (PNG 40×54) encore à comparer à gfx.swf');
+			if (import.meta.env.DEV) unresolved.add('Ancrage des objets de porte (PNG 40×54) encore à comparer à gfx.swf');
 			return `item_door\_${dir}\_${feature.opened ? 'open' : '01'}.png`;
 		}
 
 		case 'stair':
 			// View.hx assigns timeline frame 5 or 6. The historical exports name
 			// the corresponding images stair_up / stair_down (direction from frame).
-			unresolved.add('Orientation/ancrage de l’escalier à vérifier avec gfx.swf (frame 5/6)');
+			if (import.meta.env.DEV) unresolved.add('Orientation/ancrage de l’escalier à vérifier avec gfx.swf (frame 5/6)');
 			return feature.frame === 6 ? 'item_stair_up.png' : 'item_stair_down.png';
 		case 'heal':
 			return 'item_heal.png';
@@ -215,7 +212,8 @@ function itemArt(feature: MtSceneFeature, unresolved: Set<string>): string | nul
 			if (feature.icon === 'chest' || feature.icon === 'scroll' || feature.icon === 'skel') {
 				return `item_${feature.icon}.png`;
 			}
-			unresolved.add(`Scénario : symbole Flash DIIcon « ${feature.icon} » à extraire de gfx.swf`);
+			if (import.meta.env.DEV)
+				unresolved.add(`Scénario : symbole Flash DIIcon « ${feature.icon} » à extraire de gfx.swf`);
 			return null;
 		}
 		case 'guardian':
@@ -224,7 +222,7 @@ function itemArt(feature: MtSceneFeature, unresolved: Set<string>): string | nul
 	}
 }
 
-export function createMtSpritePlan(scene: MtDungeonScene, options: MtSpriteOptions = {}): MtSpritePlan {
+export function createMtSpritePlan(scene: MtDungeonRenderScene, options: MtSpriteOptions = {}): MtSpritePlan {
 	const unresolved = new Set<string>();
 	const assetBase = (options.assetBase ?? '/dungeon/mt').replace(/\/+$/, '');
 	const sprites: MtSpriteCommand[] = [];
@@ -232,7 +230,7 @@ export function createMtSpritePlan(scene: MtDungeonScene, options: MtSpriteOptio
 	const push = (file: string | null, x: number, y: number, layer: 0 | 1 | 3, label: string) => {
 		if (!file) return;
 		if (!originals.has(file)) {
-			unresolved.add(`PNG absent de l'archive Motion Twin : ${file}`);
+			if (import.meta.env.DEV) unresolved.add(`PNG absent de l'archive Motion Twin : ${file}`);
 			return;
 		}
 		sprites.push({ file, url: `${assetBase}/${file}`, x, y, layer, order: order++, label });
@@ -241,20 +239,25 @@ export function createMtSpritePlan(scene: MtDungeonScene, options: MtSpriteOptio
 	const resolveFrame = (tile: MtFloorTile | MtWallTile, kind: string, group: string): string | null => {
 		const count = frames(kind, group);
 		if (!count) {
-			unresolved.add(`Aucun PNG exporté pour le symbole ${kind}\_${group} (présent éventuellement dans gfx.swf)`);
+			if (import.meta.env.DEV)
+				unresolved.add(`Aucun PNG exporté pour le symbole ${kind}\_${group} (présent éventuellement dans gfx.swf)`);
 			return null;
 		}
 		const index = options.frameFor ? options.frameFor(tile, count) : select(tile, count);
 		if (index == null) return null;
 		if (!Number.isInteger(index) || index < 1 || index > count) {
-			throw new Error(`Frame MT invalide (${index}) pour ${kind}\_${group} (1..${count})`);
+			throw new Error(
+				import.meta.env.DEV
+					? `Frame MT invalide (${index}) pour ${kind}\_${group} (1..${count})`
+					: 'Invalid sprite frame'
+			);
 		}
 		return frameName(kind, group, index);
 	};
 	for (const tile of scene.floor) {
 		const group = GROUND_GROUP[tile.ground];
 		if (!group) {
-			unresolved.add(`Sol Flash « ${tile.ground} » non exporté en PNG (gfx.swf à examiner)`);
+			if (import.meta.env.DEV) unresolved.add(`Sol Flash « ${tile.ground} » non exporté en PNG (gfx.swf à examiner)`);
 			continue;
 		}
 		push(resolveFrame(tile, 'ground', group), tile.x * TILE, tile.y * TILE, 0, `ground:${tile.ground}`);
@@ -264,25 +267,29 @@ export function createMtSpritePlan(scene: MtDungeonScene, options: MtSpriteOptio
 		// The archived Flash labels do not all match PNG family names.
 		// Mappings stay opt-in, visibly documented as unverified.
 		if (!options.showUnverifiedSameNameOverlays) {
-			unresolved.add(`Recouvrement Flash « ${tile.symbol} » : correspondance PNG/timeline non vérifiée`);
+			if (import.meta.env.DEV)
+				unresolved.add(`Recouvrement Flash « ${tile.symbol} » : correspondance PNG/timeline non vérifiée`);
 			continue;
 		}
 		const visual = resolveMtDungeonOverlayArt(tile.symbol, tile.mask);
 		if (!visual) {
-			unresolved.add(`Recouvrement Flash « ${tile.symbol} » sans texture de prévisualisation`);
+			if (import.meta.env.DEV) unresolved.add(`Recouvrement Flash « ${tile.symbol} » sans texture de prévisualisation`);
 			continue;
 		}
-		unresolved.add(`Correspondance Flash ${tile.symbol} → PNG ${visual.family} non vérifiée (20L)`);
+		if (import.meta.env.DEV)
+			unresolved.add(`Correspondance Flash ${tile.symbol} → PNG ${visual.family} non vérifiée (20L)`);
 		push(visual.file, tile.x * TILE, tile.y * TILE, 0, `overground:${tile.symbol}:${tile.layer}`);
 	}
 	for (const tile of scene.walls) {
 		if (!WALL_GROUP.has(tile.symbol)) {
-			unresolved.add(`Mur Flash « ${tile.symbol} » sans PNG exporté dans l'archive`);
+			if (import.meta.env.DEV) unresolved.add(`Mur Flash « ${tile.symbol} » sans PNG exporté dans l'archive`);
 			continue;
 		}
-		if (tile.part === 'side-right') unresolved.add('Orientation du mur latéral droit encore à confirmer dans gfx.swf');
+		if (import.meta.env.DEV && tile.part === 'side-right')
+			unresolved.add('Orientation du mur latéral droit encore à confirmer dans gfx.swf');
 		if (tile.part.includes('right') && tile.part.startsWith('corner')) {
-			unresolved.add('Orientation/enregistrement du coin droit encore à confirmer dans gfx.swf');
+			if (import.meta.env.DEV)
+				unresolved.add('Orientation/enregistrement du coin droit encore à confirmer dans gfx.swf');
 		}
 		push(
 			resolveFrame(tile, wallType(tile.part), tile.symbol),
@@ -296,7 +303,8 @@ export function createMtSpritePlan(scene: MtDungeonScene, options: MtSpriteOptio
 		const file = itemArt(feature, unresolved);
 		push(file, feature.x * TILE, feature.y * TILE, 1, `item:${feature.kind}:${file ?? 'missing'}`);
 	}
-	if (scene.fog.length) unresolved.add('Brouillard original fog + BlurFilter(32,32) non encore porté');
+	if (import.meta.env.DEV && scene.fog.length)
+		unresolved.add('Brouillard original fog + BlurFilter(32,32) non encore porté');
 	// Native Flash depth layers. The floor/overground bitmap and front walls
 	// occupy depth 0; items depth 1; sides/back walls depth 3.
 	sprites.sort((a, b) => a.layer - b.layer || a.order - b.order);

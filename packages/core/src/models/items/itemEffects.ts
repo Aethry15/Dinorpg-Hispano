@@ -14,6 +14,7 @@
 import { ElementType } from '../enums/ElementType.js';
 import { ItemEffect } from '../enums/ItemEffect.js';
 import { RaceEnum } from '../enums/Race.js';
+import type { ClanEggRank } from '../clan/clanEgg.js';
 
 export type ItemEffects =
 	| {
@@ -23,6 +24,13 @@ export type ItemEffects =
 	| {
 			category: ItemEffect.EGG;
 			race: RaceEnum;
+			rank?: undefined;
+	  }
+	| {
+			/** A ranked egg from the Clan Championship: the race is drawn when it hatches. */
+			category: ItemEffect.EGG;
+			rank: ClanEggRank;
+			race?: undefined;
 	  }
 	| {
 			category: ItemEffect.SPHERE;

@@ -5,6 +5,7 @@ import { FastifyReply, FastifyRequest } from 'fastify';
 
 import { getActiveGameEvents } from '../../GameEvent/Service/gameEvent.service.js';
 import { prisma } from '../../prisma.js';
+import { assertClanMembershipOpen } from './clanChampionship.service.js';
 import { isLeader } from '../Controller/isLeader.controller.js';
 import { isMember } from '../Controller/isMember.controller.js';
 import { memberHasRight } from '../Controller/memberHasRight.controller.js';
@@ -89,6 +90,7 @@ export async function excludeClanMember(req: FastifyRequest, reply: FastifyReply
 	if (member.clan.leaderId === member.userId) {
 		throw new ExpectedError('Cannot exclude the leader');
 	}
+	await assertClanMembershipOpen([Number(clanId)]);
 
 	await prisma.$transaction(async tx => {
 		await tx.clanMember.delete({
@@ -130,6 +132,7 @@ export async function leaveClanSelf(req: FastifyRequest, reply: FastifyReply) {
 	if (member.clan.leaderId === userId) {
 		throw new ExpectedError('Leader cannot leave');
 	}
+	await assertClanMembershipOpen([member.clanId]);
 
 	await prisma.$transaction(async tx => {
 		await tx.clanMember.delete({

@@ -2,24 +2,24 @@
 	<div class="devourerHistory">
 		<DZTable>
 			<tr>
-				<th class="date-header">{{ $t('scenarios.devourer.journal.date') }}</th>
+				<th class="date-header">{{ $t('scenarios.devourer.journal.date') }} (UTC)</th>
 				<th class="user-header">{{ $t('scenarios.devourer.journal.attack') }}</th>
 				<th class="user-header">{{ $t('scenarios.devourer.journal.defense') }}</th>
 				<th class="action-header">{{ $t('scenarios.devourer.journal.action') }}</th>
 			</tr>
-			<tr v-for="fight in history" :key="fight.id">
+			<tr v-for="(fight, index) in history" :key="fight.id ?? index">
 				<td class="center-text">
-					{{ new Date(fight.createdDate).toLocaleString() }}
+					<time :datetime="fight.createdDate">{{ historyDateFormat.format(new Date(fight.createdDate)) }}</time>
 				</td>
 				<td class="center-text">
-					<DZUser v-if="fight.leftUser" :user="fight.leftUser" />
+					<DZUser v-if="fight.leftUser" :user="fight.leftUser" full-name />
 				</td>
 				<td class="center-text">
-					<DZUser v-if="fight.rightUser" :user="fight.rightUser" />
+					<DZUser v-if="fight.rightUser" :user="fight.rightUser" full-name />
 					<span v-else>{{ $t('scenarios.devourer.name') }}</span>
 				</td>
 				<td class="action-cell">
-					<div class="icons">
+					<div v-if="fight.id" class="icons">
 						<img
 							:src="getImgURL('icons', 'clipboard')"
 							@click="copyToClipBoard(fight.id)"
@@ -55,7 +55,8 @@
 
 <script lang="ts">
 import { defineComponent, defineAsyncComponent, type PropType } from 'vue';
-import { DevourerService, type DevourerHistoryEntry } from '../../services/devourer.service';
+import { DevourerService, type DevourerHistoryResponse } from '../../services/devourer.service';
+import { userStore } from '../../store/userStore';
 import { errorHandler } from '../../utils/errorHandler';
 import type { DinozFiche } from '@dinorpg/core/models/dinoz/dinozFiche.js';
 import DZTable from '../utils/DZTable.vue';
@@ -71,38 +72,66 @@ export default defineComponent({
 		DZTable,
 		DZUser
 	},
+	setup() {
+		return { viewer: userStore() };
+	},
 	data() {
 		return {
 			currentPage: 1,
-			history: [] as DevourerHistoryEntry[],
-			totalPages: 0
+			archive: null as { context: string; data: DevourerHistoryResponse } | null,
+			historyRequest: 0
 		};
 	},
+	computed: {
+		historyContext(): string | null {
+			return this.viewer.id ? `${this.viewer.id}:${this.dinozData.placeId}:${this.currentPage}` : null;
+		},
+		history() {
+			return this.archive && this.archive.context === this.historyContext ? this.archive.data.fights : [];
+		},
+		totalPages(): number {
+			return this.archive && this.archive.context === this.historyContext ? Math.ceil(this.archive.data.total / 10) : 0;
+		},
+		historyDateFormat() {
+			return new Intl.DateTimeFormat(this.$i18n.locale, {
+				dateStyle: 'short',
+				timeStyle: 'medium',
+				timeZone: 'UTC'
+			});
+		}
+	},
+	watch: {
+		historyContext: {
+			immediate: true,
+			handler() {
+				this.getHistory();
+			}
+		}
+	},
 	methods: {
-		copyToClipBoard(id: string) {
+		copyToClipBoard(id: string | undefined) {
+			if (!id) return;
 			navigator.clipboard.writeText(`${window.location.origin}/devourer/share/${id}`);
 			this.$toast.success(this.$t('scenarios.devourer.journal.linkCopied'));
 		},
 		async getHistory() {
+			const request = ++this.historyRequest;
+			const context = this.historyContext;
+			this.archive = null;
+			if (!context) return;
 			try {
-				const archive = await DevourerService.getHistory(this.dinozData.placeId, this.currentPage);
-				this.history = archive.fights;
-				this.totalPages = Math.ceil(archive.total / 10);
+				const data = await DevourerService.getHistory(this.dinozData.placeId, this.currentPage);
+				if (request === this.historyRequest && context === this.historyContext) this.archive = { context, data };
 			} catch (e) {
-				errorHandler.handle(e, this.$toast);
+				if (request === this.historyRequest) errorHandler.handle(e, this.$toast);
 			}
 		},
 		nextPage() {
 			this.currentPage++;
-			this.getHistory();
 		},
 		previousPage() {
 			this.currentPage--;
-			this.getHistory();
 		}
-	},
-	mounted() {
-		this.getHistory();
 	}
 });
 </script>

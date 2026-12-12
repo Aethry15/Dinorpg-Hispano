@@ -3,15 +3,24 @@ import { PlaceEnum } from '@dinorpg/core/models/enums/PlaceEnum.js';
 import type { ShopFiche } from '@dinorpg/core/models/shop/shopFiche.js';
 import { ExpectedError } from '@dinorpg/core/models/utils/expectedError.js';
 
+import type { Prisma } from '../../../../prisma/index.js';
 import { prisma } from '../../prisma.js';
 import { buildConditionContext } from '../../utils/conditions/buildConditionContext.js';
 import { checkCondition } from '../../utils/conditions/checkCondition.js';
 
-export async function checkShopCondition(shop: ShopFiche, userId: string): Promise<void> {
+/**
+ * `client` lets a purchase revalidate the condition inside its locked transaction (327B);
+ * the default keeps every existing caller unchanged.
+ */
+export async function checkShopCondition(
+	shop: ShopFiche,
+	userId: string,
+	client: Pick<Prisma.TransactionClient, 'user'> = prisma
+): Promise<void> {
 	if (!shop.condition) {
 		return;
 	}
-	const user = await prisma.user.findUnique({
+	const user = await client.user.findUnique({
 		where: {
 			id: userId
 		},

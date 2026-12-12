@@ -1,5 +1,5 @@
 import type { MtDungeonScene } from '@dinorpg/core/models/dungeon/dungeon.scene.js';
-import type { MtDungeonSession } from '@dinorpg/core/models/dungeon/dungeon.session.js';
+import type { MtPendingKind } from '@dinorpg/core/models/dungeon/dungeon.session.js';
 import type { DungeonCommand, DungeonPoint } from '@dinorpg/core/models/dungeon/dungeon.types.js';
 import type { FightResult } from '@dinorpg/core/models/fight/fightResult.js';
 
@@ -12,20 +12,36 @@ export interface MtDungeonGuardianVisual {
 	source: 'door' | 'scenario';
 }
 
+export type MtDungeonRenderScene = Omit<MtDungeonScene, 'roomIds'>;
+
+export interface MtDungeonPublicSession {
+	mapId: string;
+	position: DungeonPoint;
+	revision: number;
+	keyIds: number[];
+	locked: boolean;
+	suspended: boolean;
+	pending: { kind: MtPendingKind } | null;
+	boundaryAction: 'forward' | 'backward' | 'surface-exit' | null;
+	runId?: string;
+}
+
 export interface MtDungeonCurrentView {
 	mapId: string;
+	suspended: boolean;
 	revision: number;
 	position: DungeonPoint;
-	skin: string;
-	stage: number;
-	scene: MtDungeonScene;
+	tower: boolean;
+	scene: MtDungeonRenderScene;
 	guardianSprites: MtDungeonGuardianVisual[];
-	limitations: readonly string[];
+	limitations?: readonly string[];
 }
 
 export interface MtDungeonEncounter {
 	kind: string;
 	status: string;
+	mapId: string;
+	revision: number;
 	text?: string | null;
 	messageIcon?: string | null;
 	languageUsed?: string;
@@ -35,17 +51,14 @@ export interface MtDungeonJournalEntry {
 	mapId: string;
 	stage: number;
 	level: number;
-	scenarioIndex: number;
 	icon: string | null;
 	text: string;
 }
 
-export interface MtDungeonCatalogEntry {
-	id: string;
+export interface MtDungeonIntroduction {
+	dungeonId: string;
 	name: string;
-	enter: { place: string; text: string };
-	exit: { place: string; text: string };
-	stageCount: number;
+	text: string;
 	languageUsed: string;
 }
 
@@ -62,8 +75,8 @@ export interface MtDungeonWorldExitResult {
 }
 
 export const MtDungeonService = {
-	getCatalog(language: string): Promise<MtDungeonCatalogEntry[]> {
-		return api.get('/dungeon/mt/catalog', { params: { lang: language }, silent: true });
+	getIntroduction(id: number, language: string): Promise<MtDungeonIntroduction> {
+		return api.get(`/dungeon/mt/${id}/introduction`, { params: { lang: language }, silent: true });
 	},
 	getJournal(id: number, language: string): Promise<MtDungeonJournal> {
 		return api.get(`/dungeon/mt/${id}/journal`, { params: { lang: language }, silent: true });
@@ -81,13 +94,20 @@ export const MtDungeonService = {
 	useDungeonIrma(id: number, revision: number): Promise<{ used: number; stock: number }> {
 		return api.post(`/dungeon/mt/${id}/actions/irma`, { revision });
 	},
-	getSession(id: number): Promise<MtDungeonSession> {
+	getSession(id: number): Promise<MtDungeonPublicSession> {
 		return api.get(`/dungeon/mt/${id}`, { silent: true });
+	},
+	leaveSuspended(
+		id: number,
+		runId: string,
+		revision: number
+	): Promise<{ placeId: number; cancelledPrepared: boolean }> {
+		return api.post(`/dungeon/mt/${id}/suspended-exit`, { runId, revision });
 	},
 	getView(id: number): Promise<MtDungeonCurrentView> {
 		return api.get(`/dungeon/mt/${id}/view`, { silent: true });
 	},
-	startDungeon(id: number): Promise<MtDungeonSession> {
+	startDungeon(id: number): Promise<MtDungeonPublicSession> {
 		return api.post('/dungeon/mt/start', { leaderDinozId: id });
 	},
 	move(
@@ -96,8 +116,7 @@ export const MtDungeonService = {
 		command: DungeonCommand
 	): Promise<{
 		ok: boolean;
-		session: MtDungeonSession;
-		pending: MtDungeonSession['pending'];
+		session: MtDungeonPublicSession;
 		blockedDoor?: 'missing-key';
 		requiredKey?: number;
 		goldAwarded?: number;
@@ -109,7 +128,7 @@ export const MtDungeonService = {
 	worldExit(id: number, revision: number, language: string): Promise<MtDungeonWorldExitResult> {
 		return api.post(`/dungeon/mt/${id}/world/exit`, { revision, lang: language });
 	},
-	transition(id: number, revision: number, action: 'forward' | 'backward'): Promise<MtDungeonSession> {
+	transition(id: number, revision: number, action: 'forward' | 'backward'): Promise<MtDungeonPublicSession> {
 		return api.post(`/dungeon/mt/${id}/transition`, { revision, action });
 	},
 	getEncounter(id: number, language: string): Promise<{ encounter: MtDungeonEncounter | null }> {
@@ -120,7 +139,7 @@ export const MtDungeonService = {
 		revision: number,
 		language: string
 	): Promise<{
-		session: MtDungeonSession;
+		session: MtDungeonPublicSession;
 		message: string | null;
 		reward: { type: string; quantity?: number };
 	}> {

@@ -62,10 +62,7 @@
 			<img :src="getImgURL('icons', `clipboard`)" alt="skills" />
 			<span>{{ $t('common.skills') }}</span>
 		</a>
-		<!--<a v-if="hasPMI" class="overviewButton" @click="goToPage('DinozMissions')">
-			<img :src="getImgURL('icons', `small_right`)" alt="missions" />
-			<span>{{ $t('button.dinozMissions') }}</span>
-		</a>-->
+		<PmiNavigationLink placement="desktop" />
 		<DZButton id="shopDinoz" @click="goToPage('ShopDinoz')">
 			{{ $t('button.buyDinoz') }}
 		</DZButton>
@@ -83,6 +80,7 @@ import { dinozStore } from '../../store/dinozStore';
 import { userStore } from '../../store/userStore';
 import { beautifulNumber } from '../../utils/beautifulNumber';
 import DinozList from '../dinoz/DinozList.vue';
+import PmiNavigationLink from '../missions/PmiNavigationLink.vue';
 import DZButton from '../utils/DZButton.vue';
 import DZSelect from '../utils/DZSelect.vue';
 
@@ -93,7 +91,8 @@ export default defineComponent({
 	components: {
 		DZButton,
 		DZSelect,
-		DinozList
+		DinozList,
+		PmiNavigationLink
 	},
 	data() {
 		return {

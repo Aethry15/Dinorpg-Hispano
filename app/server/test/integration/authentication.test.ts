@@ -35,6 +35,32 @@ afterAll(async () => {
 });
 
 describe('authentication', () => {
+	it('skips only the tutorial of the authenticated player', async () => {
+		const player = await createTestUser();
+		const otherPlayer = await createTestUser();
+		const unauthenticated = await server.inject({ method: 'POST', url: '/api/tutorial/skip', payload: {} });
+		expect(unauthenticated.statusCode).toBe(401);
+		const login = await server.inject({
+			method: 'POST',
+			url: '/api/users/login',
+			payload: { name: player.name, password: TEST_USER_PASSWORD }
+		});
+		expect(login.statusCode).toBe(200);
+		const cookie = extractCookie(login.headers['set-cookie'], ACCESS_TOKEN_COOKIE);
+		const response = await server.inject({
+			method: 'POST',
+			url: '/api/tutorial/skip',
+			headers: { cookie },
+			payload: { userId: otherPlayer.id }
+		});
+		expect(response.statusCode).toBe(200);
+		expect(response.json()).toMatchObject({ completed: true, objective: null });
+		const other = await prisma.userScenario.findFirstOrThrow({
+			where: { userId: otherPlayer.id, scenarioKey: 'tutorial' }
+		});
+		expect(other.progression).toBe(0);
+	});
+
 	it('registers a new player', async () => {
 		const response = await server.inject({
 			method: 'POST',

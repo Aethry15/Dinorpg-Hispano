@@ -1,3 +1,4 @@
+import { CLAN_EGG_DEMON_RANKS, clanEggLifeBonus } from '@dinorpg/core/models/clan/clanEgg.js';
 import { DinozStatusId } from '@dinorpg/core/models/dinoz/statusList.js';
 import { Skill } from '@dinorpg/core/models/skills/skillList.js';
 import { ExpectedError } from '@dinorpg/core/models/utils/expectedError.js';
@@ -5,15 +6,15 @@ import { getRace } from '@dinorpg/core/utils/dinozUtils.js';
 import type { FastifyReply, FastifyRequest } from 'fastify';
 
 import { Role } from '../../../../prisma/client.js';
-import { DinozState } from '../../../../prisma/index.js';
+import { DinozState, type Prisma } from '../../../../prisma/index.js';
 import gameConfig from '../../config/game.config.js';
+import { assertNoActiveMtDungeon } from '../../Dungeon/mtDungeonMembership.js';
 import { addItemToInventory } from '../../Inventory/Controller/addItem.controller.js';
 import { removeItemFromDinoz } from '../../Inventory/Controller/removeItemFromDinoz.controller.js';
 import { computeUSkillsForUser } from '../../Level/Controller/applySkillEffect.controller.js';
-import { prisma } from '../../prisma.js';
 import { updatePoints } from '../../Ranking/Controller/updatePoints.js';
 import { removeMoney } from '../../User/Controller/money.controller.js';
-import { withUserGameplayLock } from '../../utils/database/userGameplayLock.js';
+import { withUserGameplayTransaction } from '../../utils/database/userGameplayLock.js';
 import { reincarnateDinoz } from '../../utils/dinoz/level.mapper.js';
 import {
 	removeAllSkillFromDinoz,
@@ -23,6 +24,7 @@ import { addSkillToDinoz } from '../Controller/addSkillToDinoz.controller.js';
 import { addStatusToDinoz, removeAllStatusFromDinoz } from '../Controller/dinozStatus.controller.js';
 import { getDinozToReincarnate, removeAllMissionsFromDinoz } from '../Controller/getDinozToReincarnate.controller.js';
 import { updateDinoz } from '../Controller/updateDinoz.controller.js';
+import { assertNoDemyomCurseTx } from '../demyomCurseRestriction.js';
 
 type Params = {
 	id: string;
@@ -35,11 +37,11 @@ type ReincarnateRequest = FastifyRequest<{
 	};
 }>;
 
-async function reincarnateUnlocked(req: ReincarnateRequest) {
+async function reincarnateTx(tx: Prisma.TransactionClient, req: ReincarnateRequest) {
 	const dinozId = +req.params.id;
 	const authed = req.user;
 	const keepSeed = req.body?.keepSeed ?? false;
-	const dinoz = await getDinozToReincarnate(dinozId);
+	const dinoz = await getDinozToReincarnate(dinozId, tx);
 	if (!dinoz) {
 		throw new ExpectedError('dinozNotFound', {
 			params: {
@@ -62,7 +64,8 @@ async function reincarnateUnlocked(req: ReincarnateRequest) {
 			}
 		});
 	}
-	const currentState = await prisma.dinoz.findUnique({ where: { id: dinozId }, select: { state: true } });
+	await assertNoDemyomCurseTx(tx, authed.id, 'reincarnate', dinozId);
+	const currentState = await tx.dinoz.findUnique({ where: { id: dinozId }, select: { state: true } });
 	if (currentState?.state === DinozState.clinic) {
 		throw new ExpectedError('clinic.treatmentInProgress', { statusCode: 409 });
 	}
@@ -80,7 +83,7 @@ async function reincarnateUnlocked(req: ReincarnateRequest) {
 		});
 	}
 	const race = getRace(dinoz.raceId);
-	const user = await prisma.user.findUnique({
+	const user = await tx.user.findUnique({
 		where: {
 			id: authed.id
 		},
@@ -109,8 +112,8 @@ async function reincarnateUnlocked(req: ReincarnateRequest) {
 		});
 	}
 	if (keepSeed) {
-		await removeMoney(authed.id, Math.round(race.price * dinoz.level ** 0.5));
-		await prisma.user.update({
+		await removeMoney(authed.id, Math.round(race.price * dinoz.level ** 0.5), tx);
+		await tx.user.update({
 			where: {
 				id: authed.id
 			},
@@ -121,7 +124,7 @@ async function reincarnateUnlocked(req: ReincarnateRequest) {
 			}
 		});
 	} else {
-		await prisma.user.update({
+		await tx.user.update({
 			where: {
 				id: authed.id
 			},
@@ -137,37 +140,48 @@ async function reincarnateUnlocked(req: ReincarnateRequest) {
 	 * est validée.
 	 */
 	for (const item of dinoz.items) {
-		await removeItemFromDinoz(dinoz.id, item.itemId);
+		await removeItemFromDinoz(dinoz.id, item.itemId, tx);
 
-		await addItemToInventory(authed.id, item.itemId, 1);
+		await addItemToInventory(authed.id, item.itemId, 1, tx);
 	}
-	await updateDinoz(dinoz.id, reincarnateDinoz(race, dinoz.display, keepSeed, dinoz.seed));
+	const egg = await tx.dinoz.findUnique({ where: { id: dinoz.id }, select: { clanEggRank: true } });
+	await updateDinoz(
+		dinoz.id,
+		reincarnateDinoz(
+			race,
+			dinoz.display,
+			keepSeed,
+			dinoz.seed,
+			clanEggLifeBonus(egg?.clanEggRank),
+			CLAN_EGG_DEMON_RANKS.some(rank => rank === egg?.clanEggRank) && race.isDemon
+		),
+		tx
+	);
 	/*
 	 * Les anciennes compétences doivent
 	 * être supprimées avant de restaurer
 	 * les compétences natives de race.
 	 */
-	await removeAllSkillFromDinoz(dinoz.id);
-	const promises: Promise<unknown>[] = [];
-	if (race.skillId && race.skillId.length > 0) {
-		for (const skill of race.skillId) {
-			promises.push(addSkillToDinoz(dinoz.id, skill));
-		}
+	await removeAllSkillFromDinoz(dinoz.id, tx);
+	for (const skill of race.skillId ?? []) {
+		await addSkillToDinoz(dinoz.id, skill, true, tx);
 	}
-	promises.push(removeAllStatusFromDinoz(dinoz.id));
-	promises.push(removeAllMissionsFromDinoz(dinoz.id));
-	promises.push(removeAllUnlockableSkillsFromDinoz(dinoz.id));
-	promises.push(updatePoints(authed.id, -dinoz.level));
-	promises.push(computeUSkillsForUser(authed.id));
-	await Promise.all(promises);
+	await removeAllStatusFromDinoz(dinoz.id, tx);
+	await removeAllMissionsFromDinoz(dinoz.id, tx);
+	await removeAllUnlockableSkillsFromDinoz(dinoz.id, tx);
+	await updatePoints(authed.id, -dinoz.level, tx);
+	await computeUSkillsForUser(authed.id, tx);
 	/*
 	 * Ce statut empêche une nouvelle
 	 * réincarnation du même cycle.
 	 */
 	const statusToApply = keepSeed ? DinozStatusId.SPECIAL_REINCARNATION : DinozStatusId.REINCARNATION;
-	await addStatusToDinoz(dinozId, statusToApply);
+	await addStatusToDinoz(dinozId, statusToApply, tx);
 }
 
 export async function reincarnate(req: ReincarnateRequest, _reply: FastifyReply) {
-	return withUserGameplayLock(req.user.id, () => reincarnateUnlocked(req));
+	return withUserGameplayTransaction(req.user.id, async tx => {
+		await assertNoActiveMtDungeon(req.user.id, [Number(req.params.id)], tx);
+		return reincarnateTx(tx, req);
+	});
 }

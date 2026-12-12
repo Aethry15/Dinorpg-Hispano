@@ -15,9 +15,8 @@ En Mozilla Firefox:
 - ![](asset://icons/info_button) Haga clic en el botón de menú y seleccione Configuración
 - ![](asset://icons/info_button) Seleccione el panel Privacidad y seguridad
 - ![](asset://icons/info_button) En la sección Cookies y datos del sitio, haga clic en el botón 'Borrar datos...'
-- ![](asset://icons/info_button) En la sección Cookies y datos del sitio, haga clic en el botón 'Borrar datos...'
 
 En Google Chrome:
 
-- ![](asset://icons/info_button) Haga clic en \"Más\" y elija \"Borrar datos de navegación\".
-- ![](asset://icons/info_button) Seleccione \"Caché de imágenes y archivos\" y haga clic en \"Borrar datos\".
+- ![](asset://icons/info_button) Haga clic en "Más" y elija "Borrar datos de navegación".
+- ![](asset://icons/info_button) Seleccione "Caché de imágenes y archivos" y haga clic en "Borrar datos".

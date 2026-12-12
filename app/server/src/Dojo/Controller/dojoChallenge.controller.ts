@@ -15,6 +15,7 @@
 import { DINOZ_STATE } from '@dinorpg/core/models/dinoz/dinozState.js';
 import { Challenge, challengeRanges, ChallengeType } from '@dinorpg/core/models/dojo/challenge.js';
 
+import { Prisma } from '../../../../prisma/index.js';
 import { prisma } from '../../prisma.js';
 
 export function generateRandomChallenge(): Challenge {
@@ -207,18 +208,22 @@ export async function pickOpponentIds(team: { id: number; level: number }[], use
 	return opponentIds;
 }
 
-export async function replaceMyTeam(dinozList: number[], opponentIds: number[], dojoId: string, challenge: Challenge) {
-	await prisma.$transaction([
-		prisma.dojoTeam.deleteMany({ where: { dojoId } }),
-		prisma.dojoOpponents.deleteMany({ where: { dojoId } }),
-		prisma.dojoTeam.createMany({ data: dinozList.map(dinozId => ({ dojoId, dinozId })) }),
-		prisma.dojoOpponents.createMany({ data: opponentIds.map(dinozId => ({ dojoId, dinozId })) }),
-		prisma.dojo.update({
-			where: { id: dojoId },
-			data: { activeChallenge: challenge }
-		})
-	]);
-	const dojo = await prisma.dojo.findUniqueOrThrow({
+export async function replaceMyTeam(
+	tx: Prisma.TransactionClient,
+	dinozList: number[],
+	opponentIds: number[],
+	dojoId: string,
+	challenge: Challenge
+) {
+	await tx.dojoTeam.deleteMany({ where: { dojoId } });
+	await tx.dojoOpponents.deleteMany({ where: { dojoId } });
+	await tx.dojoTeam.createMany({ data: dinozList.map(dinozId => ({ dojoId, dinozId })) });
+	await tx.dojoOpponents.createMany({ data: opponentIds.map(dinozId => ({ dojoId, dinozId })) });
+	await tx.dojo.update({
+		where: { id: dojoId },
+		data: { activeChallenge: challenge }
+	});
+	const dojo = await tx.dojo.findUniqueOrThrow({
 		where: {
 			id: dojoId
 		},

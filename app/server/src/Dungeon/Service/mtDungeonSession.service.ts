@@ -26,6 +26,8 @@ import {
 } from '@dinorpg/core/models/dungeon/dungeon.stageTransition.js';
 import type { DungeonCommand } from '@dinorpg/core/models/dungeon/dungeon.types.js';
 
+import { assertMtDungeonAvailable } from '../mtDungeonSuspension.js';
+
 export interface MtSessionIdentity {
 	userId: string;
 	leaderDinozId: number;
@@ -59,7 +61,8 @@ export interface MtDungeonSessionDependencies {
 		identity: MtSessionIdentity,
 		oldRevision: number,
 		pending: MtDungeonSession,
-		cfg: MtSessionConfiguration
+		cfg: MtSessionConfiguration,
+		commands: readonly DungeonCommand[]
 	): Promise<{ session: MtDungeonSession; goldAwarded: number; walletGold: number }>;
 	/** Transactional IHeal settlement; must commit HP and session together. */
 	settleHeal?(
@@ -99,6 +102,7 @@ export async function openMtDungeonSession(
 	checkIdentity(identity);
 	return deps.withLock(identity.userId, async () => {
 		if (deps.beforeOpen) await deps.beforeOpen(identity, mapId);
+		assertMtDungeonAvailable(mapId);
 		const cfg = deps.getConfiguration(mapId);
 		if (cfg.mapId !== mapId) throw new MtDungeonSessionError('invalid-run');
 		let run = createMtDungeonSession(cfg, fogEnabled);
@@ -127,6 +131,7 @@ export async function submitMtDungeonCommands(
 	return deps.withLock(identity.userId, async () => {
 		const run = await deps.repository.load(identity);
 		if (!run) throw new MtDungeonSessionError('not-found');
+		assertMtDungeonAvailable(run.mapId);
 		if (expectedRevision !== undefined && run.revision !== expectedRevision)
 			throw new MtDungeonSessionError('conflict');
 		if (deps.assertPartyActions) await deps.assertPartyActions(identity);
@@ -135,7 +140,7 @@ export async function submitMtDungeonCommands(
 		if (!result.ok) return result;
 		if (result.session.pending?.kind === 'gold') {
 			if (!deps.settleGold) throw new MtDungeonSessionError('invalid-run');
-			const award = await deps.settleGold(identity, run.revision, result.session, cfg);
+			const award = await deps.settleGold(identity, run.revision, result.session, cfg, commands);
 			return {
 				ok: true,
 				accepted: result.accepted,
@@ -166,6 +171,7 @@ export async function resolveMtDungeonInteraction(
 	return deps.withLock(identity.userId, async () => {
 		const run = await deps.repository.load(identity);
 		if (!run) throw new MtDungeonSessionError('not-found');
+		assertMtDungeonAvailable(run.mapId);
 		const cfg = deps.getConfiguration(run.mapId);
 		const result = settleMtDungeonInteraction(cfg, run, succeeded);
 		if (!(await deps.repository.compareAndSwap(identity, run.revision, result)))
@@ -196,6 +202,7 @@ export async function moveMtDungeonToAdjacentStage(
 	return deps.withLock(identity.userId, async () => {
 		const run = await deps.repository.load(identity);
 		if (!run) throw new MtDungeonSessionError('not-found');
+		assertMtDungeonAvailable(run.mapId);
 		if (run.revision !== expectedRevision) throw new MtDungeonSessionError('conflict');
 		const match = /^([a-z][a-z0-9]*)_(0|[1-9][0-9]*)$/.exec(run.mapId);
 		if (!match) throw new MtDungeonSessionError('invalid-run');

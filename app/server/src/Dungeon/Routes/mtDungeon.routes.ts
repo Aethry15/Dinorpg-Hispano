@@ -2,7 +2,6 @@
  * Remastered transport (JSON). This is NOT MT's historical Haxe Serializer.
  * Combat endpoints accept only revision/token; never outcome or monsters.
  */
-import { mtDungeonBlockStates } from '@dinorpg/core/models/dungeon/dungeon.blocks.js';
 import { normalizeMtDungeonLanguage } from '@dinorpg/core/models/dungeon/dungeon.catalog.js';
 import { MtDungeonEncounterError } from '@dinorpg/core/models/dungeon/dungeon.encounter.js';
 import { MtDungeonFightIntentError } from '@dinorpg/core/models/dungeon/dungeon.fight.js';
@@ -12,6 +11,8 @@ import { MtStageTransitionError } from '@dinorpg/core/models/dungeon/dungeon.sta
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 
+import { isMonislDungeon, isMtDungeonSuspended } from '../mtDungeonSuspension.js';
+import { loadOwnedMtDungeonRun } from '../Repository/prismaMtDungeonRun.repository.js';
 import { evacuateDefeatedMtDungeon, MtDungeonDefeatError } from '../Service/mtDungeonDefeat.service.js';
 import { getMtDungeonPendingEncounter } from '../Service/mtDungeonEncounter.service.js';
 import {
@@ -29,6 +30,7 @@ import { MtDungeonHealError } from '../Service/mtDungeonHeal.service.js';
 import { MtDungeonIrmaError, useMtDungeonIrma } from '../Service/mtDungeonIrma.service.js';
 import { getMtDungeonJournal } from '../Service/mtDungeonJournal.service.js';
 import { getMtDungeonOriginalPendingEvidence } from '../Service/mtDungeonOriginalEvidence.service.js';
+import { projectMtDungeonFightResult, projectMtDungeonSession } from '../Service/mtDungeonPublicProjection.js';
 import {
 	getMtDungeonArchive,
 	mtDungeonDependencies,
@@ -45,7 +47,8 @@ import {
 	openMtDungeonSession,
 	submitMtDungeonCommands
 } from '../Service/mtDungeonSession.service.js';
-import { getMtDungeonCurrentView } from '../Service/mtDungeonView.service.js';
+import { leaveSuspendedMtDungeon } from '../Service/mtDungeonSuspendedExit.service.js';
+import { getMtDungeonCurrentView, getVisibleMtDungeonBlocks } from '../Service/mtDungeonView.service.js';
 import {
 	completeMtDungeonWorldExit,
 	MtDungeonWorldExitError,
@@ -53,6 +56,7 @@ import {
 } from '../Service/mtDungeonWorldExit.service.js';
 
 const leaderIdSchema = z.coerce.number().int().positive();
+const noQuery = z.object({}).strict();
 const startSchema = z.object({ leaderDinozId: z.number().int().positive() }).strict();
 const oneCommandSchema = z
 	.object({
@@ -74,6 +78,12 @@ const moveSchema = z
 		commands: z.array(oneCommandSchema).min(1).max(10)
 	})
 	.strict();
+
+function publicSession(session: Awaited<ReturnType<typeof openMtDungeonSession>>) {
+	const dungeonId = session.mapId.slice(0, session.mapId.lastIndexOf('_'));
+	const stageCount = getMtDungeonArchive().definition(dungeonId).stages.length;
+	return projectMtDungeonSession(session, stageCount);
+}
 
 function handleKnownError(error: unknown): { status: number; code: string } | null {
 	if (error instanceof MtDungeonGoldError)
@@ -119,15 +129,20 @@ function handleKnownError(error: unknown): { status: number; code: string } | nu
 }
 
 export async function mtDungeonRoutes(app: FastifyInstance) {
+	app.addHook('onRequest', async (_request, reply) => {
+		reply.header('Cache-Control', 'private, no-store');
+	});
 	/** Real MT door guardian fight; never accepts monster list or combat result from HTTP. */
 	app.post('/:leaderDinozId/guardian/fight/prepare', { preHandler: app.authenticate }, async (req, reply) => {
 		const params = leaderIdSchema.safeParse((req.params as { leaderDinozId: unknown }).leaderDinozId);
 		const body = z.object({ revision: z.number().int().nonnegative() }).strict().safeParse(req.body);
 		if (!params.success || !body.success) return reply.code(400).send({ code: 'invalid-guardian-request' });
 		try {
-			return reply.send(
-				await prepareMtGuardianTrial({ userId: req.user.id, leaderDinozId: params.data }, body.data.revision)
+			const result = await prepareMtGuardianTrial(
+				{ userId: req.user.id, leaderDinozId: params.data },
+				body.data.revision
 			);
+			return reply.send({ token: result.token });
 		} catch (error) {
 			if (error instanceof MtDungeonGuardianTrialError)
 				return reply
@@ -141,9 +156,8 @@ export async function mtDungeonRoutes(app: FastifyInstance) {
 		const body = z.object({ token: z.string().uuid() }).strict().safeParse(req.body);
 		if (!params.success || !body.success) return reply.code(400).send({ code: 'invalid-guardian-request' });
 		try {
-			return reply.send(
-				await resolveMtGuardianTrial({ userId: req.user.id, leaderDinozId: params.data }, body.data.token)
-			);
+			const result = await resolveMtGuardianTrial({ userId: req.user.id, leaderDinozId: params.data }, body.data.token);
+			return reply.send(projectMtDungeonFightResult(result));
 		} catch (error) {
 			if (error instanceof MtDungeonGuardianTrialError)
 				return reply.code(error.code === 'not-found' ? 404 : 409).send({ code: error.code });
@@ -183,8 +197,7 @@ export async function mtDungeonRoutes(app: FastifyInstance) {
 		}
 	});
 
-	// Public-facing metadata are limited to introduction/exit strings and titles;
-	// do not leak reward contents, hidden scenario texts, or map geometry.
+	// Titles are catalog metadata. Narrative is tied to the owned expedition or a committed exit.
 	app.get('/catalog', { preHandler: app.authenticate }, async (req, reply) => {
 		const query = z
 			.object({ lang: z.string().max(12).optional() })
@@ -199,46 +212,65 @@ export async function mtDungeonRoutes(app: FastifyInstance) {
 				return {
 					id: d.id,
 					name: definition.name,
-					enter: definition.enter,
-					exit: definition.exit,
-					stageCount: d.stages.length,
+					suspended: isMtDungeonSuspended(d.id),
 					languageUsed
 				};
 			})
 		);
 	});
-	/** Authenticated, current-stage only: tell the renderer which MT block icons clear. */
+	app.get('/:leaderDinozId/introduction', { preHandler: app.authenticate }, async (req, reply) => {
+		const params = leaderIdSchema.safeParse((req.params as { leaderDinozId: unknown }).leaderDinozId);
+		const query = z
+			.object({ lang: z.string().max(12).optional() })
+			.strict()
+			.safeParse(req.query);
+		if (!params.success || !query.success) return reply.code(400).send({ code: 'invalid-introduction-request' });
+		const owned = await loadOwnedMtDungeonRun({ userId: req.user.id, leaderDinozId: params.data });
+		if (!owned) return reply.code(404).send({ code: 'not-found' });
+		const dungeonId = owned.session.mapId.slice(0, owned.session.mapId.lastIndexOf('_'));
+		const { definition, languageUsed } = getMtDungeonArchive().localizedDefinition(dungeonId, query.data.lang);
+		return reply.send({ dungeonId, name: definition.name, text: definition.enter.text, languageUsed });
+	});
+
+	/** Authenticated, current-stage only: show the state of discovered MT blocks. */
 	app.get('/:leaderDinozId/blocks', { preHandler: app.authenticate }, async (req, reply) => {
 		const params = leaderIdSchema.safeParse((req.params as { leaderDinozId: unknown }).leaderDinozId);
 		if (!params.success) return reply.code(400).send({ code: 'invalid-leader' });
+		if (!noQuery.safeParse(req.query).success) return reply.code(400).send({ code: 'invalid-request' });
 		const run = await mtDungeonDependencies().repository.load({ userId: req.user.id, leaderDinozId: params.data });
 		if (!run) return reply.code(404).send({ code: 'not-found' });
 		const cfg = getMtDungeonArchive().configuration(run.mapId);
 		return reply.send({
 			mapId: run.mapId,
 			revision: run.revision,
-			blocks: mtDungeonBlockStates(cfg.blockRules, run.flags)
+			suspended: isMtDungeonSuspended(run.mapId),
+			blocks: getVisibleMtDungeonBlocks(run, cfg)
 		});
 	});
-	/** Diagnostic MT facts about the already-triggered guardian/gold/heal tile.
-	 * Not a loot or fight endpoint: cannot mark a flag or award anything.
-	 */
-	app.get('/:leaderDinozId/encounter/original-evidence', { preHandler: app.authenticate }, async (req, reply) => {
-		const params = leaderIdSchema.safeParse((req.params as { leaderDinozId: unknown }).leaderDinozId);
-		if (!params.success) return reply.code(400).send({ code: 'invalid-leader' });
-		try {
-			return reply.send(
-				await getMtDungeonOriginalPendingEvidence({
+	if (process.env.NODE_ENV === 'development') {
+		/** Diagnostic MT facts about the already-triggered guardian/gold/heal tile.
+		 * Not a loot or fight endpoint: cannot mark a flag or award anything.
+		 */
+		app.get('/:leaderDinozId/encounter/original-evidence', { preHandler: app.authenticate }, async (req, reply) => {
+			const params = leaderIdSchema.safeParse((req.params as { leaderDinozId: unknown }).leaderDinozId);
+			if (!params.success) return reply.code(400).send({ code: 'invalid-leader' });
+			try {
+				const evidence = await getMtDungeonOriginalPendingEvidence({
 					userId: req.user.id,
 					leaderDinozId: params.data
-				})
-			);
-		} catch (error) {
-			const known = handleKnownError(error);
-			if (known) return reply.code(known.status).send({ code: known.code });
-			throw error;
-		}
-	});
+				});
+				if (evidence.kind === 'gold' && isMonislDungeon(evidence.mapId)) {
+					const { rawMapValue: _rawMapValue, ...visible } = evidence;
+					return reply.send(visible);
+				}
+				return reply.send(evidence);
+			} catch (error) {
+				const known = handleKnownError(error);
+				if (known) return reply.code(known.status).send({ code: known.code });
+				throw error;
+			}
+		});
+	}
 	/** Step 20G: only completed original scenarios; no hidden text or replayable rewards. */
 	app.get('/:leaderDinozId/journal', { preHandler: app.authenticate }, async (req, reply) => {
 		const params = leaderIdSchema.safeParse((req.params as { leaderDinozId: unknown }).leaderDinozId);
@@ -267,14 +299,14 @@ export async function mtDungeonRoutes(app: FastifyInstance) {
 			.safeParse(req.query);
 		if (!params.success || !query.success) return reply.code(400).send({ code: 'invalid-encounter-request' });
 		try {
-			const encounter = await getMtDungeonPendingEncounter(
+			const preview = await getMtDungeonPendingEncounter(
 				{
 					userId: req.user.id,
 					leaderDinozId: params.data
 				},
 				query.data.lang
 			);
-			return reply.send({ encounter });
+			return reply.send(preview);
 		} catch (error) {
 			const known = handleKnownError(error);
 			if (known) return reply.code(known.status).send({ code: known.code });
@@ -293,13 +325,17 @@ export async function mtDungeonRoutes(app: FastifyInstance) {
 			.safeParse(req.body);
 		if (!params.success || !body.success) return reply.code(400).send({ code: 'invalid-scenario-request' });
 		try {
-			return reply.send(
-				await resolveMtDungeonScenarioReward(
-					{ userId: req.user.id, leaderDinozId: params.data },
-					body.data.revision,
-					body.data.lang
-				)
+			const result = await resolveMtDungeonScenarioReward(
+				{ userId: req.user.id, leaderDinozId: params.data },
+				body.data.revision,
+				body.data.lang
 			);
+			return reply.send({
+				session: publicSession(result.session),
+				message: result.message,
+				languageUsed: result.languageUsed,
+				reward: result.reward
+			});
 		} catch (error) {
 			const known = handleKnownError(error);
 			if (known) return reply.code(known.status).send({ code: known.code });
@@ -313,9 +349,11 @@ export async function mtDungeonRoutes(app: FastifyInstance) {
 		const body = z.object({ revision: z.number().int().nonnegative() }).strict().safeParse(req.body);
 		if (!params.success || !body.success) return reply.code(400).send({ code: 'invalid-fight-request' });
 		try {
-			return reply.send(
-				await prepareMtDungeonFight({ userId: req.user.id, leaderDinozId: params.data }, body.data.revision)
+			const result = await prepareMtDungeonFight(
+				{ userId: req.user.id, leaderDinozId: params.data },
+				body.data.revision
 			);
+			return reply.send({ token: result.token });
 		} catch (error) {
 			const known = handleKnownError(error);
 			if (known) return reply.code(known.status).send({ code: known.code });
@@ -327,9 +365,8 @@ export async function mtDungeonRoutes(app: FastifyInstance) {
 		const body = z.object({ token: z.string().uuid() }).strict().safeParse(req.body);
 		if (!params.success || !body.success) return reply.code(400).send({ code: 'invalid-fight-request' });
 		try {
-			return reply.send(
-				await resolveMtDungeonFight({ userId: req.user.id, leaderDinozId: params.data }, body.data.token)
-			);
+			const result = await resolveMtDungeonFight({ userId: req.user.id, leaderDinozId: params.data }, body.data.token);
+			return reply.send(projectMtDungeonFightResult(result));
 		} catch (error) {
 			const known = handleKnownError(error);
 			if (known) return reply.code(known.status).send({ code: known.code });
@@ -341,6 +378,7 @@ export async function mtDungeonRoutes(app: FastifyInstance) {
 	app.get('/:leaderDinozId/view', { preHandler: app.authenticate }, async (req, reply) => {
 		const params = leaderIdSchema.safeParse((req.params as { leaderDinozId: unknown }).leaderDinozId);
 		if (!params.success) return reply.code(400).send({ code: 'invalid-leader' });
+		if (!noQuery.safeParse(req.query).success) return reply.code(400).send({ code: 'invalid-request' });
 		try {
 			return reply.send(await getMtDungeonCurrentView({ userId: req.user.id, leaderDinozId: params.data }));
 		} catch (error) {
@@ -352,12 +390,11 @@ export async function mtDungeonRoutes(app: FastifyInstance) {
 	app.get('/:leaderDinozId', { preHandler: app.authenticate }, async (req, reply) => {
 		const params = leaderIdSchema.safeParse((req.params as { leaderDinozId: unknown }).leaderDinozId);
 		if (!params.success) return reply.code(400).send({ code: 'invalid-leader' });
-		const session = await mtDungeonDependencies().repository.load({
-			userId: req.user.id,
-			leaderDinozId: params.data
-		});
-		if (!session) return reply.code(404).send({ code: 'not-found' });
-		return reply.send(session);
+		if (!noQuery.safeParse(req.query).success) return reply.code(400).send({ code: 'invalid-request' });
+		const owned = await loadOwnedMtDungeonRun({ userId: req.user.id, leaderDinozId: params.data });
+		if (!owned) return reply.code(404).send({ code: 'not-found' });
+		const session = publicSession(owned.session);
+		return reply.send({ ...session, ...(session.suspended ? { runId: owned.runId } : {}) });
 	});
 
 	app.post('/start', { preHandler: app.authenticate }, async (req, reply) => {
@@ -374,12 +411,20 @@ export async function mtDungeonRoutes(app: FastifyInstance) {
 				{ userId: req.user.id, leaderDinozId: body.data.leaderDinozId },
 				`${dungeonId}_0`
 			);
-			return reply.code(201).send(session);
+			return reply.code(201).send(publicSession(session));
 		} catch (error) {
 			const known = handleKnownError(error);
 			if (known) return reply.code(known.status).send({ code: known.code });
 			throw error;
 		}
+	});
+
+	app.post('/:leaderDinozId/suspended-exit', { preHandler: app.authenticate }, async (req, reply) => {
+		const params = leaderIdSchema.safeParse((req.params as { leaderDinozId: unknown }).leaderDinozId);
+		const body = z.object({ runId: z.uuid(), revision: z.number().int().nonnegative() }).strict().safeParse(req.body);
+		if (!params.success || !body.success) return reply.code(400).send({ code: 'invalid-suspended-exit-request' });
+		const identity = { userId: req.user.id, leaderDinozId: params.data };
+		return reply.send(await leaveSuspendedMtDungeon(identity, body.data.runId, body.data.revision));
 	});
 
 	/** Step 20H: canonical outside exit, with atomic progress and group relocation. */
@@ -419,7 +464,7 @@ export async function mtDungeonRoutes(app: FastifyInstance) {
 				body.data.action,
 				body.data.revision
 			);
-			return reply.send(session);
+			return reply.send(publicSession(session));
 		} catch (error) {
 			const known = handleKnownError(error);
 			if (known) return reply.code(known.status).send({ code: known.code });
@@ -442,10 +487,19 @@ export async function mtDungeonRoutes(app: FastifyInstance) {
 				body.data.revision
 			);
 			if (!result.ok)
-				return reply
-					.code(409)
-					.send({ code: result.reason, commandIndex: result.commandIndex, session: result.session });
-			return reply.send(result);
+				return reply.code(409).send({
+					code: result.reason === 'scenario-blocked' ? 'blocked' : result.reason,
+					commandIndex: result.commandIndex
+				});
+			return reply.send({
+				ok: true,
+				accepted: result.accepted,
+				session: publicSession(result.session),
+				blockedDoor: result.blockedDoor,
+				requiredKey: result.blockedDoor === 'missing-key' ? result.requiredKey : undefined,
+				goldAwarded: result.goldAwarded,
+				walletGold: result.walletGold
+			});
 		} catch (error) {
 			const known = handleKnownError(error);
 			if (known) return reply.code(known.status).send({ code: known.code });

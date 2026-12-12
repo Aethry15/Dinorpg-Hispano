@@ -16,12 +16,14 @@ import { ElementType } from '@dinorpg/core/models/enums/ElementType.js';
 import { ItemType } from '@dinorpg/core/models/enums/ItemType.js';
 import { PlaceEnum } from '@dinorpg/core/models/enums/PlaceEnum.js';
 import { DetailedFighter, FighterResultFiche } from '@dinorpg/core/models/fight/detailedFighter.js';
+import { clanEggFightPerks, isClanEggRank } from '@dinorpg/core/models/clan/clanEgg.js';
 import { FighterType } from '@dinorpg/core/models/fight/fighterType.js';
 import { FightOutcome, FightProcessResult, FightStats } from '@dinorpg/core/models/fight/fightResult.js';
 import { FightStatus, FightStatusLength } from '@dinorpg/core/models/fight/fightStatus.js';
 import { FightStep, PrepareStep } from '@dinorpg/core/models/fight/fightStep.js';
 import { LifeEffect, NotificationList } from '@dinorpg/core/models/fight/transpiler.js';
 import { Item } from '@dinorpg/core/models/items/itemList.js';
+import { Boss } from '@dinorpg/core/models/monster/bossList.js';
 import { Monster, monsterList } from '@dinorpg/core/models/monster/monsterList.js';
 import { Skill } from '@dinorpg/core/models/skills/skillList.js';
 import {
@@ -104,6 +106,11 @@ export type DetailedFight = {
 		defense: FightStats;
 	};
 	cursedWandTargets: number[];
+	captureBlockedByBoss?: boolean;
+	grotoxPalaceEncounter?: true;
+	grotoxDefeated?: true;
+	monislOutpostGuardIds?: ReadonlySet<number>;
+	monislOutpostExpelled?: true;
 };
 
 const orderFighters = (fightData: DetailedFight) => {
@@ -128,17 +135,36 @@ const orderFighters = (fightData: DetailedFight) => {
  *
  * @returns FightProcessResult
  **/
+/** Clan Championship: the once-per-war gains a Dinoz spent in this fight, for its war to remember. */
+const clanPerksUsed = (dinoz: DetailedFighter) =>
+	dinoz.clanPerks && (dinoz.clanPerks.revived || dinoz.clanPerks.shielded)
+		? { clanPerksUsed: { revive: dinoz.clanPerks.revived, shield: dinoz.clanPerks.shielded } }
+		: {};
+
 const generateFight = (config: FightConfiguration, place: PlaceEnum, rng: SeededRandom): FightProcessResult => {
+	const seedForDiagnostics = config.privateFightSeed ? {} : { seed: config.seed };
 	let timeout = config.timeout;
 	// Adjust the timeout with the time factor
 	if (timeout) {
 		timeout = timeout * TIME_FACTOR;
 	}
 
+	// A Dinoz hatched from a Clan Championship rank egg has the gains of its rank in every fight.
+	// Its once-per-war gains are once per fight, except in clan battles, which pass what was spent.
+	for (const fighter of config.fighters) {
+		if (fighter.type !== FighterType.DINOZ || fighter.clanPerks) continue;
+		const dinoz = config.initialDinozList.find(entry => entry.id === fighter.id);
+		if (dinoz && isClanEggRank(dinoz.clanEggRank)) {
+			fighter.clanPerks = clanEggFightPerks(dinoz.clanEggRank, dinoz.clanWarUse);
+		}
+	}
+
 	// Initialize fight data using the provided configuration.
 	const fightData: DetailedFight = {
 		rng,
 		outcome: null,
+		...(config.scriptedEncounter === 'monisl_grotox' ? { grotoxPalaceEncounter: true } : {}),
+		monislOutpostGuardIds: config.monislOutpostGuardIds,
 		steps: [] as FightStep[],
 		timeout: timeout,
 		overtimeDamage: OVERTIME_INITIAL_DAMAGE,
@@ -297,6 +323,7 @@ const generateFight = (config: FightConfiguration, place: PlaceEnum, rng: Seeded
 
 	// Prepare the fight: fighters arrive, some special skills and items are handled *before* the start of the fight
 	prepareFight(fightData);
+	const startingSides = new Map(fightData.fighters.map(fighter => [fighter.id, fighter.attacker]));
 
 	// MT onStartFight: actors arrive before the first attack, not in prepare.
 	if (config.kabukiTotemOpening) {
@@ -305,6 +332,13 @@ const generateFight = (config: FightConfiguration, place: PlaceEnum, rng: Seeded
 
 	// Start the fight: handle skills and items that trigger at the beginning of the fight
 	startFight(fightData);
+	const patrolLeader = config.monislOutpostGuardIds?.values().next().value;
+	if (patrolLeader !== undefined) {
+		fightData.steps.push({
+			action: 'fightText',
+			text: { type: 'talk', text: 'npc.monislPeace.outpostWarning', speakerFid: patrolLeader }
+		});
+	}
 	if (config.scriptedEncounter === 'kabuki_igor_corail') {
 		releaseIgorKabukiCompanions(fightData, reservedIgorCompanions, updateStat);
 	}
@@ -352,7 +386,7 @@ const generateFight = (config: FightConfiguration, place: PlaceEnum, rng: Seeded
 		 */
 		if (turn >= MAX_FIGHT_TURNS) {
 			console.error('Fight reached maximum turn count', {
-				seed: config.seed,
+				...seedForDiagnostics,
 				place,
 				turn,
 				time: fightData.time,
@@ -397,7 +431,7 @@ const generateFight = (config: FightConfiguration, place: PlaceEnum, rng: Seeded
 
 			if (!overtimeStarted) {
 				console.warn('Fight overtime started', {
-					seed: config.seed,
+					...seedForDiagnostics,
 					place,
 					turn,
 					time: fightData.time,
@@ -458,8 +492,34 @@ const generateFight = (config: FightConfiguration, place: PlaceEnum, rng: Seeded
 		throw new Error('Fight ended without outcome.');
 	}
 
+	if (
+		fightOutcome === FightOutcome.AttackerWin &&
+		fightData.fighters.some(
+			fighter =>
+				fighter.type === FighterType.BOSS &&
+				fighter.monsterId === Boss.DEMYOM_DEFENDER &&
+				startingSides.get(fighter.id) === false &&
+				fightData.deads.includes(fighter.id)
+		)
+	) {
+		// Apply the permanent reward to the original party, including dead, escaped and ethereal Dinoz.
+		for (const fighter of fightData.fighters) {
+			if (fighter.type !== FighterType.DINOZ || !startingSides.get(fighter.id) || fighter.hasCuscozMalediction)
+				continue;
+			fighter.permanentStatusGained.push(DinozStatusId.CUSCOUZ_MALEDICTION);
+			if (fighter.hp > 0 && !fighter.escaped) {
+				fightData.steps.push({ action: 'cursed', fighter: stepFighter(fighter) });
+				fightData.steps.push({
+					action: 'setCostume',
+					fighter: stepFighter(fighter),
+					costume: monsterList.FRUTOX_DEFENDER.name
+				});
+			}
+		}
+	}
+
 	// Apply MT post-battle story effects before HP losses are calculated.
-	if (config.scriptedEncounter !== 'kabuki_igor_corail') {
+	if (config.scriptedEncounter !== 'kabuki_igor_corail' && config.scriptedEncounter !== 'monisl_grotox') {
 		completeKabukiYakuziFight(fightData, config.scriptedEncounter);
 	}
 
@@ -549,7 +609,7 @@ const generateFight = (config: FightConfiguration, place: PlaceEnum, rng: Seeded
 		) {
 			throw new Error(
 				`Invalid fighter HP state: ${JSON.stringify({
-					seed: config.seed,
+					...seedForDiagnostics,
 					scriptedEncounter: config.scriptedEncounter,
 					fighterId: fighter.id,
 					name: fighter.name,
@@ -572,7 +632,8 @@ const generateFight = (config: FightConfiguration, place: PlaceEnum, rng: Seeded
 			goldLost: fightData.fighters
 				.filter(fighter => !fighter.attacker && fighter.goldStolen?.[dinoz.id])
 				.reduce((acc, fighter) => acc + (fighter.goldStolen?.[dinoz.id] ?? 0), 0),
-			statusGained: dinoz.permanentStatusGained
+			statusGained: dinoz.permanentStatusGained,
+			...clanPerksUsed(dinoz)
 		}));
 
 	const defendersResults: FighterResultFiche[] = fightData.fighters
@@ -583,21 +644,25 @@ const generateFight = (config: FightConfiguration, place: PlaceEnum, rng: Seeded
 			hpLost: dinoz.startingHp - Math.max(dinoz.hp, 0),
 			itemsUsed: dinoz.itemsUsed,
 			goldLost: 0,
-			statusGained: dinoz.permanentStatusGained
+			statusGained: dinoz.permanentStatusGained,
+			...clanPerksUsed(dinoz)
 		}));
 
-	// Get catches data
-	const catches = fightData.fighters
-		.filter(fighter => fighter.catcher)
-		.map(fighter => ({
-			dinozId: fighter.catcher ?? 0,
-			monsterId: (Object.values(monsterList).find(monster => monster.name === fighter.name)?.id ?? 0) as Monster,
-			hp: fighter.hp,
-			id: fighter.catchId
-		}));
+	// A companion keeps its stored species, including variants sharing their display name.
+	const storedSpecies = new Map(
+		fightData.initialDinozList.flatMap(dinoz => dinoz.catches.map(caught => [caught.id, caught.monsterId] as const))
+	);
+	const catches = fightData.fighters.flatMap(fighter => {
+		if (!fighter.catcher) return [];
+		const monsterId = fighter.catchId === undefined ? fighter.monsterId : storedSpecies.get(fighter.catchId);
+		if (monsterId === undefined) throw new Error('Captured fighter has no recorded species');
+		return [{ dinozId: fighter.catcher, monsterId: monsterId as Monster, hp: fighter.hp, id: fighter.catchId }];
+	});
 
 	return {
 		seed: config.seed,
+		...(fightData.grotoxDefeated ? { grotoxDefeated: true } : {}),
+		...(fightData.monislOutpostExpelled ? { monislOutpostExpelled: true } : {}),
 		outcome: fightOutcome,
 		attackers: attackersResults,
 		defenders: defendersResults,
@@ -615,7 +680,7 @@ const generateFight = (config: FightConfiguration, place: PlaceEnum, rng: Seeded
 				dark: f.dark,
 				size: f.size,
 				entrance: f.entrance,
-				attacker: f.attacker,
+				attacker: f.type === FighterType.MONSTER && f.catcher ? (startingSides.get(f.id) ?? f.attacker) : f.attacker,
 				maxHp: f.maxHp,
 				startingHp: f.startingHp,
 				// Start energy is the same as the max

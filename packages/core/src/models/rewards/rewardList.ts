@@ -186,6 +186,8 @@ export enum Reward {
 	CHJX2B = 260,
 	CHJX3A = 261,
 	CHJX3B = 262,
+	// 1st Clan Championship: the clans of the final phases beyond the semi-finals.
+	CH1X3A = 263,
 
 	/* ============================
 	 * EVENTS (300–399)
@@ -220,7 +222,8 @@ export enum Reward {
 	/* ============================
 	 * SPECIAL
 	 * ============================ */
-	BETA = 999
+	BETA = 999,
+	FOUNDER_GEM = 1000
 }
 
 const displayedOverrides: Partial<Record<Reward, boolean>> = {

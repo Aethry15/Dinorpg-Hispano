@@ -1,4 +1,5 @@
 import { missionList } from '@dinorpg/core/models/missions/data/index.js';
+import { isPepperMission } from '@dinorpg/core/models/missions/data/pepper.missions.js';
 import type { MissionGoal } from '@dinorpg/core/models/missions/missionGoal.js';
 import { ExpectedError } from '@dinorpg/core/models/utils/expectedError.js';
 
@@ -27,6 +28,7 @@ export function resolveCurrentMission(
 	const currentGoalIndex = activeMission.progression;
 	const persistedCurrentGoal = definition.goals[currentGoalIndex] ?? null;
 	const { currentGoal } = resolveDisplayedMissionGoal({
+		missionKey: activeMission.missionKey,
 		goals: definition.goals,
 		currentGoalIndex,
 		currentGoal: persistedCurrentGoal,
@@ -41,6 +43,7 @@ export function resolveCurrentMission(
 }
 
 export function resolveDisplayedMissionGoal(params: {
+	missionKey?: string;
 	goals: MissionGoal[];
 	currentGoalIndex: number;
 	currentGoal: MissionGoal | null;
@@ -48,6 +51,17 @@ export function resolveDisplayedMissionGoal(params: {
 	currentPlaceId?: number | null;
 }) {
 	const { goals, currentGoalIndex, currentGoal, tracking, currentPlaceId } = params;
+	if (params.missionKey && isPepperMission(params.missionKey) && currentGoal && currentPlaceId != null) {
+		const place =
+			currentGoal.type === 'FIGHT_ACTION'
+				? currentGoal.fightAction.place
+				: 'place' in currentGoal && currentGoal.type !== 'AT'
+					? currentGoal.place
+					: null;
+		if (place != null && place !== currentPlaceId) {
+			return { currentGoalIndex, currentGoal: { type: 'AT', place, hidden: false } as const };
+		}
+	}
 	if (!currentGoal || currentGoal.type !== 'KILL') {
 		return {
 			currentGoalIndex,

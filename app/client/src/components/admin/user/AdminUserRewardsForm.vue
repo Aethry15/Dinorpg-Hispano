@@ -70,7 +70,7 @@ const form = reactive({
 
 const rewardOptions = computed<SelectOption<number>[]>(() =>
 	Object.entries(rewardList)
-		.filter(([, reward]) => reward.displayed)
+		.filter(([, reward]) => reward.displayed && reward.id !== Reward.FOUNDER_GEM)
 		.map(([id, reward]) => ({
 			value: Number(id),
 			label: reward.name

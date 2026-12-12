@@ -1,11 +1,11 @@
 import type { FastifyInstance } from 'fastify';
 
+import { claimBankSavingParamsSchema, convertTreasureTicketsBodySchema } from '../Schema/bank.schema.js';
 import {
-	claimBankSavingParamsSchema,
-	convertTreasureTicketsBodySchema,
-	createBankSavingBodySchema
-} from '../Schema/bank.schema.js';
-import { convertTreasureTicketsController, getBankExchangeRateController } from '../Service/bank.service.js';
+	buyTreasureTicketsController,
+	convertTreasureTicketsController,
+	getBankExchangeRateController
+} from '../Service/bank.service.js';
 import {
 	claimBankSavingController,
 	createBankSavingController,
@@ -34,6 +34,17 @@ export async function bankRoutes(app: FastifyInstance) {
 		},
 		convertTreasureTicketsController
 	);
+	app.post(
+		'/treasure-tickets/buy',
+		{
+			preHandler: app.authenticate,
+			schema: {
+				tags: ['Bank'],
+				body: convertTreasureTicketsBodySchema
+			}
+		},
+		buyTreasureTicketsController
+	);
 	app.get(
 		'/savings',
 		{
@@ -49,8 +60,7 @@ export async function bankRoutes(app: FastifyInstance) {
 		{
 			preHandler: app.authenticate,
 			schema: {
-				tags: ['Bank'],
-				body: createBankSavingBodySchema
+				tags: ['Bank']
 			}
 		},
 		createBankSavingController

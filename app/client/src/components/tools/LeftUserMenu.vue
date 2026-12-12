@@ -16,12 +16,24 @@
 		<div v-show="menuCalled" class="backDrop" @click="close()"></div>
 	</Transition>
 	<Transition name="slide">
-		<div v-show="menuCalled" class="root" @click="closeOnMenuLinkClick">
+		<div
+			id="left-user-menu"
+			v-show="menuCalled"
+			class="root"
+			@click="closeOnMenuLinkClick"
+			@keydown.esc.stop.prevent="close"
+		>
 			<div class="player">
 				<div class="money">{{ beautifulMoney }} <img :src="getImgURL('icons', 'small_gold')" alt="or" /></div>
 				<div class="money">{{ beautifulTreasureTicket }} <img :src="getImgURL('icons', 'ticket')" alt="ticket" /></div>
 				<div class="close">
-					<button @click="close" class="burgerClose">
+					<button
+						ref="closeButton"
+						type="button"
+						:aria-label="$t('pmi.closeDinozMenu')"
+						@click="close"
+						class="burgerClose"
+					>
 						<svg class="svgIcon" focusable="false" aria-hidden="true" viewBox="0 0 24 24" data-testid="MenuIcon">
 							<path d="M3 18h18v-2H3zm0-5h18v-2H3zm0-7v2h18V6z"></path>
 						</svg>
@@ -74,13 +86,9 @@
 						<img :src="getImgURL('act', 'act_pac')" />
 						<span>{{ $t('common.skills') }}</span>
 					</RouterLink>
-					<!--
-					<RouterLink class="link" :to="`/missions`" v-if="playerStore.playerOptions.hasPMI">
-						<img :src="getImgURL('icons', 'act_pmi')" alt="pmi" />
-						<span>{{ $t('topBar.leftMenu.missions') }}</span>
-					</RouterLink>-->
 				</div>
 			</div>
+			<PmiNavigationLink placement="mobile" />
 			<div class="dinozCapacity" :class="{ full: activeDinozCount >= userStore.maxDinoz }">
 				{{ $t('leftPanel.dinozCapacity', { current: activeDinozCount, max: userStore.maxDinoz }) }}
 			</div>
@@ -104,6 +112,7 @@
 							}"
 						>
 							{{ dinoz.name }}
+							<ClanEggRankBadge :rank="dinoz.clanEggRank" />
 						</p>
 						<span class="place">{{ $t(`place.name.${getPlaceName(dinoz.placeId, dinoz.displayPlaceId)}`) }}</span>
 					</div>
@@ -116,16 +125,15 @@
 						</span>
 					</div>
 					<div class="icons">
-						<template v-for="_ in dinoz.remaining" :key="_">
-							<img
-								:src="getImgURL('icons', `small_hourglass`)"
-								v-tippy="{
-									content: formatContent($t('dinoz.hud.remainingActions')),
-									theme: 'small'
-								}"
-								alt="actions"
-							/>
-						</template>
+						<img
+							v-if="dinoz.remaining > 0"
+							:src="getImgURL('icons', `small_hourglass`)"
+							v-tippy="{
+								content: formatContent($t('dinoz.hud.remainingActions')),
+								theme: 'small'
+							}"
+							alt="actions"
+						/>
 						<img
 							v-if="dinoz.experience >= dinoz.maxExperience && dinoz.maxExperience !== 0"
 							:src="getImgURL('icons', 'small_lup')"
@@ -213,7 +221,9 @@ import { defineComponent } from 'vue';
 import type { DinozFiche } from '@dinorpg/core/models/dinoz/dinozFiche.js';
 import { getClinicDisplayPlaceKey } from '@dinorpg/core/models/place/clinicPlace.js';
 import { DINOZ_STATE } from '@dinorpg/core/models/dinoz/dinozState.js';
+import ClanEggRankBadge from '../dinoz/ClanEggRankBadge.vue';
 import DinozMini from '../dinoz/DinozMini.vue';
+import PmiNavigationLink from '../missions/PmiNavigationLink.vue';
 import { beautifulNumber } from '../../utils/beautifulNumber.js';
 import { placeList } from '../../constants/place.js';
 import { userStore } from '../../store/userStore.js';
@@ -224,10 +234,11 @@ import { orderDinozList } from '@dinorpg/core/utils/dinozUtils.js';
 
 export default defineComponent({
 	name: 'LeftUserMenu',
-	components: { DinozMini },
+	components: { ClanEggRankBadge, DinozMini, PmiNavigationLink },
 	data() {
 		return {
 			menuCalled: false,
+			menuOpener: null as HTMLElement | null,
 			dinozStore: dinozStore(),
 			userStore: userStore(),
 			DINOZ_STATE,
@@ -266,7 +277,10 @@ export default defineComponent({
 	},
 	methods: {
 		close() {
+			if (!this.menuCalled) return;
 			this.menuCalled = false;
+			this.menuOpener?.focus({ preventScroll: true });
+			this.menuOpener = null;
 		},
 		closeOnMenuLinkClick(event: MouseEvent) {
 			const target = event.target as HTMLElement | null;
@@ -335,10 +349,13 @@ export default defineComponent({
 	},
 	mounted() {
 		eventBus.on('leftUserMenu', async e => {
-			this.menuCalled = e;
-			if (e) {
-				await this.refreshDinozMenu(true);
-			}
+			if (!e) return this.close();
+			if (this.menuCalled) return;
+			this.menuOpener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+			this.menuCalled = true;
+			await this.$nextTick();
+			(this.$refs.closeButton as HTMLButtonElement | undefined)?.focus({ preventScroll: true });
+			await this.refreshDinozMenu(true);
 		});
 	}
 });
@@ -468,6 +485,10 @@ export default defineComponent({
 	overflow: visible;
 	transition: background-color 150ms cubic-bezier(0.4, 0, 0.2, 1);
 	color: rgb(255, 255, 255);
+	&:focus-visible {
+		outline: 2px solid #ffe7b0;
+		outline-offset: -2px;
+	}
 }
 .close {
 	display: flex;

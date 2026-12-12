@@ -2,9 +2,11 @@
 
 El Universo de Dinoland está constituido por numerosos lugares a descubrir. Estos diferentes lugares están comunicados por caminos que tu Dino utilizará para desplazarse. Para desplazar tu Dino, es suficiente con cliquear en el algún punto del mapa. El mapa de Dinoland se muestra así:
 
-![Se Déplacer](asset://guide/move)
+![Desplazarse](asset://guide/move)
 
-Aquí se muestran los diferentes caminos que tu Dino puede tomar y los destinos. Haz clic sobre el lugar que te interese para que tu Dino vaya allí. && && Tu Dino puede moverse al menos dos veces al día. Existe un ciclo de recuperación de acciones, que es el siguiente:
+Aquí se muestran los diferentes caminos que tu Dino puede tomar y los destinos. Haz clic sobre el lugar que te interese para que tu Dino vaya allí.
+
+Tu Dino puede moverse al menos dos veces al día. Existe un ciclo de recuperación de acciones, que es el siguiente:
 
 - ![](asset://icons/info_button) Tu Dino recupera sus nuevas acciones todos los días a **medianoche** (hora del servidor).
 

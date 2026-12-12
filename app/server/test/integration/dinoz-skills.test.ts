@@ -894,14 +894,38 @@ describe('Dinoz skills', () => {
 						cookie: createAuthCookie(server, user)
 					}
 				});
+			const attemptLevelUp = () =>
+				server.inject({
+					method: 'POST',
+					url: `/api/level/learnskill/${dinoz.id}`,
+					headers: { cookie: createAuthCookie(server, user) },
+					payload: { skillIdList: [Skill.GRIFFES_ENFLAMMEES], tryNumber: 1 }
+				});
 			const blocked = await request();
 			expect(blocked.statusCode).toBe(400);
 			expect(blocked.json()).toMatchObject({
 				code: 'dinozLevelCapReached'
 			});
+			const blockedWrite = await attemptLevelUp();
+			expect(blockedWrite.statusCode).toBe(400);
+			expect(blockedWrite.json()).toMatchObject({ code: 'dinozLevelCapReached' });
+			expect(await prisma.dinoz.findUniqueOrThrow({ where: { id: dinoz.id } })).toMatchObject({
+				level: 50,
+				experience: getLevelXp(50)
+			});
+			expect(await prisma.dinozSkills.count({ where: { dinozId: dinoz.id } })).toBe(0);
+
 			await addStatus(dinoz.id, DinozStatusId.BROKEN_LIMIT_1);
+			await prepareLevelUpRanking(user.id, 50);
 			const unlocked = await request();
 			expect(unlocked.statusCode).toBe(200);
+			const allowedWrite = await attemptLevelUp();
+			expect(allowedWrite.statusCode).toBe(200);
+			expect(allowedWrite.json()).toMatchObject({ newMaxExperience: getLevelXp(51) });
+			expect(await prisma.dinoz.findUniqueOrThrow({ where: { id: dinoz.id } })).toMatchObject({
+				level: 51,
+				experience: 0
+			});
 		});
 	});
 

@@ -2,8 +2,8 @@ import { ExpectedError } from '@dinorpg/core/models/utils/expectedError.js';
 
 import { prisma } from '../../prisma.js';
 
-export async function updatePoints(userId: string, points: number) {
-	const ranking = await prisma.ranking.findUnique({
+export async function updatePoints(userId: string, points: number, db: Pick<typeof prisma, 'ranking'> = prisma) {
+	const ranking = await db.ranking.findUnique({
 		where: {
 			userId
 		},
@@ -19,7 +19,7 @@ export async function updatePoints(userId: string, points: number) {
 
 	const newPoints = ranking.points + points;
 
-	await prisma.ranking.update({
+	await db.ranking.update({
 		where: {
 			userId
 		},

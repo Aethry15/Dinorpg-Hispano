@@ -18,23 +18,24 @@
 			{{ $t(`place.name.${getPlaceName(dinozData.placeId)}`) }}
 		</p>
 	</div>
-	<div class="defenders-box" v-if="isDevourer && defendersData">
-		<div class="defenders-title">
-			Contrôlée par :
-			<DZUser
-				class="inline-user"
-				:user="{ id: defendersData.userId, name: defendersData.username }"
-				:me="userStore().id === defendersData.userId"
-				:friend="false"
-			/>
+	<div class="defenders-box" v-if="territory && territory.context === territoryContext">
+		<div v-if="territory.data.ownerName !== null" class="defenders-title">
+			{{ $t('scenarios.devourer.controlledBy') }}
+			<span class="territory-owner">{{ territory.data.ownerName }}</span>
 		</div>
-		<div class="defenders-list">
-			<div v-for="dinoz in defendersData.dinozs" :key="dinoz.id" class="defender-dinoz">
-				<DinozAnimation :display="dinoz.apparence" :life="100" />
-				<div class="defender-tooltip">Niveau {{ dinoz.level }}</div>
-			</div>
+		<div v-else class="defenders-title">{{ $t('scenarios.devourer.unoccupied') }}</div>
+		<div v-if="territory.data.myDefenders?.length" class="defenders-list">
+			<figure v-for="dinoz in territory.data.myDefenders" :key="dinoz.id" class="defender-dinoz">
+				<DinozAnimation :display="dinoz.display" :life="100" alt="" />
+				<figcaption>
+					{{ dinoz.name }}
+					<small>{{ $t('scenarios.devourer.defenderLevel', { level: dinoz.level }) }}</small>
+				</figcaption>
+			</figure>
 		</div>
-		<div class="defenders-attacks">Tentatives restantes : {{ attacksLeft }}</div>
+		<div class="defenders-attacks">
+			{{ $t('scenarios.devourer.attacksLeft', { count: territory.data.attacksLeft }) }}
+		</div>
 	</div>
 	<p class="placeDesc" v-if="dinozData">
 		{{ $t(`place.description.${getPlaceName(dinozData.placeId)}`) }}
@@ -42,34 +43,31 @@
 </template>
 
 <script lang="ts">
-import { defineComponent, type PropType, defineAsyncComponent } from 'vue';
+import { defineComponent, type PropType } from 'vue';
 import type { DinozFiche } from '@dinorpg/core/models/dinoz/dinozFiche.js';
 import { PlaceEnum } from '@dinorpg/core/models/enums/PlaceEnum.js';
 import { getClinicDisplayPlaceKey } from '@dinorpg/core/models/place/clinicPlace.js';
 import { placeList } from '../../constants/place';
-import DevourerService, { type DevourerDefendersResponse } from '../../services/devourer.service';
+import DevourerService, { type DevourerTerritoryResponse } from '../../services/devourer.service';
 import WorldMap from './WorldMap.vue';
 import DinozAnimation from '../dinoz/DinozAnimation.vue';
 import { userStore } from '../../store/userStore';
 import eventBus from '../../events';
-
-const DZUser = defineAsyncComponent(() => import('../utils/DZUser.vue'));
 
 export default defineComponent({
 	name: 'MapTab',
 	props: { dinozData: { type: Object as PropType<DinozFiche>, required: true } },
 	components: {
 		WorldMap,
-		DinozAnimation,
-		DZUser
+		DinozAnimation
 	},
 	setup() {
-		return { userStore };
+		return { viewer: userStore() };
 	},
 	data() {
 		return {
-			defendersData: null as DevourerDefendersResponse['defenders'] | null,
-			attacksLeft: 0
+			territory: null as { context: string; data: DevourerTerritoryResponse } | null,
+			territoryRequest: 0
 		};
 	},
 	computed: {
@@ -80,34 +78,39 @@ export default defineComponent({
 				pId === PlaceEnum.DEVOREUSE_DE_L_OUEST ||
 				pId === PlaceEnum.DEVOREUSE_DU_NORD
 			);
+		},
+		territoryContext(): string | null {
+			return this.isDevourer && this.viewer.id ? `${this.viewer.id}:${this.dinozData.placeId}` : null;
 		}
 	},
 	watch: {
-		'dinozData.placeId': {
+		territoryContext: {
 			immediate: true,
 			async handler() {
-				await this.fetchDefenders();
+				await this.fetchTerritory();
 			}
 		}
 	},
 	mounted() {
-		eventBus.on('refreshDevourerDefenders', this.fetchDefenders);
+		eventBus.on('refreshDevourerDefenders', this.fetchTerritory);
 	},
 	beforeUnmount() {
-		eventBus.off('refreshDevourerDefenders', this.fetchDefenders);
+		eventBus.off('refreshDevourerDefenders', this.fetchTerritory);
+		this.territoryRequest++;
 	},
 	methods: {
-		async fetchDefenders() {
-			if (this.isDevourer) {
-				try {
-					const res = await DevourerService.getDefenders(this.dinozData.placeId);
-					this.defendersData = res.defenders;
-					this.attacksLeft = res.attacksLeft;
-				} catch (e) {
-					console.error('Failed to load devourer defenders', e);
+		async fetchTerritory() {
+			const request = ++this.territoryRequest;
+			const context = this.territoryContext;
+			this.territory = null;
+			if (!context) return;
+			try {
+				const data = await DevourerService.getTerritory(this.dinozData.placeId);
+				if (request === this.territoryRequest && context === this.territoryContext) {
+					this.territory = { context, data };
 				}
-			} else {
-				this.defendersData = null;
+			} catch {
+				if (request === this.territoryRequest) console.error('Failed to load devourer territory');
 			}
 		},
 		changeTimezone(date: Date, ianatz: string) {
@@ -198,14 +201,18 @@ export default defineComponent({
 	margin-bottom: 5px;
 	font-size: 10pt;
 	display: flex;
+	flex-wrap: wrap;
 	align-items: center;
 	justify-content: center;
 	gap: 5px;
 }
 
-.inline-user {
-	display: inline-flex;
-	align-items: center;
+.territory-owner {
+	background-color: #9a4029;
+	color: #fff3b3;
+	border-radius: 4px;
+	padding: 2px 5px;
+	overflow-wrap: anywhere;
 }
 
 .defenders-list {
@@ -219,48 +226,28 @@ export default defineComponent({
 
 .defenders-attacks {
 	font-size: 0.8em;
-	color: #666;
+	color: #402617;
 	text-align: center;
 	font-style: italic;
 }
 
 .defender-dinoz {
-	position: relative;
-	cursor: help;
 	display: flex;
+	flex-direction: column;
 	align-items: center;
-	justify-content: center;
-	width: 50px;
-	height: 50px;
-}
-
-.defender-dinoz :deep(img) {
-	max-width: 100%;
-	max-height: 100%;
-	object-fit: contain;
-}
-
-.defender-tooltip {
-	visibility: hidden;
-	background-color: rgba(0, 0, 0, 0.8);
-	color: #fff;
+	margin: 0;
+	width: 84px;
 	text-align: center;
-	padding: 5px;
-	border-radius: 6px;
-	position: absolute;
-	z-index: 1;
-	bottom: 100%;
-	left: 50%;
-	transform: translateX(-50%);
-	white-space: nowrap;
-	font-size: 12px;
-	opacity: 0;
-	transition: opacity 0.3s;
-	pointer-events: none;
-}
+	font-size: 9pt;
+	overflow-wrap: anywhere;
 
-.defender-dinoz:hover .defender-tooltip {
-	visibility: visible;
-	opacity: 1;
+	:deep(img) {
+		width: 84px;
+		height: 73px;
+		object-fit: contain;
+	}
+	small {
+		display: block;
+	}
 }
 </style>

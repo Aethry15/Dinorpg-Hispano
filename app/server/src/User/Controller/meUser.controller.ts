@@ -8,9 +8,11 @@ import { getMaxXp, orderDinozList } from '@dinorpg/core/utils/dinozUtils.js';
 import { FastifyReply, FastifyRequest } from 'fastify';
 
 import { GameLogType } from '../../../../prisma/index.js';
-import { ACCESS_TOKEN_COOKIE, authCookieOptions } from '../../config/cookie.js';
 import gameConfig from '../../config/game.config.js';
 import { getUserMaxDinoz } from '../../Dinoz/Controller/getActiveDinoz.js';
+import { claimPendingDojoPrizes } from '../../Dojo/Service/pendingDojoPrize.service.js';
+import { claimAnniversaryCandles } from '../../Events/Service/anniversaryCandles.service.js';
+import { claimChristmasDailyTicket } from '../../Events/Service/christmasDailyTicket.service.js';
 import { getEventEdition } from '../../Events/Service/eventTracking.service.js';
 import { getActiveGameEvents } from '../../GameEvent/Service/gameEvent.service.js';
 import { safeCreateGameLog } from '../../Gamelog/Controller/gamelog.controller.js';
@@ -18,13 +20,18 @@ import { prisma } from '../../prisma.js';
 import { incrementUserStat } from '../../Stats/stats.service.js';
 import { isSameDay } from '../../utils/dateHelpers.js';
 import { calculatePlayerCompletion } from '../../utils/user/calculatePlayerCompletion.js';
+import { claimDailyTicket } from '../Service/dailyTicket.service.js';
 
-export async function meUser(req: FastifyRequest, reply: FastifyReply) {
+export async function meUser(req: FastifyRequest, reply: FastifyReply, _officialClock = false) {
 	try {
 		const userId = req.user.id;
 		if (!userId) return reply.code(401).send({ message: 'Authentication required' });
-		const connectedAt = new Date();
+		let connectedAt = new Date();
 		const shouldLogPlayerConnection = await prisma.$transaction(async tx => {
+			// Serialize the date check, inventory increment and lastLogin write for this account.
+			await tx.$queryRaw`SELECT id FROM "User" WHERE id = ${userId}::uuid FOR NO KEY UPDATE`;
+			const [clock] = await tx.$queryRaw<{ at: Date }[]>`SELECT clock_timestamp() AS at`;
+			connectedAt = clock.at;
 			const user = await tx.user.findUnique({
 				where: { id: userId },
 				select: {
@@ -46,56 +53,23 @@ export async function meUser(req: FastifyRequest, reply: FastifyReply) {
 			if (!user) {
 				return false;
 			}
-			const isFirstLoginToday = !user.lastLogin || !isSameDay(connectedAt, user.lastLogin);
+			await claimDailyTicket(tx, userId, connectedAt);
+			await claimChristmasDailyTicket(tx, userId, connectedAt);
+			await claimAnniversaryCandles(tx, userId, connectedAt, true);
+			await claimPendingDojoPrizes(tx, userId);
+			const isFirstLoginToday = connectedAt >= user.lastLogin && !isSameDay(connectedAt, user.lastLogin);
 			if (!isFirstLoginToday) {
 				return false;
 			}
 			// Update completion
-			const completion = await calculatePlayerCompletion(userId);
+			const completion = await calculatePlayerCompletion(userId, tx);
 			await tx.ranking.upsert({
 				where: { userId },
 				update: { completion },
 				create: { userId, completion }
 			});
 			// Update stat
-			await incrementUserStat(StatTracking.P_DAYS, userId, 1);
-			// Give 1 daily ticket
-			await tx.userItems.upsert({
-				where: {
-					itemId_userId: {
-						userId,
-						itemId: Item.DAILY_TICKET
-					}
-				},
-				create: {
-					userId,
-					itemId: Item.DAILY_TICKET,
-					quantity: 1
-				},
-				update: {
-					quantity: { increment: 1 }
-				}
-			});
-			// Give 1 birthday ticket during the anniversary event
-			const isBirthdayActive = getActiveGameEvents(connectedAt).some(event => event.event === GameEvent.BIRTHDAY);
-			if (isBirthdayActive) {
-				await tx.userItems.upsert({
-					where: {
-						itemId_userId: {
-							userId,
-							itemId: Item.CANDLE_CARD
-						}
-					},
-					create: {
-						userId,
-						itemId: Item.CANDLE_CARD,
-						quantity: 1
-					},
-					update: {
-						quantity: { increment: 1 }
-					}
-				});
-			}
+			await incrementUserStat(StatTracking.P_DAYS, userId, 1, tx);
 			// Give firecrackers during the Bastille Day event (14 Juillet)
 			const isBastilleDayActive = getActiveGameEvents(connectedAt).some(
 				event => event.event === GameEvent.BASTILLE_DAY
@@ -273,25 +247,6 @@ export async function meUser(req: FastifyRequest, reply: FastifyReply) {
 				req.log
 			);
 		}
-		if (
-			user.gameRulesAcceptedVersion === GAME_RULES_VERSION &&
-			(req.user as any).gameRulesAcceptedVersion !== GAME_RULES_VERSION
-		) {
-			const token = req.jwt.sign(
-				{
-					id: user.id,
-					name: user.name,
-					role: user.role,
-					gameRulesAcceptedVersion: user.gameRulesAcceptedVersion
-				},
-				{
-					expiresIn: '7d'
-				}
-			);
-			reply.setCookie(ACCESS_TOKEN_COOKIE, token, {
-				...authCookieOptions
-			});
-		}
 		const gold = user.wallets.find(w => w.type === 'GOLD')?.amount ?? 0;
 		const treasureTicket = user.wallets.find(w => w.type === 'TREASURE_TICKET')?.amount ?? 0;
 		const maxDinoz = getUserMaxDinoz({
@@ -301,7 +256,7 @@ export async function meUser(req: FastifyRequest, reply: FastifyReply) {
 		return reply.send({
 			id: user.id,
 			name: user.name,
-			role: user.role,
+			role: req.user.role,
 			clanId: user.clanId,
 			dojoId: user.dojo?.id ?? null,
 			gold,

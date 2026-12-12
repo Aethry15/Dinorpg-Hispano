@@ -1,10 +1,12 @@
 .button {
+	box-sizing: border-box;
 	border: none;
 	position: relative;
 	display: inline-flex;
 	align-items: center;
 	justify-content: center;
 	width: 145px;
+	max-width: 100%;
 	height: 28px;
 	margin-top: 2px;
 	margin-bottom: 2px;
@@ -26,6 +28,53 @@
 	&--disabled {
 		opacity: 0.7;
 	}
+	&--wrap {
+		box-sizing: border-box;
+		height: auto;
+		min-height: 28px;
+		max-width: 100%;
+		padding: 4px 10px;
+		line-height: 1.15;
+		white-space: normal;
+		background-size: 100% 100%;
+
+		& > .content {
+			min-width: 0;
+			overflow-wrap: anywhere;
+		}
+	}
+}
+.button--normal,
+.button--small,
+.button--big {
+	min-width: 0;
+	height: auto;
+	min-height: 28px;
+	padding: 3px 8px;
+	line-height: 1.2;
+	background-size: 100% 100%;
+
+	> .content {
+		min-width: 0;
+		max-width: 100%;
+		overflow-wrap: anywhere;
+
+		img {
+			vertical-align: middle;
+		}
+	}
+}
+.button.button--small {
+	width: 95px;
+	background-image: url('../../assets/button/button_small.webp');
+
+	&:hover {
+		background-image: url('../../assets/button/button_small_hover.webp');
+	}
+}
+.button:focus-visible {
+	outline: 2px solid #71391f;
+	outline-offset: 2px;
 }
 .button:hover {
 	background-image: url('../../assets/button/button_hover.webp');
@@ -46,17 +95,4 @@
 }
 .bSmall:hover {
 	background-image: url('../../assets/button/button_small_hover.webp');
-}
-.helpButton {
-	background-image: url('../../assets/button/button_help.gif');
-	width: 95px;
-	height: 50px;
-	display: flex;
-	justify-content: center;
-	align-items: flex-end;
-	box-sizing: border-box;
-	padding-bottom: 4px;
-}
-.helpButton:hover {
-	background-image: url('../../assets/button/button_help_hover.gif');
 }

@@ -1,3 +1,4 @@
+import { isPepperMission } from '@dinorpg/core/models/missions/data/pepper.missions.js';
 import type { DinozMissionDetailResponse, DinozMissionStatus } from '@dinorpg/core/models/missions/missionResponse.js';
 
 import type { Prisma } from '../../../../prisma/index.js';
@@ -5,6 +6,7 @@ import { resolveDisplayedMissionGoal } from '../Service/missionCurrent.service.j
 import { assertOwnedDinoz } from './mission.access.js';
 import { getMissionDefinitionByKey } from './mission.registry.js';
 import { checkMissionStartCondition } from './mission.startConditions.js';
+import { assertPepperAccess } from './pepperMission.access.js';
 
 type MissionTransaction = Prisma.TransactionClient;
 
@@ -18,6 +20,9 @@ export async function getDinozMissionDetail(
 ): Promise<DinozMissionDetailResponse> {
 	const dinoz = await assertOwnedDinoz(tx, params.userId, params.dinozId);
 	const definition = getMissionDefinitionByKey(params.missionKey);
+	const pepper = isPepperMission(params.missionKey)
+		? await assertPepperAccess(tx, params.userId, params.dinozId)
+		: null;
 	const savedMission = await tx.dinozMissions.findUnique({
 		where: {
 			missionKey_dinozId: {
@@ -62,6 +67,7 @@ export async function getDinozMissionDetail(
 		const currentGoalIndex = savedMission.progression;
 		const persistedCurrentGoal = definition.goals[currentGoalIndex] ?? null;
 		const displayedGoal = resolveDisplayedMissionGoal({
+			missionKey: definition.key,
 			goals: definition.goals,
 			currentGoalIndex,
 			currentGoal: persistedCurrentGoal,
@@ -85,10 +91,12 @@ export async function getDinozMissionDetail(
 			currentGoal: displayedGoal.currentGoal
 		};
 	}
-	const isUnlocked = await checkMissionStartCondition(tx, {
-		dinoz,
-		condition: definition.condition
-	});
+	const isUnlocked =
+		(definition.key !== 'mcapt5' || pepper?.stage === 18) &&
+		(await checkMissionStartCondition(tx, {
+			dinoz,
+			condition: definition.condition
+		}));
 	const status: DinozMissionStatus = isUnlocked ? 'AVAILABLE' : 'LOCKED';
 	return {
 		key: definition.key,

@@ -1,7 +1,7 @@
 import { prisma } from '../../prisma.js';
 
-export async function getDinozToReincarnate(dinozId: number) {
-	return await prisma.dinoz.findUnique({
+export async function getDinozToReincarnate(dinozId: number, db: Pick<typeof prisma, 'dinoz'> = prisma) {
+	return await db.dinoz.findUnique({
 		where: {
 			id: dinozId
 		},
@@ -32,8 +32,8 @@ export async function getDinozToReincarnate(dinozId: number) {
 	});
 }
 
-export async function removeAllMissionsFromDinoz(dinozId: number) {
-	await prisma.dinozMissions.deleteMany({
+export async function removeAllMissionsFromDinoz(dinozId: number, db: Pick<typeof prisma, 'dinozMissions'> = prisma) {
+	await db.dinozMissions.deleteMany({
 		where: { dinozId: dinozId }
 	});
 }

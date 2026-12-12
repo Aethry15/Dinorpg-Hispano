@@ -4,7 +4,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
 import { prisma } from '../../src/prisma.js';
 import buildServer from '../../src/server.js';
-import { createAuthCookie } from '../helpers/auth.js';
+import { createFixturePlayerSession } from '../helpers/player-session.js';
 import { cleanDatabase } from '../helpers/database.js';
 import { createTestDinoz } from '../helpers/factories/dinoz.factory.js';
 import { createTestUser } from '../helpers/factories/user.factory.js';
@@ -49,7 +49,7 @@ describe('Dinoz groups', () => {
 				method: 'POST',
 				url: `/api/dinoz/${follower.id}/follow/${leader.id}`,
 				headers: {
-					cookie: createAuthCookie(server, user)
+					cookie: await createFixturePlayerSession(user.id)
 				}
 			});
 			expect(response.statusCode).toBe(200);
@@ -84,7 +84,7 @@ describe('Dinoz groups', () => {
 				method: 'POST',
 				url: `/api/dinoz/${dinoz.id}/follow/${dinoz.id}`,
 				headers: {
-					cookie: createAuthCookie(server, user)
+					cookie: await createFixturePlayerSession(user.id)
 				}
 			});
 			expect(response.statusCode).toBe(400);
@@ -115,7 +115,7 @@ describe('Dinoz groups', () => {
 				method: 'POST',
 				url: `/api/dinoz/${follower.id}/follow/${leader.id}`,
 				headers: {
-					cookie: createAuthCookie(server, user)
+					cookie: await createFixturePlayerSession(user.id)
 				}
 			});
 			expect(response.statusCode).toBe(400);
@@ -151,7 +151,7 @@ describe('Dinoz groups', () => {
 				method: 'POST',
 				url: `/api/dinoz/${follower.id}/follow/${leader.id}`,
 				headers: {
-					cookie: createAuthCookie(server, user)
+					cookie: await createFixturePlayerSession(user.id)
 				}
 			});
 			expect(response.statusCode).toBe(400);
@@ -198,7 +198,7 @@ describe('Dinoz groups', () => {
 				method: 'POST',
 				url: `/api/dinoz/${follower.id}/follow/${secondLeader.id}`,
 				headers: {
-					cookie: createAuthCookie(server, user)
+					cookie: await createFixturePlayerSession(user.id)
 				}
 			});
 			expect(response.statusCode).toBe(400);
@@ -256,7 +256,7 @@ describe('Dinoz groups', () => {
 				method: 'POST',
 				url: `/api/dinoz/${rejectedFollower.id}/follow/${leader.id}`,
 				headers: {
-					cookie: createAuthCookie(server, user)
+					cookie: await createFixturePlayerSession(user.id)
 				}
 			});
 			expect(response.statusCode).toBe(400);
@@ -304,7 +304,7 @@ describe('Dinoz groups', () => {
 				method: 'POST',
 				url: `/api/dinoz/${attackerFollower.id}/follow/${protectedLeader.id}`,
 				headers: {
-					cookie: createAuthCookie(server, attacker)
+					cookie: await createFixturePlayerSession(attacker.id)
 				}
 			});
 			expect(response.statusCode).toBe(400);
@@ -337,7 +337,7 @@ describe('Dinoz groups', () => {
 				method: 'POST',
 				url: `/api/dinoz/${follower.id}/follow/${leader.id}`,
 				headers: {
-					cookie: createAuthCookie(server, user)
+					cookie: await createFixturePlayerSession(user.id)
 				}
 			});
 			expect(response.statusCode).toBe(400);
@@ -378,7 +378,7 @@ describe('Dinoz groups', () => {
 				method: 'POST',
 				url: `/api/dinoz/${follower.id}/follow/${leader.id}`,
 				headers: {
-					cookie: createAuthCookie(server, user)
+					cookie: await createFixturePlayerSession(user.id)
 				}
 			});
 			expect(response.statusCode).toBe(400);
@@ -427,7 +427,7 @@ describe('Dinoz groups', () => {
 				method: 'POST',
 				url: `/api/dinoz/${follower.id}/follow/${leader.id}`,
 				headers: {
-					cookie: createAuthCookie(server, user)
+					cookie: await createFixturePlayerSession(user.id)
 				}
 			});
 			expect(response.statusCode).toBe(400);
@@ -476,7 +476,7 @@ describe('Dinoz groups', () => {
 				method: 'POST',
 				url: `/api/dinoz/${follower.id}/follow/${leader.id}`,
 				headers: {
-					cookie: createAuthCookie(server, user)
+					cookie: await createFixturePlayerSession(user.id)
 				}
 			});
 			expect(response.statusCode).toBe(400);
@@ -527,7 +527,7 @@ describe('Dinoz groups', () => {
 				method: 'POST',
 				url: `/api/dinoz/${follower.id}/unfollow`,
 				headers: {
-					cookie: createAuthCookie(server, user)
+					cookie: await createFixturePlayerSession(user.id)
 				}
 			});
 			expect(response.statusCode).toBe(200);
@@ -580,7 +580,7 @@ describe('Dinoz groups', () => {
 				method: 'POST',
 				url: `/api/dinoz/${follower.id}/unfollow`,
 				headers: {
-					cookie: createAuthCookie(server, attacker)
+					cookie: await createFixturePlayerSession(attacker.id)
 				}
 			});
 			expect(response.statusCode).toBe(400);
@@ -634,7 +634,7 @@ describe('Dinoz groups', () => {
 				method: 'POST',
 				url: `/api/dinoz/${leader.id}/disband`,
 				headers: {
-					cookie: createAuthCookie(server, user)
+					cookie: await createFixturePlayerSession(user.id)
 				}
 			});
 			expect(response.statusCode).toBe(200);
@@ -694,7 +694,7 @@ describe('Dinoz groups', () => {
 				method: 'POST',
 				url: `/api/dinoz/${leader.id}/disband`,
 				headers: {
-					cookie: createAuthCookie(server, attacker)
+					cookie: await createFixturePlayerSession(attacker.id)
 				}
 			});
 			expect(response.statusCode).toBe(400);
@@ -748,7 +748,7 @@ describe('Dinoz groups', () => {
 				method: 'POST',
 				url: `/api/dinoz/${newLeader.id}/change/${currentLeader.id}`,
 				headers: {
-					cookie: createAuthCookie(server, user)
+					cookie: await createFixturePlayerSession(user.id)
 				}
 			});
 			expect(response.statusCode).toBe(200);
@@ -818,7 +818,7 @@ describe('Dinoz groups', () => {
 				method: 'POST',
 				url: `/api/dinoz/${standalone.id}/change/${target.id}`,
 				headers: {
-					cookie: createAuthCookie(server, user)
+					cookie: await createFixturePlayerSession(user.id)
 				}
 			});
 			expect(response.statusCode).toBe(400);
@@ -888,7 +888,7 @@ describe('Dinoz groups', () => {
 				method: 'POST',
 				url: `/api/dinoz/${newLeader.id}/change/${currentLeader.id}`,
 				headers: {
-					cookie: createAuthCookie(server, user)
+					cookie: await createFixturePlayerSession(user.id)
 				}
 			});
 			expect(response.statusCode).toBe(400);
@@ -955,7 +955,7 @@ describe('Dinoz groups', () => {
 				method: 'POST',
 				url: `/api/dinoz/${follower.id}/change/${leader.id}`,
 				headers: {
-					cookie: createAuthCookie(server, attacker)
+					cookie: await createFixturePlayerSession(attacker.id)
 				}
 			});
 			expect(response.statusCode).toBe(400);
@@ -1019,7 +1019,7 @@ describe('Dinoz groups', () => {
 			method: 'POST',
 			url: `/api/dinoz/${futureLeader.id}/change/${unrelatedDinoz.id}`,
 			headers: {
-				cookie: createAuthCookie(server, user)
+				cookie: await createFixturePlayerSession(user.id)
 			}
 		});
 		expect(response.statusCode).toBe(400);

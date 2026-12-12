@@ -37,25 +37,35 @@ import { Item, itemList } from '@dinorpg/core/models/items/itemList.js';
 import { NewsType } from '@dinorpg/core/models/news/news.js';
 import { NotificationType } from '@dinorpg/core/models/notif/notifType.js';
 import { Skill } from '@dinorpg/core/models/skills/skillList.js';
+import { ExpectedError } from '@dinorpg/core/models/utils/expectedError.js';
 
+import { DinozState, type Prisma } from '../../../prisma/index.js';
+import gameConfig from '../config/game.config.js';
+import {
+	completeDojoSettlement,
+	freezeDojoSettlement,
+	lockDojoEdition,
+	MIN_DOJO_TEAMS,
+	transferDojoReserve
+} from '../Dojo/Service/dojoBalance.service.js';
 import { getDinozForDojoFight } from '../Dojo/Service/dojoTest.service.js';
+import { deliverDojoItem } from '../Dojo/Service/pendingDojoPrize.service.js';
 import { calculateFightBetweenPlayers } from '../Fight/Service/fight.service.js';
-import { addItemToInventory } from '../Inventory/Controller/addItem.controller.js';
 import { dischargeDinozScale } from '../Inventory/Controller/dischargeDinozScale.controller.js';
 import { removeItemFromDinoz } from '../Inventory/Controller/removeItemFromDinoz.controller.js';
 import { newsService } from '../News/Service/news.service.js';
+import { publishOfficialEventNews } from '../News/Service/officialEventNews.service.js';
 import { newNotif } from '../Notification/Service/notification.service.js';
 import { prisma } from '../prisma.js';
-import { addMoney, addTreasureTicket } from '../User/Controller/money.controller.js';
+import { addMoney, addTreasureTicketTx } from '../User/Controller/money.controller.js';
 import type { FightRules } from '../utils/fight/fight.mapper.js';
 import { grantTournamentPrize } from './tournamentRewards.js';
 
-export function generateTournamentFormat(): {
+export function generateTournamentFormat(teamSize = Math.floor(Math.random() * 5) + 2): {
 	teamSize: number;
 	raceMinimum: number;
 	teamRace: RaceEnum[];
 } {
-	const teamSize = Math.floor(Math.random() * 5) + 2;
 	const raceMinimum = teamSize;
 
 	const minRaces = 1.5 * teamSize;
@@ -176,6 +186,10 @@ export function getNextMondayMidnightUtc(date: Date): Date {
 // ---------------------------------------------------------------------------
 
 export class TournamentManager {
+	static canCreateEdition(): boolean {
+		return gameConfig.world.allowNewInterdojoEditions;
+	}
+
 	static calculateNextScheduledMatch(
 		tournamentDate: Date,
 		lastFightStep: number | null,
@@ -226,23 +240,29 @@ export class TournamentManager {
 		return upcoming ?? tournamentEndDate;
 	}
 
-	static async getCurrentTournamentState(prismaClient = prisma): Promise<TournamentState | null> {
+	static async getCurrentTournamentState(
+		prismaClient: typeof prisma | Prisma.TransactionClient = prisma
+	): Promise<TournamentState | null> {
 		return TournamentManager.getCurrentTournament(prismaClient);
 	}
 
-	static async getCurrentTournament(prismaClient = prisma): Promise<TournamentState | null> {
+	static async getCurrentTournament(
+		prismaClient: typeof prisma | Prisma.TransactionClient = prisma
+	): Promise<TournamentState | null> {
 		const currentDate = new Date();
 		const tournament = await prismaClient.tournament.findFirst({ orderBy: { date: 'desc' } });
 		if (!tournament) return null;
+		const [settlement] = await prismaClient.$queryRaw<{ cancelled: boolean }[]>`
+			SELECT "cancelled" FROM "DojoSettlement" WHERE "tournamentId" = ${tournament.id}::uuid`;
 
 		const qualificationStart = new Date(tournament.date);
 		const qualificationEnd = new Date(tournament.date);
-		qualificationEnd.setDate(qualificationEnd.getDate() + 14); // Durée des qualifications : 2 semaines
+		qualificationEnd.setUTCDate(qualificationEnd.getUTCDate() + 14);
 		const poolsStart = new Date(qualificationEnd);
 		const finalsStart = new Date(poolsStart);
-		finalsStart.setDate(finalsStart.getDate() + 2); // wednesday 00:00
+		finalsStart.setUTCDate(finalsStart.getUTCDate() + 2);
 		const finalsEnd = new Date(finalsStart);
-		finalsEnd.setDate(finalsEnd.getDate() + 5); // next monday 00:00
+		finalsEnd.setUTCDate(finalsEnd.getUTCDate() + 5);
 
 		const PHASE_TOLERANCE_MS = 60_000;
 
@@ -253,6 +273,7 @@ export class TournamentManager {
 		else if (currentDate >= finalsStart && currentDate < finalsEnd) phase = TournamentPhase.FINALS;
 		else if (currentDate >= finalsEnd) phase = TournamentPhase.ENDED;
 
+		if (settlement?.cancelled) phase = TournamentPhase.ENDED;
 		if (phase !== TournamentPhase.ENDED) {
 			const hasFinalBracket =
 				(await prismaClient.tournamentTeam.count({
@@ -365,15 +386,18 @@ export class TournamentManager {
 			cashPrice?: number;
 		}
 	): Promise<void> {
+		if (!TournamentManager.canCreateEdition()) {
+			throw new ExpectedError('interdojoNewEditionsPaused', { statusCode: 409 });
+		}
 		const existing = await TournamentManager.getCurrentTournament(prismaClient);
-		if (!force && existing && existing.phase !== TournamentPhase.FINALS) return;
+		if (existing && existing.phase !== TournamentPhase.ENDED) return;
 
 		const announcementDate = customOptions?.startDate ? new Date(customOptions.startDate) : new Date();
 		const qualificationStart = getNextMondayMidnightUtc(announcementDate);
 		const qualificationEnd = new Date(qualificationStart.getTime() + 14 * 24 * 3600 * 1000);
 
-		const generated = generateTournamentFormat();
-		const teamSize = customOptions?.teamSize ?? generated.teamSize;
+		const generated = generateTournamentFormat(customOptions?.teamSize);
+		const teamSize = generated.teamSize;
 		const raceMinimum = generated.raceMinimum;
 		const teamRace = generated.teamRace;
 
@@ -381,19 +405,29 @@ export class TournamentManager {
 		const poison = customOptions?.poison ?? Math.random() < 0.5;
 		const levelLimit = customOptions?.levelLimit ?? 50;
 		const cashPrice = customOptions?.cashPrice ?? 0;
-		const tournament = await prismaClient.tournament.create({
-			data: {
-				date: qualificationStart,
-				formatName: 'custom',
-				levelLimit,
-				raceMinimum,
-				teamRace: teamRace.join(','),
-				teamSize,
-				cashPrice,
-				poison,
-				itemsAllowed,
-				nextRound: qualificationEnd
+		if (cashPrice !== 0) throw new ExpectedError('dojoUnfundedPrizePool', { statusCode: 409 });
+		const tournament = await prismaClient.$transaction(async tx => {
+			await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended('dojo:new-edition', 0))`;
+			const current = await TournamentManager.getCurrentTournament(tx);
+			if (current && current.phase !== TournamentPhase.ENDED) {
+				throw new ExpectedError('dojoEditionAlreadyOpen', { statusCode: 409 });
 			}
+			const edition = await tx.tournament.create({
+				data: {
+					date: qualificationStart,
+					formatName: 'custom',
+					levelLimit,
+					raceMinimum,
+					teamRace: teamRace.join(','),
+					teamSize,
+					cashPrice,
+					poison,
+					itemsAllowed,
+					nextRound: qualificationEnd
+				}
+			});
+			await transferDojoReserve(tx, edition.id);
+			return edition;
 		});
 
 		// Reset dojo qualification rankings and challenge history for the new tournament
@@ -413,41 +447,52 @@ export class TournamentManager {
 		await prismaClient.dojoOpponents.deleteMany({});
 		await prismaClient.dojoTeam.deleteMany({});
 
-		const slug = `tournament-${announcementDate.getFullYear()}-${String(announcementDate.getMonth() + 1).padStart(2, '0')}-${String(announcementDate.getDate()).padStart(2, '0')}-${Date.now()}`;
-
-		const params = JSON.stringify({
-			edition: tournament.id,
-			formatName: tournament.formatName,
-			startDate: qualificationStart.toISOString(),
-			endDate: qualificationEnd.toISOString(),
-			teamSize: tournament.teamSize,
-			raceMinimum: tournament.raceMinimum,
-			races: tournament.teamRace,
-			levelLimit: tournament.levelLimit,
-			poison: tournament.poison,
-			itemsAllowed: tournament.itemsAllowed
+		const publication = await publishOfficialEventNews(
+			'dojo-start',
+			tournament.id,
+			announcementDate,
+			prismaClient
+		).catch(error => {
+			console.error('[Tournament] Failed to publish official start announcement', error);
+			return false;
 		});
+		if (publication === undefined) {
+			const slug = `tournament-${announcementDate.getFullYear()}-${String(announcementDate.getMonth() + 1).padStart(2, '0')}-${String(announcementDate.getDate()).padStart(2, '0')}-${Date.now()}`;
 
-		await newsService.createAdminNews({
-			slug,
-			type: NewsType.TID_START,
-			isPublished: true,
-			publishedAt: announcementDate,
-			translations: [
-				{
-					lang: Language.FR,
-					title: 'news.tournament.start.title',
-					excerpt: `news.tournament.start.excerpt|${params}`,
-					content: `news.tournament.start.content|${params}`
-				},
-				{
-					lang: Language.EN,
-					title: 'news.tournament.start.title',
-					excerpt: `news.tournament.start.excerpt|${params}`,
-					content: `news.tournament.start.content|${params}`
-				}
-			]
-		});
+			const params = JSON.stringify({
+				edition: tournament.id,
+				formatName: tournament.formatName,
+				startDate: qualificationStart.toISOString(),
+				endDate: qualificationEnd.toISOString(),
+				teamSize: tournament.teamSize,
+				raceMinimum: tournament.raceMinimum,
+				races: tournament.teamRace,
+				levelLimit: tournament.levelLimit,
+				poison: tournament.poison,
+				itemsAllowed: tournament.itemsAllowed
+			});
+
+			await newsService.createAdminNews({
+				slug,
+				type: NewsType.TID_START,
+				isPublished: true,
+				publishedAt: announcementDate,
+				translations: [
+					{
+						lang: Language.FR,
+						title: 'news.tournament.start.title',
+						excerpt: `news.tournament.start.excerpt|${params}`,
+						content: `news.tournament.start.content|${params}`
+					},
+					{
+						lang: Language.EN,
+						title: 'news.tournament.start.title',
+						excerpt: `news.tournament.start.excerpt|${params}`,
+						content: `news.tournament.start.content|${params}`
+					}
+				]
+			});
+		}
 
 		// Programmer et activer automatiquement les 8 jobs du tournoi
 		await TournamentManager.scheduleTournamentStepJobs(tournament.id, qualificationStart, prismaClient);
@@ -463,7 +508,33 @@ export class TournamentManager {
 		if (!tournament) return;
 		if (!force && tournament.phase !== TournamentPhase.POOLS) return;
 
-		await TournamentManager.rewardQualification();
+		await TournamentManager.rewardQualification(tournament.id, prismaClient);
+		const teams = await TournamentManager.getEligibleTournamentTeams(tournament.id, prismaClient);
+		if (teams.length < MIN_DOJO_TEAMS) {
+			await prismaClient.$transaction(async tx => {
+				await lockDojoEdition(tx, tournament.id);
+				await freezeDojoSettlement(tx, tournament.id, [], true);
+				await completeDojoSettlement(tx, tournament.id);
+				await tx.jobDefinition.updateMany({
+					where: {
+						key: {
+							in: [
+								TOURNAMENT_POOLS_START_JOB_KEY,
+								TOURNAMENT_POOLS_R1_JOB_KEY,
+								TOURNAMENT_POOLS_R2_JOB_KEY,
+								TOURNAMENT_FINALS_R0_JOB_KEY,
+								TOURNAMENT_FINALS_R1_JOB_KEY,
+								TOURNAMENT_FINALS_R2_JOB_KEY,
+								TOURNAMENT_FINALS_R3_JOB_KEY,
+								TOURNAMENT_FINALS_R4_JOB_KEY
+							]
+						}
+					},
+					data: { enabled: false, nextRunAt: null }
+				});
+			});
+			return;
+		}
 		await TournamentManager.generatePoolBrackets(tournament.id, tournament.schedule.poolsStart, prismaClient);
 
 		const poolsR1Date = new Date(tournament.schedule.poolsStart.getTime() + 12 * 3600 * 1000);
@@ -534,11 +605,22 @@ export class TournamentManager {
 	 * Wednesday 12:00 → Sunday 12:00 UTC — final bracket rounds.
 	 */
 	static async finalsRoundJob(finalsRound: number, prismaClient = prisma, force = false): Promise<void> {
+		const current = await TournamentManager.getCurrentTournament(prismaClient);
+		if (!current || (!force && current.phase !== TournamentPhase.FINALS)) return;
+		await prismaClient.$transaction(
+			async tx => {
+				const stage = 'dojo:final-round:' + current.id;
+				await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${stage}, 0))`;
+				await TournamentManager.runFinalRound(finalsRound, current.id, prismaClient, force);
+			},
+			{ timeout: 120_000 }
+		);
+	}
+
+	private static async runFinalRound(finalsRound: number, tournamentId: string, prismaClient = prisma, force = false) {
 		const tournament = await TournamentManager.getCurrentTournament(prismaClient);
-
-		if (!tournament) return;
-		if (!force && tournament.phase !== TournamentPhase.FINALS) return;
-
+		if (!tournament || tournament.id !== tournamentId || (!force && tournament.phase !== TournamentPhase.FINALS))
+			return;
 		const tournamentStep = FINALS_STEP_OFFSET + finalsRound;
 
 		// A failed reward payout must not replay a final already archived on a previous job run.
@@ -589,17 +671,19 @@ export class TournamentManager {
 
 				if (!leftTeam && !rightTeam) continue;
 
-				await TournamentManager.generateAndSaveFight(
-					dbTournament,
-					leftTeam?.id ?? null,
-					rightTeam?.id ?? null,
-					TournamentPhase.FINALS,
-					tournamentStep,
-					scheduledFor,
-					-1,
-					i,
-					tournament.id,
-					prismaClient
+				await prismaClient.$transaction(tx =>
+					TournamentManager.generateAndSaveFight(
+						dbTournament,
+						leftTeam?.id ?? null,
+						rightTeam?.id ?? null,
+						TournamentPhase.FINALS,
+						tournamentStep,
+						scheduledFor,
+						-1,
+						i,
+						tournament.id,
+						tx
+					)
 				);
 			}
 
@@ -647,17 +731,19 @@ export class TournamentManager {
 
 			if (!left && !right) continue;
 
-			await TournamentManager.generateAndSaveFight(
-				dbTournament,
-				left,
-				right,
-				TournamentPhase.FINALS,
-				tournamentStep,
-				scheduledFor,
-				-1,
-				i,
-				tournament.id,
-				prismaClient
+			await prismaClient.$transaction(tx =>
+				TournamentManager.generateAndSaveFight(
+					dbTournament,
+					left,
+					right,
+					TournamentPhase.FINALS,
+					tournamentStep,
+					scheduledFor,
+					-1,
+					i,
+					tournament.id,
+					tx
+				)
 			);
 		}
 
@@ -701,7 +787,7 @@ export class TournamentManager {
 	// -------------------------------------------------------------------------
 	static readonly HANDLERS = {
 		[TOURNAMENT_INIT_JOB_KEY]: async () => {
-			await TournamentManager.initTournamentJob();
+			if (TournamentManager.canCreateEdition()) await TournamentManager.initTournamentJob();
 			return { disable: true, nextRunAt: null };
 		},
 		[TOURNAMENT_POOLS_START_JOB_KEY]: async () => {
@@ -742,30 +828,63 @@ export class TournamentManager {
 	// Pool Logic
 	// -------------------------------------------------------------------------
 
-	static async generatePoolBrackets(tournamentId: string, poolsStart: Date, prismaClient = prisma): Promise<void> {
-		const alreadyAssigned = await prismaClient.tournamentTeam.count({
-			where: { tournamentId, poolNumber: { not: null } }
-		});
-		if (alreadyAssigned > 0) return;
-
-		const maxTeamsCount = POOL_COUNT * POOL_SIZE;
-
+	private static async getEligibleTournamentTeams(
+		tournamentId: string,
+		prismaClient: typeof prisma | Prisma.TransactionClient = prisma
+	) {
+		const tournament = await prismaClient.tournament.findUniqueOrThrow({ where: { id: tournamentId } });
+		const allowedRaces = new Set(tournament.teamRace.split(',').map(Number));
+		const excluded = new Set<DinozState>([
+			DinozState.frozen,
+			DinozState.sacrificed,
+			DinozState.selling,
+			DinozState.unfreezing
+		]);
 		const teams = await prismaClient.tournamentTeam.findMany({
 			where: { tournamentId },
 			select: {
 				id: true,
-				dojo: {
-					select: {
-						reputation: true,
-						DojoChallengeHistory: {
-							select: { victory: true }
-						}
-					}
-				}
+				dinoz: { select: { userId: true, level: true, raceId: true, state: true } },
+				dojo: { select: { userId: true, reputation: true, DojoChallengeHistory: { select: { victory: true } } } }
 			}
 		});
+		return teams.filter(
+			team =>
+				team.dojo?.userId &&
+				team.dinoz.length === tournament.teamSize &&
+				new Set(team.dinoz.map(dinoz => dinoz.raceId)).size >= tournament.raceMinimum &&
+				team.dinoz.every(
+					dinoz =>
+						dinoz.userId === team.dojo?.userId &&
+						dinoz.level <= tournament.levelLimit &&
+						allowedRaces.has(dinoz.raceId) &&
+						(dinoz.state === null || !excluded.has(dinoz.state))
+				)
+		);
+	}
 
-		if (teams.length === 0) return;
+	static async generatePoolBrackets(tournamentId: string, poolsStart: Date, prismaClient = prisma): Promise<void> {
+		await prismaClient.$transaction(
+			async tx => {
+				await lockDojoEdition(tx, tournamentId);
+				await TournamentManager.generatePoolBracketsTx(tournamentId, poolsStart, tx);
+			},
+			{ timeout: 120_000 }
+		);
+	}
+
+	private static async generatePoolBracketsTx(
+		tournamentId: string,
+		poolsStart: Date,
+		prismaClient: Prisma.TransactionClient
+	) {
+		const alreadyAssigned = await prismaClient.tournamentTeam.count({
+			where: { tournamentId, poolNumber: { not: null } }
+		});
+		if (alreadyAssigned > 0) return;
+		const maxTeamsCount = POOL_COUNT * POOL_SIZE;
+		const teams = await TournamentManager.getEligibleTournamentTeams(tournamentId, prismaClient);
+		if (teams.length < MIN_DOJO_TEAMS) return;
 
 		const teamsWithScore = teams.map(team => {
 			const reputation = team.dojo?.reputation ?? 0;
@@ -858,14 +977,30 @@ export class TournamentManager {
 		const tournament = await TournamentManager.getCurrentTournament(prismaClient);
 		if (!tournament) return;
 
+		await prismaClient.$transaction(
+			async tx => {
+				await lockDojoEdition(tx, tournament.id);
+				const archived = await tx.fightArchive.count({ where: { tournamentId: tournament.id, tournamentStep: round } });
+				if (archived) return;
+				await TournamentManager.schedulePoolRoundTx(round, tournament.id, tx);
+			},
+			{ timeout: 120_000 }
+		);
+	}
+
+	private static async schedulePoolRoundTx(
+		round: number,
+		tournamentId: string,
+		prismaClient: Prisma.TransactionClient
+	) {
 		const dbTournament = await prismaClient.tournament.findUniqueOrThrow({
-			where: { id: tournament.id },
+			where: { id: tournamentId },
 			select: { poison: true, itemsAllowed: true }
 		});
 
 		const prevRound = round - 1;
-		const winners = await TournamentManager.getWinnersFromRound(prevRound, tournament.id, prismaClient);
-		const losers = await TournamentManager.getLosersFromRound(prevRound, tournament.id, prismaClient);
+		const winners = await TournamentManager.getWinnersFromRound(prevRound, tournamentId, prismaClient);
+		const losers = await TournamentManager.getLosersFromRound(prevRound, tournamentId, prismaClient);
 
 		const scheduledFor = new Date();
 
@@ -885,7 +1020,7 @@ export class TournamentManager {
 					scheduledFor,
 					poolNumber,
 					plan.matchNumber,
-					tournament.id,
+					tournamentId,
 					prismaClient
 				);
 				await TournamentManager.applyPoolResult(leftTeamId, rightTeamId, plan, prismaClient);
@@ -940,7 +1075,7 @@ export class TournamentManager {
 	static async getWinnersFromRound(
 		round: number,
 		tournamentId: string,
-		prismaClient = prisma
+		prismaClient: typeof prisma | Prisma.TransactionClient = prisma
 	): Promise<RawTournamentMatch[]> {
 		const fights = await prismaClient.fightArchive.findMany({
 			where: { tournamentId, tournamentStep: round },
@@ -961,7 +1096,7 @@ export class TournamentManager {
 	static async getLosersFromRound(
 		round: number,
 		tournamentId: string,
-		prismaClient = prisma
+		prismaClient: typeof prisma | Prisma.TransactionClient = prisma
 	): Promise<RawTournamentMatch[]> {
 		const fights = await prismaClient.fightArchive.findMany({
 			where: { tournamentId, tournamentStep: round },
@@ -997,7 +1132,7 @@ export class TournamentManager {
 		leftTeamId: string | null,
 		rightTeamId: string | null,
 		plan: PoolMatchPlan,
-		prismaClient = prisma
+		prismaClient: typeof prisma | Prisma.TransactionClient = prisma
 	): Promise<void> {
 		if (!leftTeamId || !rightTeamId) {
 			const realTeamId = leftTeamId ?? rightTeamId;
@@ -1051,7 +1186,7 @@ export class TournamentManager {
 		poolNumber: number,
 		matchNumber: number,
 		tournamentId: string,
-		prismaClient = prisma
+		prismaClient: typeof prisma | Prisma.TransactionClient = prisma
 	): Promise<boolean> {
 		const isBye = !team1Id || !team2Id;
 		const leftWonBye = !team1Id ? false : true;
@@ -1199,7 +1334,7 @@ export class TournamentManager {
 				),
 				steps: fight.steps ? JSON.stringify(fight.steps) : '[]',
 				seed: fight.seed,
-				result: fight.outcome === FightOutcome.AttackerWin,
+				result: leftWon,
 				tournamentStep: round,
 				Tournament: { connect: { id: tournamentId } },
 				metadata: JSON.stringify(metadata),
@@ -1216,10 +1351,10 @@ export class TournamentManager {
 					const itemRef = itemList[itemUsed];
 					const isPermanentItem = itemUsed === Item.GOLDEN_NAPODINO || itemUsed === Item.BAMBOO_FRIEND;
 					if (itemRef && itemRef.itemType === ItemType.CLASSIC && !isPermanentItem) {
-						await removeItemFromDinoz(fighter.dinozId, itemUsed);
+						await removeItemFromDinoz(fighter.dinozId, itemUsed, prismaClient);
 					}
 					if (itemUsed === Item.SCALE && fighter.dinozId) {
-						await dischargeDinozScale(fighter.dinozId);
+						await dischargeDinozScale(fighter.dinozId, prismaClient);
 					}
 				}
 			}
@@ -1320,96 +1455,66 @@ export class TournamentManager {
 			.filter((t): t is { teamId: string; dojoId: string | null } => !!t.teamId);
 	}
 
-	private static async rewardQualification() {
-		const rankings = await prisma.ranking.findMany({
-			where: {
-				dojo: {
-					gt: 1
-				}
-			},
-			select: {
-				dojo: true,
-				user: {
-					select: {
-						id: true,
-						name: true
+	private static async rewardQualification(tournamentId: string, prismaClient = prisma) {
+		const rankings = await prismaClient.ranking.findMany({
+			where: { dojo: { gt: 1 } },
+			select: { dojo: true, userId: true }
+		});
+		for (const { userId, dojo: score } of rankings) {
+			if (!userId) continue;
+			await prismaClient.$transaction(async tx => {
+				await tx.$queryRaw`SELECT id FROM "User" WHERE id = ${userId}::uuid FOR NO KEY UPDATE`;
+				const claimed = await tx.$executeRaw`
+					INSERT INTO "DojoQualificationPayment" ("tournamentId", "userId", "score")
+					VALUES (${tournamentId}::uuid, ${userId}::uuid, ${score}) ON CONFLICT DO NOTHING`;
+				if (!claimed) return;
+				const gold = score >= 2500 ? 225000 : score >= 2000 ? 125000 : score >= 1000 ? 50000 : 0;
+				const tickets = Math.floor(score / 25);
+				const rewards: Array<{ rewardType: RewardEnum; value: number; quantity?: number }> = [
+					{ rewardType: RewardEnum.GOLD, value: gold },
+					{ rewardType: RewardEnum.TREASURE_TICKET, value: tickets }
+				];
+				if (gold) await addMoney(userId, gold, tx);
+				if (tickets) await addTreasureTicketTx(tx, userId, tickets);
+				const items = score >= 2500 ? [Item.BOX_EPIC, Item.GOLDEN_NAPODINO] : score >= 2000 ? [Item.BOX_EPIC] : [];
+				for (const itemId of items) {
+					if (await deliverDojoItem(tx, tournamentId, userId, 'qualification', itemId, 1)) {
+						rewards.push({ rewardType: RewardEnum.ITEM, value: itemId, quantity: 1 });
 					}
 				}
-			}
-		});
-
-		for (const rank of rankings) {
-			if (!rank.user?.id) continue;
-
-			const userId = rank.user.id;
-			const score = rank.dojo;
-
-			const promises: Promise<unknown>[] = [];
-			const notifRewards: Array<{ rewardType: RewardEnum; value: unknown; quantity?: number }> = [];
-
-			let totalGold = 0;
-			let treasureTickets = Math.floor(score / 25);
-
-			if (score >= 1000) {
-				totalGold += 50000;
-			}
-			if (score >= 2000) {
-				totalGold += 75000;
-				promises.push(addItemToInventory(userId, Item.BOX_EPIC, 1));
-				notifRewards.push({ rewardType: RewardEnum.ITEM, value: Item.BOX_EPIC, quantity: 1 });
-			}
-			if (score >= 2500) {
-				totalGold += 100000;
-				promises.push(addItemToInventory(userId, Item.GOLDEN_NAPODINO, 1));
-				notifRewards.push({ rewardType: RewardEnum.ITEM, value: Item.GOLDEN_NAPODINO, quantity: 1 });
-			}
-			promises.push(addTreasureTicket(userId, treasureTickets));
-			notifRewards.unshift({ rewardType: RewardEnum.TREASURE_TICKET, value: treasureTickets });
-			promises.push(addMoney(userId, totalGold));
-			notifRewards.unshift({ rewardType: RewardEnum.GOLD, value: totalGold });
-
-			promises.push(newNotif(userId, NotificationType.NEW_REWARD, JSON.stringify(notifRewards)));
-
-			await Promise.all(promises);
+				await tx.notification.create({
+					data: { userId, type: NotificationType.NEW_REWARD, content: JSON.stringify(rewards) }
+				});
+			});
 		}
 	}
 
 	private static async rewardTournament(tournamentId: string, prismaClient = prisma) {
-		const tournament = await prismaClient.tournament.findUniqueOrThrow({
-			where: { id: tournamentId },
-			select: { cashPrice: true }
-		});
-
-		// Rangs 1-32 : classement de la phase finale
 		const finalsRanking = await TournamentManager.getFinalsEliminationRanking(tournamentId, prismaClient);
-		await TournamentManager.createTournamentEndNews(tournamentId, finalsRanking, prismaClient);
-		// Rangs 33-48 : perdants 1-2 (M5, round pool 2)
 		const oneTwoLosers = await TournamentManager.getPoolEliminatedTeams(2, 5, tournamentId, prismaClient);
-		// Rangs 49-64 : perdants 0-2 (M4, round pool 1)
 		const zeroTwoLosers = await TournamentManager.getPoolEliminatedTeams(1, 4, tournamentId, prismaClient);
-
-		const fullRanking = [...finalsRanking, ...oneTwoLosers, ...zeroTwoLosers];
-
-		const users: string[] = [];
-		for (const entry of fullRanking) {
-			if (!entry.dojoId) continue;
-			const user = await prismaClient.dojo.findUnique({
-				where: { id: entry.dojoId },
-				select: { userId: true }
-			});
-			if (user) users.push(user.userId);
+		const ranking = new Set<string>();
+		for (const { dojoId } of [...finalsRanking, ...oneTwoLosers, ...zeroTwoLosers]) {
+			if (!dojoId) continue;
+			const dojo = await prismaClient.dojo.findUnique({ where: { id: dojoId }, select: { userId: true } });
+			if (dojo) ranking.add(dojo.userId);
 		}
-
-		// Each player payment is committed atomically and exactly once per tournament.
-		// A retry resumes missing payments without granting duplicate gold, items or notifications.
-		const rewardedUsers = new Set<string>();
-		let rank = 0;
-		for (const userId of users) {
-			if (rewardedUsers.has(userId)) continue;
-			rewardedUsers.add(userId);
-			rank++;
-			await grantTournamentPrize({ tournamentId, userId, rank, cashPrice: tournament.cashPrice }, prismaClient);
+		const assigned = await prismaClient.tournamentTeam.count({ where: { tournamentId, poolNumber: { not: null } } });
+		if (assigned < MIN_DOJO_TEAMS || ranking.size !== assigned) {
+			throw new Error('Dojo final ranking does not account for every eligible team');
 		}
+		const settlement = await prismaClient.$transaction(async tx => {
+			await lockDojoEdition(tx, tournamentId);
+			return freezeDojoSettlement(tx, tournamentId, [...ranking], false);
+		});
+		for (const [position, userId] of settlement.ranking.entries()) {
+			await grantTournamentPrize(
+				{ tournamentId, userId, rank: position + 1, cashPrice: settlement.base },
+				prismaClient
+			);
+		}
+		await prismaClient.$transaction(tx => completeDojoSettlement(tx, tournamentId));
+		await TournamentManager.createTournamentEndNews(tournamentId, finalsRanking, prismaClient);
 	}
 
 	private static async createTournamentEndNews(
@@ -1450,6 +1555,13 @@ export class TournamentManager {
 
 		const now = new Date();
 		const publishedAt = new Date(now.getTime() + 12 * 3600 * 1000);
+		const publication = await publishOfficialEventNews('dojo-end', tournamentId, publishedAt, prismaClient).catch(
+			error => {
+				console.error('[Tournament] Failed to publish official end announcement', error);
+				return false;
+			}
+		);
+		if (publication !== undefined) return;
 		const slug = `tournament-end-${tournamentId}-${now.getFullYear()}-${now.getMonth() + 1}-${now.getDate()}`;
 		const params = JSON.stringify({
 			winner: winnerName,

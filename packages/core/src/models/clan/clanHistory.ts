@@ -12,6 +12,9 @@
  * SPDX-License-Identifier: AGPL-3.0-or-later
  */
 import { ClanHistoryType } from '../enums/ClanHistoryType.js';
+import type { ClanBattleLoss } from './clanBattle.js';
+
+export const CLAN_HISTORY_PAGE_SIZE = 20;
 
 export interface ClanHistory {
 	id: number;
@@ -20,5 +23,32 @@ export interface ClanHistory {
 	type: ClanHistoryType;
 	authorId: string | null;
 	authorMessage: string;
-	author: any;
+	author: { name: string; leaderOf: { id: number } | null } | null;
+}
+
+interface ClanHistoryWar {
+	id: number;
+	date: Date;
+	battleId: number;
+	leftClan: string;
+	rightClan: string;
+}
+
+export type ClanHistoryEntry =
+	| (ClanHistory & { kind: 'member' })
+	| (ClanHistoryWar & {
+			kind: 'fight';
+			attacker: string;
+			defender: string;
+			attackerWon: boolean;
+			fighters: number;
+			x: number;
+			y: number;
+			losses: (ClanBattleLoss & { name: string | null })[];
+	  })
+	| (ClanHistoryWar & { kind: 'result'; leftScore: number; rightScore: number });
+
+export interface ClanHistoryPage {
+	history: ClanHistoryEntry[];
+	count: number;
 }

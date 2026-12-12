@@ -31,11 +31,14 @@ export async function changeUserPassword(
 		throw new ExpectedError('Ancien mot de passe incorrect');
 	}
 	const hashedPassword = await bcrypt.hash(newPassword, SALT_ROUNDS);
-	await prisma.user.update({
-		where: { id: userId },
+	const changed = await prisma.user.updateMany({
+		where: { id: userId, password: user.password },
 		data: {
 			password: hashedPassword
 		}
 	});
+	if (changed.count !== 1) {
+		throw new ExpectedError('Ancien mot de passe incorrect');
+	}
 	return reply.status(204).send();
 }

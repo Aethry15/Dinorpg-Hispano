@@ -20,6 +20,7 @@
 			</router-link>
 			<div class="title">
 				<span class="dinozName">{{ dinozData.name }}</span>
+				<ClanEggRankBadge :rank="dinozData.clanEggRank" />
 			</div>
 			<router-link v-if="nextId" :to="{ name: 'DinozPage', params: { id: nextId } }" class="see-button">
 				<img :src="getImgURL('background', 'right')" />
@@ -32,7 +33,7 @@
 					:life="dinozData.life / dinozData.maxLife"
 					flip
 					:race="dinozData.race.raceId"
-					:key="dinozAnimationKey"
+					:key="dinozData.id"
 					:isFrozen="dinozData.state === 'frozen' || dinozData.state === 'unfreezing'"
 				/>
 				<template #fallback> <Loading /> </template>
@@ -62,17 +63,18 @@ import DinozElements from './DinozElements.vue';
 import DinozBars from './DinozBars.vue';
 import DinozEquip from './DinozEquip.vue';
 import DinozStatus from './DinozStatus.vue';
+import ClanEggRankBadge from './ClanEggRankBadge.vue';
 import TitleHeader from '../utils/TitleHeader.vue';
 import type DinozAnimation from './DinozAnimation.vue';
 import { DINOZ_STATE } from '@dinorpg/core/models/dinoz/dinozState.js';
 import { orderDinozList } from '@dinorpg/core/utils/dinozUtils.js';
-import { gameConfigStore } from '../../store/gameConfigStore.ts';
-import { getGameTheme } from '../../config/gameTheme.config.ts';
+import { DEFAULT_GAME_THEME } from '../../config/gameTheme.config.ts';
 import { localStore } from '../../store/localStore.js';
 
 export default defineComponent({
 	name: 'DinozDisplay',
 	components: {
+		ClanEggRankBadge,
 		DinozElements,
 		DinozBars,
 		DinozEquip,
@@ -99,15 +101,6 @@ export default defineComponent({
 		nextId(): number | null {
 			return this.getDinozId(1);
 		},
-		dinozAnimationKey(): string {
-			return [
-				this.dinozData.id,
-				this.dinozData.display,
-				this.dinozData.life,
-				this.dinozData.maxLife,
-				this.dinozData.state ?? 'active'
-			].join('-');
-		},
 		isFrozen(): boolean {
 			return this.dinozData.state === DINOZ_STATE.frozen || this.dinozData.state === DINOZ_STATE.unfreezing;
 		},
@@ -118,10 +111,8 @@ export default defineComponent({
 			return orderDinozList(activeDinoz, { keepFollowersAfterLeader: true });
 		},
 		themeStyle(): StyleValue {
-			const config = gameConfigStore();
-			const theme = getGameTheme(config.theme);
 			return {
-				'--dinoz-bg': `url("${theme.dinoz}")`
+				'--dinoz-bg': `url("${DEFAULT_GAME_THEME.dinoz}")`
 			};
 		},
 		isMobileDetailsDown(): boolean {
@@ -228,6 +219,7 @@ export default defineComponent({
 		display: flex;
 		justify-content: center;
 		align-items: center;
+		gap: 4px;
 		font-size: 15pt;
 		font-weight: bold;
 		text-transform: uppercase;

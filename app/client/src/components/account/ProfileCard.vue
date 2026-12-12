@@ -57,10 +57,6 @@
 					<h2>{{ profile.name }}</h2>
 					<div class="tags">
 						<span v-if="profile.language">🌍 {{ profile.language }}</span>
-						<span v-if="profile.gender === 'MALE'"><img :src="getImgURL('icons', 'male')" alt="Male" /></span>
-						<span v-if="profile.gender === 'FEMALE'"><img :src="getImgURL('icons', 'female')" alt="Female" /></span>
-						<span v-if="profile.gender === 'OTHER'"></span>
-						<span v-if="profile.age">🎂 {{ profile.age }} ans</span>
 					</div>
 				</div>
 			</div>

@@ -43,6 +43,7 @@ export type MarketOffer = {
 	endDate: string;
 	dinozId: number | null;
 	dinozDetails?: string | null;
+	demyomRestricted?: boolean;
 	total: number;
 	status: 'ONGOING' | 'ENDED' | 'CLAIMED';
 	seller: MarketUser | null;

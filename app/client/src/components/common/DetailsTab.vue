@@ -81,7 +81,33 @@
 					</td>
 				</template>
 			</tr>
+			<!-- Abilities of the rank of the egg it hatched from: no element, so the neutral one. -->
+			<tr v-for="perk in rankPerks" :key="'rank-' + perk" class="rank-perk">
+				<td class="name">
+					<Tippy theme="normal">
+						<img :src="getImgURL('elements', 'elem_void')" :alt="$t('clanBattle.eggPerkElement')" />
+						<p>{{ $t(`clanBattle.eggPerkName${perk}`) }}</p>
+						<template #content>
+							<h1 v-html="formatContent($t(`clanBattle.eggPerkName${perk}`))" />
+							<p v-html="formatContent($t(`clanBattle.eggPerk${perk}`))" />
+							<hr />
+							<p v-html="formatContent($t('clanBattle.eggPerkFrom', { rank: dinozData.clanEggRank }))" />
+						</template>
+					</Tippy>
+				</td>
+				<td class="type">
+					<Tippy theme="normal">
+						{{ dinozData.clanEggRank }}
+						<template #content>
+							<h1 v-html="formatContent($t('clanBattle.eggRankTitle', { rank: dinozData.clanEggRank }))" />
+							<p v-html="formatContent($t('clanBattle.eggPerkFrom', { rank: dinozData.clanEggRank }))" />
+						</template>
+					</Tippy>
+				</td>
+				<td v-if="hasAmulst()" class="state" />
+			</tr>
 		</DZTable>
+		<CapturedMonsters v-if="dinozData.capturedMonsters?.length" :monsters="dinozData.capturedMonsters" />
 		<p class="title">
 			{{ $t('dinozPage.details.statistics') }}
 		</p>
@@ -306,12 +332,15 @@ import { toSkillDetails } from '@dinorpg/core/models/skills/toSkillDetails.js';
 import DZSelect from '../utils/DZSelect.vue';
 import DZTable from '../utils/DZTable.vue';
 import DZRadio from '../utils/DZRadio.vue';
+import CapturedMonsters from '../dinoz/CapturedMonsters.vue';
 import { TIME_BASE } from '@dinorpg/core/utils/fightConstants.js';
+import { CLAN_EGG_RANK_PERKS, isClanEggRank, type ClanEggRank } from '@dinorpg/core/models/clan/clanEgg.js';
 
 export default defineComponent({
 	name: 'DetailsTab',
 	props: { dinozData: { type: Object as PropType<DinozFiche>, required: true } },
 	components: {
+		CapturedMonsters,
 		SkillTooltip,
 		DZSelect,
 		DZTable,
@@ -345,6 +374,13 @@ export default defineComponent({
 				{ label: this.$t('dinozPage.details.sort.state'), value: 'State' }
 			]
 		};
+	},
+	computed: {
+		/** Abilities of the rank of the egg the Dinoz hatched from, if any. */
+		rankPerks(): readonly ClanEggRank[] {
+			const rank = this.dinozData.clanEggRank;
+			return isClanEggRank(rank) ? CLAN_EGG_RANK_PERKS[rank] : [];
+		}
 	},
 	methods: {
 		async changeState(skill: SkillDetails): Promise<void> {

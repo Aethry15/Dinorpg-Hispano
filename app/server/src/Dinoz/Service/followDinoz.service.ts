@@ -4,12 +4,12 @@ import { ExpectedError } from '@dinorpg/core/models/utils/expectedError.js';
 import { getMaxFollowers, haveElementAffinity } from '@dinorpg/core/utils/dinozUtils.js';
 import { FastifyReply, FastifyRequest } from 'fastify';
 
-import { ownsDinoz } from '../../User/Controller/ownsDinoz.controller.js';
+import { assertNoActiveMtDungeon } from '../../Dungeon/mtDungeonMembership.js';
+import { withUserGameplayTransaction } from '../../utils/database/userGameplayLock.js';
 import { assertDinozAvailableForGroup } from '../../utils/dinoz/assertDinozAvailableForGroup.js';
 import { toDinozFiche } from '../../utils/dinoz/dinozFiche.mapper.js';
-import { assertDinozNotConcentrating } from '../Controller/concentrationDinoz.controller.js';
+import { assertDinozNotConcentratingTx } from '../Controller/concentrationDinoz.controller.js';
 import { getDinozFicheRequest } from '../Controller/getDinozFiche.controller.js';
-import { updateDinoz } from '../Controller/updateDinoz.controller.js';
 
 type Params = {
 	id: string;
@@ -17,72 +17,58 @@ type Params = {
 };
 
 export async function followDinoz(req: FastifyRequest<{ Params: Params }>, _reply: FastifyReply) {
-	const authed = req.user;
-	const dinozId = +req.params.id;
-	const dinozToFollowId = +req.params.targetId;
-	const user_dinoz = await getDinozFicheRequest(dinozId, authed.id);
-	const user_leader = await getDinozFicheRequest(dinozToFollowId, authed.id);
-	if (!user_dinoz || !user_leader) {
-		throw new ExpectedError('userNotFound', {
-			params: {
-				userId: authed.id
+	const userId = req.user.id;
+	const dinozId = Number(req.params.id);
+	const leaderId = Number(req.params.targetId);
+	await withUserGameplayTransaction(userId, async tx => {
+		const [followerUser, leaderUser] = await Promise.all([
+			getDinozFicheRequest(dinozId, userId, tx),
+			getDinozFicheRequest(leaderId, userId, tx)
+		]);
+		if (!followerUser || !leaderUser) {
+			throw new ExpectedError('userNotFound', { params: { userId } });
+		}
+		if (dinozId === leaderId) throw new ExpectedError('Cannot follow itself');
+		const dinoz = followerUser.dinoz.find(d => d.id === dinozId);
+		const leader = leaderUser.dinoz.find(d => d.id === leaderId);
+		if (!dinoz || !leader)
+			throw new ExpectedError('dinozNotFound', { params: { dinozId: !dinoz ? dinozId : leaderId } });
+		if (dinoz.canRename || leader.canRename) throw new ExpectedError('Dinoz has to be named.');
+		assertDinozAvailableForGroup(dinoz);
+		assertDinozAvailableForGroup(leader);
+		const leaderFiche = toDinozFiche(leaderUser, leader.id);
+		const leaderHasFearFactor = leaderFiche.items.includes(Item.FEAR_FACTOR);
+		const max = getMaxFollowers(leaderFiche, leaderHasFearFactor);
+		if (leader.followers.length >= max) throw new ExpectedError('maxFollowers');
+		if (dinoz.leaderId || dinoz.followers.length > 0)
+			throw new ExpectedError('Dinoz is already following another dinoz.');
+		const dinozHasBrave = dinoz.skills.some(s => s.skillId === Skill.BRAVE);
+		const dinozHasTrouillometre = dinoz.items.some(i => i.itemId === Item.FEAR_FACTOR);
+		const leaderHasBrave = leader.skills.some(s => s.skillId === Skill.BRAVE);
+		const leaderHasTrouillometre = leader.items.some(i => i.itemId === Item.FEAR_FACTOR);
+		if (dinozHasBrave || leaderHasBrave) {
+			const sharedElement = haveElementAffinity(dinoz.raceId, leader.raceId);
+			if ((dinozHasBrave && !dinozHasTrouillometre) || (leaderHasBrave && !leaderHasTrouillometre)) {
+				throw new ExpectedError('dinozCannotFollowBrave');
 			}
+			if (!sharedElement) throw new ExpectedError('dinozCannotFollowSharedElement');
+		}
+		if (dinoz.placeId !== leader.placeId) throw new ExpectedError('Dinoz should be at the same place.');
+		await assertNoActiveMtDungeon(userId, [dinozId, leaderId], tx);
+		await assertDinozNotConcentratingTx(tx, dinozId);
+		await assertDinozNotConcentratingTx(tx, leaderId);
+		const changed = await tx.dinoz.updateMany({
+			where: {
+				id: dinozId,
+				userId,
+				state: null,
+				life: { gt: 0 },
+				placeId: dinoz.placeId,
+				leaderId: null,
+				followers: { none: {} }
+			},
+			data: { leaderId }
 		});
-	}
-	if (dinozId === dinozToFollowId) {
-		throw new ExpectedError('Cannot follow itself');
-	}
-	const dinoz = user_dinoz.dinoz.find(d => d.id === dinozId);
-	const leader = user_leader.dinoz.find(d => d.id === dinozToFollowId);
-	if (!dinoz || !leader) {
-		throw new ExpectedError('dinozNotFound', {
-			params: {
-				dinozId: !dinoz ? dinozId : dinozToFollowId
-			}
-		});
-	}
-	if (dinoz.canRename || leader.canRename) {
-		throw new ExpectedError(`Dinoz has to be named.`);
-	}
-	assertDinozAvailableForGroup(dinoz);
-	assertDinozAvailableForGroup(leader);
-	//Check if leader is not at max followers
-	const leaderFiche = toDinozFiche(user_leader, leader.id);
-	const leaderHasFearFactor = leaderFiche.items.includes(Item.FEAR_FACTOR);
-	const max = getMaxFollowers(leaderFiche, leaderHasFearFactor);
-	if (leader.followers.length >= max) {
-		throw new ExpectedError('maxFollowers');
-	}
-	if (dinoz.leaderId || dinoz.followers.length > 0) {
-		throw new ExpectedError('Dinoz is already following another dinoz.');
-	}
-	const dinozHasBrave = dinoz.skills.some(s => s.skillId === Skill.BRAVE);
-	const dinozHasTrouillometre = dinoz.items.some(i => i.itemId === Item.FEAR_FACTOR);
-	const leaderHasBrave = leader.skills.some(s => s.skillId === Skill.BRAVE);
-	const leaderHasTrouillometre = leader.items.some(i => i.itemId === Item.FEAR_FACTOR);
-
-	if (dinozHasBrave || leaderHasBrave) {
-		const sharedElement = haveElementAffinity(dinoz.raceId, leader.raceId);
-
-		if (dinozHasBrave && !dinozHasTrouillometre) {
-			throw new ExpectedError('dinozCannotFollowBrave');
-		}
-		if (leaderHasBrave && !leaderHasTrouillometre) {
-			throw new ExpectedError('dinozCannotFollowBrave');
-		}
-		if (!sharedElement) {
-			throw new ExpectedError('dinozCannotFollowSharedElement');
-		}
-	}
-	// Check if the player owns the dinoz
-	if (!(await ownsDinoz(authed.id, dinozId, dinozToFollowId))) {
-		throw new ExpectedError('Player does not own this dinoz');
-	}
-	await assertDinozNotConcentrating(dinozId);
-	await assertDinozNotConcentrating(dinozToFollowId);
-	if (dinoz.placeId !== leader.placeId) {
-		throw new ExpectedError('Dinoz should be at the same place.');
-	}
-	// Update dinoz
-	await updateDinoz(dinozId, { leader: { connect: { id: dinozToFollowId } } });
+		if (changed.count !== 1) throw new ExpectedError('invalidDinozState');
+	});
 }

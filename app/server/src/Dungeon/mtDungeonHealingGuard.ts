@@ -5,6 +5,8 @@ import { ExpectedError } from '@dinorpg/core/models/utils/expectedError.js';
 
 import type { Prisma } from '../../../prisma/index.js';
 import { prisma } from '../prisma.js';
+import { getActiveMtDungeonRuns } from './mtDungeonMembership.js';
+import { assertMtDungeonAvailable } from './mtDungeonSuspension.js';
 import { getMtDungeonArchive } from './Service/mtDungeonRuntime.service.js';
 
 export async function assertNoMtDungeonHealing(
@@ -13,18 +15,21 @@ export async function assertNoMtDungeonHealing(
 	db: Pick<Prisma.TransactionClient, 'dinoz' | 'mtDungeonRun'> = prisma,
 	allowHealingItemsOnActiveZone = false
 ): Promise<void> {
-	const member = await db.dinoz.findFirst({
-		where: { id: dinozId, userId },
-		select: { leaderId: true }
-	});
-	if (!member) return;
-	const leaders = [dinozId, ...(member.leaderId === null ? [] : [member.leaderId])];
-	const active = await db.mtDungeonRun.findFirst({
-		where: { userId, leaderDinozId: { in: leaders } },
-		select: { mapId: true, x: true, y: true, l: true, flags: true, locked: true, pending: true }
-	});
+	const runs = await getActiveMtDungeonRuns(userId, [dinozId], db);
+	const active = runs[0];
 	if (!active) return;
-	if (allowHealingItemsOnActiveZone && !active.locked && active.pending === null) {
+	if (allowHealingItemsOnActiveZone) {
+		for (const run of runs) assertMtDungeonAvailable(run.mapId);
+	}
+	if (
+		allowHealingItemsOnActiveZone &&
+		runs.length === 1 &&
+		active.userId === userId &&
+		active.leaderDinoz.userId === userId &&
+		active.leaderDinoz.leaderId === null &&
+		!active.locked &&
+		active.pending === null
+	) {
 		// All coordinates and flags are server-owned. A forged profile request
 		// cannot choose a healing tile or reactivate a used zone.
 		try {

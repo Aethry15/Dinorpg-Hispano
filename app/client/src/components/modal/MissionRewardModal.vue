@@ -19,24 +19,24 @@
 					{{ completionTitle }}
 				</div>
 				<p v-html="formatContent($t(textKey).toString())" />
-				<ul>
-					<template v-for="(reward, index) in rewards" :key="`${reward.type}-${index}`">
-						<li v-if="!(reward.type === 'EFFECT' && reward.hiden)">
+				<ul v-if="visibleRewards.length">
+					<template v-for="(reward, index) in visibleRewards" :key="`${reward.type}-${index}`">
+						<li>
 							<template v-if="reward.type === 'XP'">
-								<img :src="getImgURL('icons', 'small_xp')" alt="xp" />
-								{{ reward.value }}
+								<img :src="getImgURL('icons', 'small_xp')" alt="" />
+								{{ $t('missions.rewardDisplay.xp', { value: $n(reward.value) }, reward.value) }}
 							</template>
 							<template v-else-if="reward.type === 'GOLD'">
-								<img :src="getImgURL('icons', 'small_gold')" alt="gold" />
-								{{ reward.value }}
+								<img :src="getImgURL('icons', 'small_gold')" alt="" />
+								{{ $t('missions.rewardDisplay.gold', { value: $n(reward.value) }, reward.value) }}
 							</template>
 							<template v-else-if="reward.type === 'ITEM'">
 								<img
 									class="item"
 									:src="getImgURL('item', `item_${getItemImageKey(reward.itemKey)}`)"
-									:alt="getItemLabel(reward.itemKey)"
+									alt=""
 								/>
-								{{ getItemLabel(reward.itemKey) }} x {{ reward.quantity }}
+								<span>{{ getItemLabel(reward.itemKey) }} <span class="quantity">x {{ $n(reward.quantity) }}</span></span>
 							</template>
 							<template v-else-if="reward.type === 'COLLECTION'">
 								<img
@@ -47,7 +47,7 @@
 								{{ getCollectionLabel(reward.collectionKey) }}
 							</template>
 							<template v-else-if="reward.type === 'INGREDIENT'">
-								{{ getIngredientLabel(reward.ingredientKey) }} x {{ reward.quantity }}
+								<span>{{ getIngredientLabel(reward.ingredientKey) }} <span class="quantity">x {{ $n(reward.quantity) }}</span></span>
 							</template>
 							<template v-else-if="reward.type === 'EFFECT'">
 								<img
@@ -114,6 +114,14 @@ export default defineComponent({
 	},
 	emits: ['close'],
 	computed: {
+		visibleRewards(): MissionReward[] {
+			return this.rewards.filter(reward => {
+				if (reward.type === 'EFFECT') return !reward.hiden;
+				if ('value' in reward) return reward.value > 0;
+				if ('quantity' in reward) return reward.quantity > 0;
+				return true;
+			});
+		},
 		completionTitle(): string {
 			const missionName = this.$t(this.missionNameKey).toString();
 			if (this.$te('missions.status.over')) {
@@ -206,7 +214,8 @@ export default defineComponent({
 	.modal-box {
 		background-image: url('../../assets/background/bg_mission_transparent.webp');
 		background-repeat: no-repeat;
-		width: 394px;
+		background-size: 100% 100%;
+		width: min(394px, calc(100% - 12px));
 		min-height: 296px;
 		position: absolute;
 		animation: blowUpModal 0.5s cubic-bezier(0.165, 0.84, 0.44, 1) forwards;
@@ -230,7 +239,8 @@ export default defineComponent({
 			font-size: 10pt;
 		}
 		ul {
-			width: 250px;
+			max-width: 325px;
+			box-sizing: border-box;
 			list-style: none;
 			margin-bottom: 15px;
 			padding-left: 35px;
@@ -247,6 +257,10 @@ export default defineComponent({
 				display: flex;
 				align-items: center;
 				gap: 6px;
+				overflow-wrap: anywhere;
+				img {
+					flex-shrink: 0;
+				}
 			}
 		}
 		.option {
@@ -261,6 +275,9 @@ export default defineComponent({
 .item {
 	width: 15px;
 	height: 15px;
+}
+.quantity {
+	white-space: nowrap;
 }
 .v-enter-active,
 .v-leave-active {

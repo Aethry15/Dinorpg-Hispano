@@ -56,6 +56,7 @@
 
 <script lang="ts">
 import { defineComponent } from 'vue';
+import { useClanRankingRefresh } from '../../composables/useClanRankingRefresh';
 import { RankingService } from '../../services';
 import { errorHandler } from '../../utils/errorHandler';
 import DZTable from '../utils/DZTable.vue';
@@ -63,6 +64,7 @@ import DZUser from '../utils/DZUser.vue';
 import Flag from '../utils/Flag.vue';
 
 export default defineComponent({
+	setup: useClanRankingRefresh,
 	name: 'EventPlayersRanking',
 	components: {
 		DZTable,
@@ -91,14 +93,17 @@ export default defineComponent({
 		}
 	},
 	methods: {
-		async getRanking(): Promise<void> {
+		async getRanking(silent = false): Promise<void> {
 			try {
-				const response = await RankingService.getEventPlayersRanking(this.eventId, this.pageLoaded, this.edition);
+				const response = await this.loadRanking(() =>
+					RankingService.getEventPlayersRanking(this.eventId, this.pageLoaded, this.edition, silent)
+				);
+				if (!response) return;
 				this.rankings = response.ranking;
 				this.page = response.page;
 				this.pageSize = response.pageSize;
 			} catch (err) {
-				errorHandler.handle(err, this.$toast);
+				if (!silent) errorHandler.handle(err, this.$toast);
 				return;
 			}
 		},
@@ -124,6 +129,9 @@ export default defineComponent({
 		this.getRanking();
 	},
 	watch: {
+		refreshTick() {
+			void this.getRanking(true);
+		},
 		pageLoaded(val) {
 			this.page = val;
 			this.getRanking();

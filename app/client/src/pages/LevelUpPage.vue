@@ -32,21 +32,14 @@
 			/>
 			<div class="dinozWrapper">
 				<Suspense>
-					<DinozAnimation
-						:style="{
-							position: `relative`,
-							top: `45px`
-						}"
-						:display="availableSkills.display"
-						:life="1"
-					/>
+					<DinozAnimation :display="availableSkills.display" :life="1" />
 					<template #fallback><Loading /></template>
 				</Suspense>
 			</div>
 		</div>
 		<div class="slide-bottom" :class="isSpinOver ? '' : 'hidden'" v-if="availableSkills">
 			<div class="result" v-if="ElementType[availableSkills.element]">
-				{{ availableSkills.name }}
+				<span class="dinozName">{{ availableSkills.name }}</span>
 				<p v-html="formatContent($t(`levelup.${(ElementType[availableSkills.element] ?? '').toLowerCase()}`))" />
 				<Elements
 					:fire="
@@ -72,8 +65,8 @@
 				/>
 				{{ $t(`levelup.helper`) }}
 			</div>
-			<a
-				class="button"
+			<DZButton
+				class="career-button"
 				v-if="availableSkills.canRelaunch"
 				@click="retry()"
 				v-tippy="{
@@ -82,16 +75,18 @@
 				}"
 			>
 				{{ $t(`skill.name.PlanDeCarriere`) }}
-			</a>
+			</DZButton>
 			<div class="select">
 				<table>
-					<tbody>
+					<thead>
 						<tr>
 							<th class="name">{{ $t('dinozPage.details.th.comp') }}</th>
-							<th class="type">{{ $t('common.type') }}</th>
-							<th class="type">{{ $t('levelup.level') }}</th>
-							<th class="type"></th>
+							<th class="type" scope="col">{{ $t('common.type') }}</th>
+							<th class="type" scope="col">{{ $t('levelup.level') }}</th>
+							<th class="learn" scope="col"></th>
 						</tr>
+					</thead>
+					<tbody>
 						<tr v-for="skill in availableSkills.learnableSkills" :key="skill.skillId">
 							<Tippy
 								theme="normal"
@@ -182,8 +177,8 @@
 								{{ String(skill.skillId)[2] }}
 							</td>
 							<td class="learn">
-								<DZButton @click="learnSkill(skill.skillId)" class="learnSkill">
-									<img :src="getImgURL('icons', 'small_right')" alt="right" />
+								<DZButton @click="learnSkill(skill.skillId)" size="small" class="learnSkill">
+									<img :src="getImgURL('icons', 'small_right')" alt="" />
 									{{ $t('levelup.learn') }}
 								</DZButton>
 							</td>
@@ -226,7 +221,7 @@
 					</tbody>
 				</table>
 			</div>
-			<SkillTree v-if="userStore.canAccessSkillsPage" :type="availableSkills.element" :dinoz="dinoz" />
+			<SkillTree v-if="userStore.canAccessSkillsPage" :type="availableSkills.element" :dinoz-skills="dinoz?.skills" />
 		</div>
 	</div>
 </template>
@@ -383,44 +378,42 @@ export default defineComponent({
 
 <style lang="scss" scoped>
 .levelUp {
+	--level-gap: 8px;
 	display: flex;
 	flex-direction: column;
 	align-items: center;
-	gap: 10px;
+	gap: var(--level-gap);
+	padding-inline: 6px;
+	min-width: 0;
 }
-.disclaimer {
-	border-radius: 5px;
-	margin-top: 10px;
-	margin-bottom: 10px;
-	padding: 5px 5px 5px 20px;
-	color: #fce3bc;
-	font-size: 10pt;
-	background-color: #bc683c;
-	background-position: 5px 8px;
-	background-repeat: no-repeat;
-	width: 90%;
+.levelUp > .disclaimer {
+	box-sizing: border-box;
+	width: 100%;
+	margin: 0;
 }
 .border {
 	border: 1px solid #874b2e;
 	outline: 3px solid #f1c98e;
 }
-.dinozWrapper {
-	background-color: #d99b73;
-	height: 211px;
-	max-width: 195px;
-	width: 50%;
-}
 .wrapper {
-	display: flex;
-	width: 90%;
-	max-width: 362px;
-	justify-content: center;
+	display: grid;
+	grid-template-columns: auto minmax(0, 1fr);
+	width: min(100%, 362px);
 	color: #fce3bc;
-	text-align: center;
 	background-color: #854b25;
-	align-self: center;
-	align-items: center;
 }
+.dinozWrapper {
+	display: grid;
+	place-items: center;
+	min-width: 0;
+	background-color: #d99b73;
+
+	:deep(img) {
+		max-width: 100%;
+		height: auto;
+	}
+}
+
 @keyframes bounce-in-top {
 	0% {
 		transform: translateY(-200px);
@@ -464,239 +457,155 @@ export default defineComponent({
 		opacity: 1;
 	}
 }
+
 .slide-bottom {
-	animation: bounce-in-top 1.1s both;
-	animation-timing-function: ease-in-out;
-	animation-delay: 1s;
+	animation: bounce-in-top 1.1s 1s both ease-in-out;
 	display: flex;
 	flex-direction: column;
 	align-items: center;
+	gap: var(--level-gap);
+	width: 100%;
+	min-width: 0;
 }
 .hidden {
 	display: none;
 }
-.skillName {
-	font-size: 12pt;
-	text-align: left;
-	padding-left: 15px;
-	display: flex;
-	align-items: baseline;
-	img {
-		height: fit-content;
+.result {
+	box-sizing: border-box;
+	width: min(100%, 32rem);
+	display: grid;
+	justify-items: center;
+	gap: 3px;
+	color: #fce3bc;
+	text-align: center;
+	background-color: #bc683c;
+	border-radius: 6px;
+	font-size: 0.875rem;
+	line-height: 1.25;
+	padding: 6px 10px;
+
+	p {
+		margin: 0;
 	}
+
+	.dinozName {
+		font-weight: bold;
+		overflow-wrap: anywhere;
+	}
+
+	.elements {
+		width: fit-content;
+		max-width: 100%;
+		gap: 2px 6px;
+		justify-content: center;
+	}
+}
+
+.select {
+	width: 100%;
+	min-width: 0;
+
+	table {
+		width: 100%;
+		border: 2px solid #bc683c;
+		background-color: #ecbd84;
+		border-collapse: separate;
+		border-spacing: 1px;
+	}
+
+	th {
+		padding: 4px 5px;
+		color: #fffdba;
+		font-size: 0.75rem;
+		line-height: 1.2;
+		text-transform: uppercase;
+		text-shadow: 1px 1px #356847;
+		text-align: left;
+		border: 1px solid #356847;
+		background: #356847 url('../assets/background/table_header.webp') left bottom;
+	}
+
+	td {
+		padding: 3px 5px;
+		font-size: 0.8125rem;
+		line-height: 1.25;
+		vertical-align: middle;
+		color: #710;
+		background: #f3ca92 url('../assets/background/table_cell.webp') no-repeat;
+		border: 1px solid #c88f44;
+	}
+
+	.type,
+	.learn {
+		width: 1%;
+		white-space: nowrap;
+		text-align: center;
+	}
+
+	.learnSkill {
+		margin: 0;
+		width: auto;
+		min-width: 4.25rem;
+	}
+
+	.name {
+		overflow-wrap: anywhere;
+	}
+
+	.unlockable {
+		cursor: pointer;
+
+		&:hover {
+			outline: 1px solid #9a4029;
+		}
+	}
+}
+.skillName {
+	display: flex;
+	align-items: center;
+	gap: 4px;
+	text-align: left;
+	font-weight: bold;
+
+	img {
+		flex: none;
+	}
+
+	p {
+		margin: 0;
+	}
+}
+.desc {
+	margin: 2px 0 0;
+	font-style: italic;
 }
 .help {
 	border: 1px solid #bc683c;
 	cursor: help;
-	margin-left: 5px;
-	&:hover {
-		outline: 1px solid white;
-	}
-}
-.result {
-	width: 90%;
-	display: flex;
-	flex-direction: column;
-	align-items: center;
-	align-self: center;
-	color: #fce3bc;
-	text-align: center;
-	background-color: #bc683c;
-	border-radius: 10px;
-	-webkit-border-radius: 10px;
-	font-size: 10pt;
-	padding: 5px;
-	margin-bottom: 10px;
-}
-.demarcation {
-	border: 1px solid #bc683c;
-	margin-top: 10px;
-	margin-bottom: 10px;
-	width: 92%;
 }
 :deep(.hidden-stats) {
 	display: flex;
 	flex-wrap: wrap;
 	gap: 5px;
-	& p {
-		font-size: 8.5pt !important;
-	}
-}
-.desc {
-	font-size: 9pt;
-	line-height: 10pt;
-	margin-left: 15px;
-	margin-top: -5px;
-	margin-bottom: 6px;
-	font-style: italic;
-}
-:deep(strong) {
-	color: #710;
-}
-.elements {
-	display: flex;
-	justify-content: space-evenly;
 }
 .unlock {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 4px 8px;
 	list-style: none;
-	padding-left: 20px;
-	display: block;
-	img {
-		margin-top: -7px;
-	}
-	li {
-		float: left;
-		position: relative;
-		margin-right: 8px;
-		padding-left: 4px;
-		padding-right: 4px;
-		padding-top: 7px;
-		font-size: 9pt;
-		font-weight: normal;
-	}
-}
-.select {
-	margin: 5px;
-	table {
-		width: 100%;
-		margin-top: 10px;
-		margin-bottom: 5px;
-		margin-bottom: 10px;
-		border: 2px solid #bc683c;
-		background-color: #ecbd84;
-		border-collapse: separate;
-		border-spacing: 1px;
-		tr {
-			display: table-row;
-			&.in-build {
-				td {
-					&.name {
-						background-image:
-							repeating-linear-gradient(
-								45deg,
-								transparent,
-								transparent 5px,
-								rgba(0, 0, 0, 0.1) 5px,
-								rgba(0, 0, 0, 0.1) 10px
-							),
-							url('../assets/background/table_cell.webp');
-						background-position:
-							0px 0px,
-							0px 0px;
-					}
-					&.type,
-					&.learn {
-						background-image:
-							repeating-linear-gradient(
-								45deg,
-								transparent,
-								transparent 5px,
-								rgba(0, 0, 0, 0.1) 5px,
-								rgba(0, 0, 0, 0.1) 10px
-							),
-							url('../assets/background/table_cell.webp');
-						background-position:
-							0px 0px,
-							-10px 0px;
-					}
-				}
-			}
-			th {
-				font-size: 8pt;
-				letter-spacing: 0pt;
-				text-shadow: 1px 1px 0px #356847;
-				padding-left: 4px;
-				padding-right: 4px;
-				padding-bottom: 8px;
-				height: 41px;
-				vertical-align: bottom;
-				color: #fffdba;
-				text-transform: uppercase;
-				font-weight: bold;
-				letter-spacing: 1pt;
-				text-align: left;
-				white-space: nowrap;
-				border: 1px solid #356847;
-				background-color: #c64e36;
-				background-image: url('../assets/background/table_header.webp');
-				background-position: left bottom;
-				&.name {
-					width: 330px;
-				}
-				&.type {
-					max-width: 30px;
-				}
-			}
-			td {
-				font-size: 9pt;
-				padding-right: 5px;
-				padding-top: 1px;
-				padding-bottom: 1px;
-				color: #710 !important;
-				background-color: #f3ca92;
-				border: 1px solid #c88f44;
-				&.name {
-					background-image: url('../assets/background/table_cell.webp');
-					background-position: 0px 0px;
-					max-width: 337px;
-					p {
-						padding-top: 4px;
-					}
-					img {
-						float: left;
-						position: relative;
-						margin-right: 5px;
-						vertical-align: bottom;
-					}
-				}
-				&.type {
-					font-weight: bold;
-					text-align: center;
-					color: #bc683c;
-					background-image: url('../assets/background/table_cell.webp');
-					background-position: -10px 0px;
-					max-width: 4px;
-				}
-				&.learn {
-					padding: 5px;
-					font-weight: bold;
-					text-align: center;
-					color: #bc683c;
-					background-image: url('../assets/background/table_cell.webp');
-					background-position: -10px 0px;
-					text-decoration: underline;
-					background-repeat: no-repeat;
-				}
-				&.unlockable {
-					cursor: pointer;
-					&:hover {
-						outline: 1px solid #9a4029;
-						color: white !important;
-					}
-				}
-			}
-		}
-	}
-}
+	margin: 4px 0 0;
+	padding: 0;
 
-@media (max-width: 530px) {
-	.wrapper {
-		width: 100%;
-		flex-direction: column;
-		gap: 15px;
-	}
-	.slide-bottom {
-		width: 100%;
-	}
-	.select {
+	li {
 		display: flex;
-		flex-direction: column;
 		align-items: center;
-		justify-content: center;
-		width: 100%;
-		table {
-			width: 95%;
-		}
+		gap: 3px;
+	}
+}
+@media (max-width: 410px) {
+	.select th,
+	.select td {
+		padding-inline: 3px;
 	}
 }
 </style>

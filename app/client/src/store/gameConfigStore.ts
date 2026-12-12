@@ -7,7 +7,8 @@ export const gameConfigStore = defineStore('gameConfig', {
 	state: () => ({
 		theme: GameTheme.DEFAULT,
 		activeEvents: [] as ActiveGameEvent[],
-		isEventLockActive: false
+		isEventLockActive: false,
+		clanChampionshipEnabled: false
 	}),
 	actions: {
 		async load(): Promise<void> {
@@ -16,10 +17,12 @@ export const gameConfigStore = defineStore('gameConfig', {
 				this.theme = config.appearance.theme;
 				this.activeEvents = config.activeEvents;
 				this.isEventLockActive = config.isEventLockActive;
+				this.clanChampionshipEnabled = config.clanChampionshipEnabled === true;
 			} catch {
 				this.theme = GameTheme.DEFAULT;
 				this.activeEvents = [];
 				this.isEventLockActive = false;
+				this.clanChampionshipEnabled = false;
 			}
 		}
 	}

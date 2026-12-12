@@ -51,6 +51,28 @@
 				<img :src="getImgURL('act', 'act_clan')" alt="Liste des membres" />
 			</RouterLink>
 			<RouterLink
+				v-if="hasChampionship"
+				class="tab"
+				:to="{ name: 'ClanChampionship' }"
+				v-tippy="{
+					content: formatContent($t('clanBattle.title')),
+					theme: 'small'
+				}"
+			>
+				<img :src="getImgURL('act', 'act_championship')" :alt="$t('clanBattle.title')" />
+			</RouterLink>
+			<RouterLink
+				v-if="boardBattleId"
+				class="tab"
+				:to="{ name: 'ClanBattle', params: { id: boardBattleId } }"
+				v-tippy="{
+					content: formatContent($t('clanBattle.boardTab')),
+					theme: 'small'
+				}"
+			>
+				<img :src="getImgURL('act', 'act_board')" :alt="$t('clanBattle.boardTab')" />
+			</RouterLink>
+			<RouterLink
 				v-if="isClanMember"
 				class="tab"
 				:to="{ name: 'ClanTreasure' }"
@@ -81,7 +103,7 @@
 					theme: 'small'
 				}"
 			>
-				<img :src="getImgURL('act', 'act_historique')" alt="Historique du clan" />
+				<img :src="getImgURL('act', 'act_historique')" :alt="$t('clan.tabs.history')" />
 			</RouterLink>
 			<RouterLink
 				v-if="isClanMember && hasBannerEditRight"
@@ -106,10 +128,12 @@ import { defineComponent } from 'vue';
 import TitleHeader from '../../components/utils/TitleHeader.vue';
 import ClanHeader from '../../components/clan/ClanHeader.vue';
 import { ClanService } from '../../services/clan.service.ts';
+import { ClanBattleService } from '../../services/clanBattle.service.js';
 import { errorHandler } from '../../utils/errorHandler';
 import { userStore } from '../../store/userStore';
 import { ClanMemberRight } from '@dinorpg/core/models/enums/ClanMemberRight.js';
 import { clanStore } from '../../store/clanStore';
+import { gameConfigStore } from '../../store/gameConfigStore';
 import { useTutorialStore } from '../../store/tutorialStore';
 
 export default defineComponent({
@@ -124,7 +148,11 @@ export default defineComponent({
 			clanStore: clanStore(),
 			tutorialStore: useTutorialStore(),
 			isClanMember: false as boolean,
-			hasBannerEditRight: false as boolean
+			hasBannerEditRight: false as boolean,
+			// The red flag shows while a championship runs and for 72 hours after its final.
+			hasChampionship: false as boolean,
+			// The battle the crossed swords open: the one being fought, or else the clan's latest.
+			boardBattleId: null as number | null
 		};
 	},
 	methods: {
@@ -135,6 +163,20 @@ export default defineComponent({
 				errorHandler.handle(err, this.$toast);
 				return;
 			}
+		},
+		async getChampionship() {
+			if (!gameConfigStore().clanChampionshipEnabled) return;
+			const clanId = Number(this.$route.params.id);
+			const [overview, list] = await Promise.all([
+				ClanBattleService.getChampionship().catch(() => null),
+				ClanBattleService.getClanBattles(clanId).catch(() => null)
+			]);
+			if (clanId !== Number(this.$route.params.id)) return;
+			this.hasChampionship = !!overview?.visible;
+			const battles = list?.battles ?? [];
+			// The crossed swords: the battle being fought, or else the latest one while the championship still shows.
+			const current = battles.find(battle => battle.status !== 'finished');
+			this.boardBattleId = (current ?? (this.hasChampionship ? battles[0] : undefined))?.id ?? null;
 		},
 		async getHasBannerEditRight() {
 			try {
@@ -163,6 +205,7 @@ export default defineComponent({
 		await this.notifyTutorialClanVisit();
 		await this.getClan();
 		await this.getHasBannerEditRight();
+		await this.getChampionship();
 	},
 	watch: {
 		// Reload page if player goes on another clan page
@@ -170,6 +213,7 @@ export default defineComponent({
 			if (to !== undefined && this.$route.name === 'Clan') {
 				await this.getClan();
 				this.isClanMember = this.userStore.clanId == Number(this.$route.params.id);
+				await this.getChampionship();
 			}
 		}
 	}

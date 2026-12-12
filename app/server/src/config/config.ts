@@ -1,3 +1,5 @@
+import { isIP } from 'node:net';
+
 import * as dotenv from 'dotenv';
 
 export interface Secrets {
@@ -23,6 +25,7 @@ export interface Config {
 }
 
 const MIN_SECRET_LENGTH = 32;
+const LOCAL_JWT_FALLBACK = 'dev_jwt_secret';
 
 /* -----------------------------------------------------
  * Helpers
@@ -52,19 +55,22 @@ export function readBoolean(envValue: string | undefined): boolean {
 	}
 }
 
+function isLoopback(host: string): boolean {
+	host = host.toLowerCase();
+	return host === 'localhost' || host === '::1' || host === '[::1]' || (isIP(host) === 4 && host.startsWith('127.'));
+}
+
 export function requireSecret(
 	name: string,
 	value: string | undefined,
-	isProduction: boolean,
+	required: boolean,
 	developmentFallback: string
 ): string {
-	if (!isProduction) {
+	if (!required) {
 		return value ?? developmentFallback;
 	}
 	if (!value || value.trim().length < MIN_SECRET_LENGTH) {
-		throw new Error(
-			`[config] ${name} manquant ou trop court en production ` + `(minimum ${MIN_SECRET_LENGTH} caractères)`
-		);
+		throw new Error(`[config] ${name} manquant ou trop court ` + `(minimum ${MIN_SECRET_LENGTH} caractères)`);
 	}
 	return value;
 }
@@ -84,13 +90,21 @@ export function config(env: Record<string, string | undefined>): Config {
 	const apiUrl = readUrl(env.API_URL, 'http://localhost:8081/');
 	const selfUrl = readUrl(env.SELF_URL, 'http://localhost:8080/');
 
+	const requiresConfiguredJwt =
+		isProduction ||
+		!isLoopback(env.HOST ?? '127.0.0.1') ||
+		!isLoopback(apiUrl.hostname) ||
+		!isLoopback(selfUrl.hostname);
+	const configuredJwt = env.DINORPG_SECRET_KEY_JWT;
+	const jwt = requiresConfiguredJwt && configuredJwt?.trim() === LOCAL_JWT_FALLBACK ? undefined : configuredJwt;
+
 	const databaseUrl = env.DATABASE_URL ?? '';
 
 	// Internal keys
 	const salt = requireSecret('SALT', env.SALT, isProduction, 'dev_salt');
 
 	const secrets: Secrets = {
-		jwt: requireSecret('DINORPG_SECRET_KEY_JWT', env.DINORPG_SECRET_KEY_JWT, isProduction, 'dev_jwt_secret'),
+		jwt: requireSecret('DINORPG_SECRET_KEY_JWT', jwt, requiresConfiguredJwt, LOCAL_JWT_FALLBACK),
 		cookie: requireSecret(
 			'DINORPG_SECRET_KEY_COOKIE',
 			env.DINORPG_SECRET_KEY_COOKIE,

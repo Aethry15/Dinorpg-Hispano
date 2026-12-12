@@ -6,7 +6,8 @@
 			@click="confirmStoryOnFrame"
 			role="dialog"
 			:aria-modal="variant === 'dialog' ? 'true' : 'false'"
-			:aria-label="title || text"
+			:aria-label="title || confirmLabel"
+			:aria-describedby="messageId"
 		>
 			<img v-if="iconUrl" class="mt-msgbox__tab" :src="iconUrl" alt="" aria-hidden="true" />
 			<span
@@ -26,17 +27,23 @@
 					:aria-label="confirmLabel"
 					@click="emit('confirm')"
 				>
-					<span class="mt-msgbox__text">{{ text }}</span>
+					<span :id="messageId" class="mt-msgbox__text">{{ text }}</span>
 				</button>
 				<template v-else-if="variant === 'story'">
-					<button type="button" class="mt-msgbox__story-button" :disabled="busy" @click.stop="emit('confirm')">
+					<button
+						type="button"
+						class="mt-msgbox__story-button"
+						:disabled="busy"
+						:aria-label="confirmLabel"
+						@click.stop="emit('confirm')"
+					>
 						<span v-if="title" class="mt-msgbox__title mt-msgbox__story-title">{{ title }}</span>
-						<span class="mt-msgbox__text">{{ text }}</span>
+						<span :id="messageId" class="mt-msgbox__text">{{ text }}</span>
 					</button>
 				</template>
 				<template v-else>
 					<h3 v-if="title" class="mt-msgbox__title">{{ title }}</h3>
-					<p class="mt-msgbox__text">{{ text }}</p>
+					<p :id="messageId" class="mt-msgbox__text">{{ text }}</p>
 					<div class="mt-msgbox__actions">
 						<button type="button" :disabled="busy" @click="emit('confirm')">{{ confirmLabel }}</button>
 						<button v-if="cancelLabel" type="button" :disabled="busy" @click="emit('close')">
@@ -50,16 +57,10 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, useId } from 'vue';
 
-// MT's original scene/message icons; never interpolate untrusted strings into asset URLs.
-const ITEM_ICONS: Readonly<Record<string, string>> = {
-	chest: 'item_chest.png',
-	scroll: 'item_scroll.png',
-	skel: 'item_skel.png',
-	gold: 'item_gold.png',
-	key: 'item_key_01.png'
-};
+import { mtDungeonMessageIconUrl } from './mtDungeonScenarioMessageIcon.js';
+
 const props = withDefaults(
 	defineProps<{
 		title?: string;
@@ -73,10 +74,8 @@ const props = withDefaults(
 	}>(),
 	{ variant: 'dialog', placement: 'screen', busy: false }
 );
-const iconUrl = computed(() => {
-	const filename = props.icon ? ITEM_ICONS[props.icon] : undefined;
-	return filename ? `/dungeon/mt/${filename}` : null;
-});
+const iconUrl = computed(() => mtDungeonMessageIconUrl(props.icon));
+const messageId = useId();
 const emit = defineEmits<{ confirm: []; close: [] }>();
 const pieces = ['topleft', 'top', 'topright', 'left', 'right', 'bottomleft', 'bottom', 'bottomright'] as const;
 
@@ -113,11 +112,15 @@ function dismissOutside(): void {
 .mt-msgbox {
 	--mt-corner-x: 77px;
 	--mt-corner-y: 41px;
+	--mt-tab-size: 40px;
+	--mt-tab-overhang: 17px;
 	position: relative;
 	box-sizing: border-box;
 	width: min(100%, 340px);
 	max-height: min(80vh, 330px);
 	min-width: 0;
+	display: flex;
+	flex-direction: column;
 	padding: 16px 18px;
 	color: #fff3e8;
 	background: #471c12;
@@ -200,16 +203,22 @@ function dismissOutside(): void {
 .mt-msgbox__tab {
 	position: absolute;
 	z-index: 2501;
-	top: -17px;
+	top: calc(-1 * var(--mt-tab-overhang));
 	left: 50%;
-	width: 40px;
-	height: auto;
+	width: var(--mt-tab-size);
+	height: var(--mt-tab-size);
+	object-fit: contain;
+	object-position: center top;
 	transform: translateX(-50%);
 }
 .mt-msgbox__content {
 	position: relative;
 	z-index: 2;
-	max-height: calc(min(80vh, 330px) - 28px);
+	min-height: 0;
+	overflow-y: auto;
+}
+.mt-msgbox__tab ~ .mt-msgbox__content {
+	margin-block-start: calc(var(--mt-tab-size) - var(--mt-tab-overhang) - 7px);
 }
 .mt-msgbox__text {
 	margin: 0;
@@ -237,7 +246,7 @@ function dismissOutside(): void {
 .mt-msgbox__story-button:focus-visible,
 .mt-msgbox__actions button:focus-visible {
 	outline: 2px solid #ffe2a0;
-	outline-offset: 2px;
+	outline-offset: -2px;
 }
 .mt-msgbox__notice-button:disabled {
 	cursor: progress;
@@ -245,6 +254,7 @@ function dismissOutside(): void {
 .mt-msgbox__story-button {
 	display: block;
 	width: 100%;
+	min-block-size: 44px;
 	padding: 0;
 	border: 0;
 	background: transparent;
@@ -276,6 +286,7 @@ function dismissOutside(): void {
 	margin-top: 12px;
 }
 .mt-msgbox__actions button {
+	min-block-size: 44px;
 	padding: 5px 10px;
 	border: 1px solid #cf7929;
 	border-radius: 2px;
@@ -297,7 +308,7 @@ function dismissOutside(): void {
    Scale viewport-contained popups with it; do not leave a 286px dialog on an 800px canvas. */
 .mt-msgbox-overlay--viewport .mt-msgbox {
 	width: min(90cqw, 96%);
-	max-height: min(78cqw, 80vh);
+	max-height: min(78cqw, 80vh, 100%);
 }
 .mt-msgbox-overlay--viewport .mt-msgbox__text {
 	font-size: clamp(13px, 3.35cqw, 29px);

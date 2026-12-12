@@ -1,3 +1,4 @@
+import { DinozStatusId } from '@dinorpg/core/models/dinoz/statusList.js';
 import type { FastifyReply, FastifyRequest } from 'fastify';
 
 import { OfferStatus, Prisma } from '../../../../prisma/index.js';
@@ -152,6 +153,9 @@ export async function listMarketOffers(req: FastifyRequest, reply: FastifyReply)
 	]);
 	const mappedOffers = offers.map(offer => ({
 		...offer,
+		demyomRestricted:
+			offer.status !== OfferStatus.CLAIMED &&
+			(offer.dinoz?.status.some(status => status.statusId === DinozStatusId.CUSCOUZ_MALEDICTION) ?? false),
 		dinoz: offer.dinozDetails ? JSON.parse(offer.dinozDetails) : offer.dinoz
 	}));
 	return reply.send({

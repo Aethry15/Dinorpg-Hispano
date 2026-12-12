@@ -1,44 +1,32 @@
 <template>
-	<section class="mt-dungeon-renderer" aria-label="Exploration du donjon">
+	<section class="mt-dungeon-renderer" :aria-label="$t('dungeon.exploration')">
 		<div
 			ref="mount"
 			class="mt-dungeon-renderer__stage"
 			role="img"
-			aria-label="Vue du donjon : sols MT, murs en profondeur et groupe de Dinoz"
+			:aria-label="$t('dungeon.viewLabel')"
+			:aria-busy="actorsLoading"
 		/>
-		<div class="mt-dungeon-renderer__tools">
-			<label v-if="isDevelopment"> <input v-model="debugWalls" type="checkbox" /> Diagnostic des murs </label>
+		<div v-if="viewLoadFailed" class="mt-dungeon-renderer__notice" role="alert">
+			<p>{{ $t('dungeon.viewLoadFailed') }}</p>
+			<button type="button" :disabled="retrying" @click="retryView">{{ $t('dungeon.refreshView') }}</button>
 		</div>
-		<div v-if="isDevelopment && debugWalls" class="mt-dungeon-renderer__calibration">
-			<label for="mt-wall-part">Ajustement temporaire des murs</label>
-			<select id="mt-wall-part" v-model="selectedWallPart">
-				<option v-for="part in wallParts" :key="part" :value="part">{{ part }}</option>
-			</select>
-			<div class="mt-dungeon-renderer__nudge">
-				<button type="button" @click="nudgeWall(-1, 0)" aria-label="Décaler à gauche">←</button>
-				<button type="button" @click="nudgeWall(1, 0)" aria-label="Décaler à droite">→</button>
-				<button type="button" @click="nudgeWall(0, -1)" aria-label="Décaler vers le haut">↑</button>
-				<button type="button" @click="nudgeWall(0, 1)" aria-label="Décaler vers le bas">↓</button>
-				<button type="button" @click="resetWall" aria-label="Réinitialiser le décalage">0</button>
-			</div>
-			<span
-				>{{ currentWallOffset.x > 0 ? '+' : '' }}{{ currentWallOffset.x }} px / {{ currentWallOffset.y > 0 ? '+' : ''
-				}}{{ currentWallOffset.y }} px</span
-			>
-		</div>
-		<details v-if="diagnostics.length" class="mt-dungeon-renderer__diagnostics">
-			<summary>{{ diagnostics.length }} limite(s) graphiques à vérifier</summary>
-			<ul>
-				<li v-for="message in diagnostics" :key="message">{{ message }}</li>
-			</ul>
-		</details>
+		<DevelopmentDiagnostics
+			v-if="DevelopmentDiagnostics"
+			v-model:debug="debugWalls"
+			v-model:part="selectedWallPart"
+			:current-wall-offset="currentWallOffset"
+			:diagnostics="diagnostics"
+			@nudge="nudgeWall"
+			@reset="resetWall"
+		/>
 	</section>
 </template>
 
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 
-import type { MtDungeonScene, MtWallPart } from '@dinorpg/core/models/dungeon/dungeon.scene.js';
+import type { MtWallPart } from '@dinorpg/core/models/dungeon/dungeon.scene.js';
 
 import { AnimatedSprite, Application, Assets, BlurFilter, Container, Graphics, Sprite, Texture } from 'pixi.js';
 
@@ -56,9 +44,14 @@ import {
 } from './mtDungeonOriginalFog.js';
 
 import { loadMtDungeonActorFrames } from './mtDungeonActorFrames.js';
-import { loadMtDungeonGuardianFrames } from './mtDungeonGuardianFrames.js';
-import type { MtDungeonGuardianVisual } from '../../services/mtDungeon.service.js';
+import {
+	loadMtDungeonGuardianFrames,
+	mtRegisteredGuardianGraphic,
+	mtRegisteredGuardianPlacement
+} from './mtDungeonGuardianFrames.js';
+import type { MtDungeonGuardianVisual, MtDungeonRenderScene } from '../../services/mtDungeon.service.js';
 
+import { MT_DUNGEON_VIEW_SIZE, mtDungeonResolution } from './mtDungeonResolution.js';
 import { easeMtCameraOffset, mtCameraShift, type MtCameraViewport } from './mtDungeonCamera.js';
 
 export interface MtDungeonActor {
@@ -70,7 +63,7 @@ export interface MtDungeonActor {
 }
 
 const props = defineProps<{
-	scene: MtDungeonScene;
+	scene: MtDungeonRenderScene;
 	/** Identifies a stage to prevent camera pans between different maps. */
 	stageKey?: string;
 	actors?: readonly MtDungeonActor[];
@@ -80,23 +73,32 @@ const props = defineProps<{
 	assetBase?: string;
 	showUnverifiedSameNameOverlays?: boolean;
 	/** Original MT skin.mask percentage for the stage-fixed vignette. */
-	maskStrength?: number;
 }>();
 
 const mount = ref<HTMLDivElement | null>(null);
 
-const debugWalls = ref(false);
+let resizeObserver: ResizeObserver | undefined;
+let ratioQuery: MediaQueryList | undefined;
 
-const wallParts: MtWallPart[] = [
-	'front',
-	'side-left',
-	'side-right',
-	'back',
-	'corner-top-left',
-	'corner-top-right',
-	'corner-bottom-left',
-	'corner-bottom-right'
-];
+function backingResolution(): number {
+	return mtDungeonResolution(mount.value?.clientWidth ?? 0, window.devicePixelRatio, window.visualViewport?.scale);
+}
+
+function resizeBackingBuffer(): void {
+	const renderer = app?.renderer;
+	const resolution = backingResolution();
+	if (renderer && renderer.resolution !== resolution)
+		renderer.resize(MT_DUNGEON_VIEW_SIZE, MT_DUNGEON_VIEW_SIZE, resolution);
+}
+
+function watchPixelRatio(): void {
+	ratioQuery?.removeEventListener('change', watchPixelRatio);
+	ratioQuery = window.matchMedia?.('(resolution: ' + window.devicePixelRatio + 'dppx)');
+	ratioQuery?.addEventListener('change', watchPixelRatio);
+	resizeBackingBuffer();
+}
+
+const debugWalls = ref(false);
 
 const selectedWallPart = ref<MtWallPart>('side-left');
 
@@ -125,7 +127,11 @@ function resetWall(): void {
 	calibrationVersion.value++;
 }
 
-const isDevelopment = import.meta.env.DEV;
+const DevelopmentDiagnostics = import.meta.env.DEV
+	? defineAsyncComponent(() => import('./MtDungeonDiagnostics.vue'))
+	: null;
+const viewLoadFailed = ref(false);
+const retrying = ref(false);
 
 const diagnostics = ref<string[]>([]);
 
@@ -153,7 +159,7 @@ let fogLayer: Container;
 /** Separate screen-space overlay: does not scroll with worldLayer. */
 let originalMask: Sprite | null = null;
 
-let diagnosticsLayer: Container;
+let diagnosticsLayer: Container | undefined;
 
 /** Holds all world layers. One offset lets the camera move without disturbing depth ordering. */
 
@@ -161,13 +167,14 @@ let worldLayer: Container;
 
 let renderedViewport: MtCameraViewport | null = null;
 
-let renderedScene: MtDungeonScene | null = null;
+let renderedScene: MtDungeonRenderScene | null = null;
 
 const textures = new Map<string, Texture>();
 
 interface ActorState {
 	visual: Container;
 	/** Avoid applying an asynchronous result to a removed or replaced actor. */
+	stillLoading: boolean;
 	animationLoading: boolean;
 	code: string;
 	x: number;
@@ -180,6 +187,7 @@ interface ActorState {
 }
 
 const actorNodes = new Map<number, ActorState>();
+const actorsLoading = ref(false);
 const guardianNodes = new Set<AnimatedSprite>();
 /** Walls in the foreground share one Y-sorted container with actors. */
 const sortedWallNodes = new Set<Sprite>();
@@ -210,18 +218,22 @@ function createPlaceholder(): Graphics {
  * AnimatedSprite textures. Never add an @eternaltwin/dinorpg_animations
  * display object to the PixiJS 8 scene: its transform API is incompatible.
  */
-function loadActorAnimation(id: number, state: ActorState): void {
-	if (!state.code || state.animationLoading || disposed) return;
-	state.animationLoading = true;
-	void loadMtDungeonActorFrames(state.code)
+function updateActorLoading(): void {
+	actorsLoading.value = [...actorNodes.values()].some(state => state.stillLoading && state.visual instanceof Graphics);
+}
+
+function loadActorVisual(id: number, state: ActorState, animated: boolean): void {
+	const loading = animated ? 'animationLoading' : 'stillLoading';
+	if (!state.code || state[loading] || disposed || state.visual instanceof AnimatedSprite) return;
+	state[loading] = true;
+	void loadMtDungeonActorFrames(state.code, animated)
 		.then(frames => {
 			if (disposed || !app || actorNodes.get(id) !== state) return;
-			const visual = new AnimatedSprite([...frames]);
+			if (!animated && state.visual instanceof AnimatedSprite) return;
+			const visual = animated ? new AnimatedSprite([...frames]) : new Sprite(frames[0]);
 			visual.anchor.set(0.5, 0.75);
 			visual.width = 70;
 			visual.height = 70;
-			visual.animationSpeed = 0.35;
-			visual.loop = true;
 			visual.scale.x = props.facingRight === false ? -Math.abs(visual.scale.x) : Math.abs(visual.scale.x);
 			visual.position.set(state.x, state.y);
 			visual.zIndex = state.visual.zIndex;
@@ -229,18 +241,26 @@ function loadActorAnimation(id: number, state: ActorState): void {
 			state.visual.destroy({ children: true });
 			state.visual = visual;
 			actorsLayer.addChild(visual);
-			if (state.progress < 1) visual.play();
-			else visual.gotoAndStop(0);
+			updateActorLoading();
+			if (visual instanceof AnimatedSprite) {
+				visual.animationSpeed = 0.35;
+				visual.loop = true;
+				if (state.progress < 1) visual.play();
+				else visual.gotoAndStop(0);
+			}
 		})
 		.catch(error => {
 			if (disposed || actorNodes.get(id) !== state) return;
-			diagnostics.value = [
-				...diagnostics.value.filter(message => !message.startsWith(`Dinoz ${id} :`)),
-				`Dinoz ${id} : images d’animation indisponibles (${String(error)}). Repère affiché.`
-			];
+			if (import.meta.env.DEV) {
+				diagnostics.value = [
+					...diagnostics.value.filter(message => !message.startsWith(`Dinoz ${id} :`)),
+					`Dinoz ${id} : images d’animation indisponibles (${String(error)}). Repère affiché.`
+				];
+			}
 		})
 		.finally(() => {
-			state.animationLoading = false;
+			state[loading] = false;
+			if (!disposed) updateActorLoading();
 		});
 }
 
@@ -266,6 +286,7 @@ function syncActors(snap = false): void {
 			visual.position.set(x, y);
 			state = {
 				visual,
+				stillLoading: false,
 				animationLoading: false,
 				code: actor.display,
 				x,
@@ -277,7 +298,6 @@ function syncActors(snap = false): void {
 				progress: 1
 			};
 			actorNodes.set(actor.id, state);
-			loadActorAnimation(actor.id, state);
 		} else if (state.targetX !== x || state.targetY !== y) {
 			// Never interpolate across a different map, layer or a server resync.
 			const distance = Math.hypot(state.x - x, state.y - y);
@@ -292,11 +312,13 @@ function syncActors(snap = false): void {
 				state.y = y;
 				state.visual.position.set(x, y);
 			} else if (state.visual instanceof AnimatedSprite) state.visual.play();
+			else loadActorVisual(actor.id, state, true);
 		}
 		// Closer Dinoz are painted above more distant group members.
 		state.visual.zIndex = actor.y;
+		if (state.visual instanceof Graphics) loadActorVisual(actor.id, state, false);
 		// Facing is cosmetic and comes from an accepted move in the parent page.
-		if (state.visual instanceof AnimatedSprite)
+		if (state.visual instanceof Sprite || state.visual instanceof AnimatedSprite)
 			state.visual.scale.x =
 				props.facingRight === false ? -Math.abs(state.visual.scale.x) : Math.abs(state.visual.scale.x);
 	}
@@ -306,6 +328,7 @@ function syncActors(snap = false): void {
 		state.visual.destroy({ children: true });
 		actorNodes.delete(id);
 	}
+	updateActorLoading();
 }
 
 function animate(deltaMS: number): void {
@@ -327,7 +350,10 @@ function animate(deltaMS: number): void {
 }
 
 /** Sprite is drawn at its own PNG native size; only the anchor is reconstructed. */
-function paintSprite(sprite: ReturnType<typeof createMtSpritePlan>['sprites'][number], scene: MtDungeonScene): void {
+function paintSprite(
+	sprite: ReturnType<typeof createMtSpritePlan>['sprites'][number],
+	scene: MtDungeonRenderScene
+): void {
 	const texture = textures.get(sprite.url);
 	if (!texture) return;
 	const originX = scene.viewport.ix * 40;
@@ -355,7 +381,7 @@ function paintSprite(sprite: ReturnType<typeof createMtSpritePlan>['sprites'][nu
 			actorsLayer.addChild(visual);
 			sortedWallNodes.add(visual);
 		}
-		if (debugWalls.value) {
+		if (import.meta.env.DEV && debugWalls.value && diagnosticsLayer) {
 			const bounds = mtWallBounds(position, texture.width, texture.height);
 			const color = position.plane === 'behind-actors' ? 0x65bafe : 0xffac57;
 			const marker = new Graphics()
@@ -405,16 +431,16 @@ function clearGuardianNodes(): void {
 	guardianNodes.clear();
 }
 
-function paintGuardians(scene: MtDungeonScene, ticket: number): void {
+function paintGuardians(scene: MtDungeonRenderScene, ticket: number): void {
 	for (const guardian of props.guardians ?? []) {
 		if (!Number.isInteger(guardian.x) || !Number.isInteger(guardian.y)) continue;
+		const registered = mtRegisteredGuardianGraphic(guardian.gfx, props.stageKey);
 		const x = (guardian.x - scene.viewport.ix + 0.5) * 40;
 		const y = (guardian.y - scene.viewport.iy + 0.8) * 40;
-		void loadMtDungeonGuardianFrames(guardian.gfx)
+		void loadMtDungeonGuardianFrames(guardian.gfx, props.stageKey)
 			.then(frames => {
 				if (disposed || !app || ticket !== generation || !frames.length) return;
 				const visual = new AnimatedSprite([...frames]);
-				visual.anchor.set(0.5, 1);
 				// Exported smonster frames may be larger than their nominal 72px canvas.
 				// Fit using the largest frame so the animation never changes size.
 				const frameWidth = Math.max(...frames.map(frame => frame.width));
@@ -423,17 +449,34 @@ function paintGuardians(scene: MtDungeonScene, ticket: number): void {
 					visual.destroy();
 					return;
 				}
-				console.log('Gardien MT :', {
-					gfx: guardian.gfx,
-					x: guardian.x,
-					y: guardian.y,
-					frameWidth,
-					frameHeight
-				});
-				visual.scale.set(Math.min(1, (40 * 1.05) / frameWidth, (40 * 1.25) / frameHeight));
-				visual.position.set(x, y);
+				if (import.meta.env.DEV) {
+					console.log('Gardien MT :', {
+						gfx: guardian.gfx,
+						x: guardian.x,
+						y: guardian.y,
+						frameWidth,
+						frameHeight
+					});
+				}
+				if (registered) {
+					const placement = mtRegisteredGuardianPlacement(
+						registered,
+						guardian,
+						scene.viewport,
+						props.actors?.[0]?.x,
+						props.facingRight !== false
+					);
+					visual.anchor.set(placement.anchorX, placement.anchorY);
+					visual.scale.set(placement.scaleX, placement.scaleY);
+					visual.position.set(placement.x, placement.y);
+					visual.animationSpeed = placement.animationSpeed;
+				} else {
+					visual.anchor.set(0.5, 1);
+					visual.scale.set(Math.min(1, (40 * 1.05) / frameWidth, (40 * 1.25) / frameHeight));
+					visual.position.set(x, y);
+					visual.animationSpeed = 0.2;
+				}
 				visual.zIndex = guardian.y;
-				visual.animationSpeed = 0.2;
 				visual.loop = true;
 				actorsLayer.addChild(visual);
 				guardianNodes.add(visual);
@@ -441,15 +484,17 @@ function paintGuardians(scene: MtDungeonScene, ticket: number): void {
 			})
 			.catch(error => {
 				if (disposed || ticket !== generation) return;
-				diagnostics.value = [
-					...diagnostics.value,
-					`Monstre MT ${guardian.gfx} : chargement impossible (${String(error)})`
-				];
+				if (import.meta.env.DEV) {
+					diagnostics.value = [
+						...diagnostics.value,
+						`Monstre MT ${guardian.gfx} : chargement impossible (${String(error)})`
+					];
+				}
 			});
 	}
 }
 
-function paintFog(scene: MtDungeonScene): void {
+function paintFog(scene: MtDungeonRenderScene): void {
 	// Original Motion Twin fog sprites: gfx.swf / DefineSprite 404.
 	// Compose the tinted alpha shapes first, then blur the whole fog plane once.
 	// No artificial global atmosphere layer or client-side discovery.
@@ -469,7 +514,7 @@ function paintFog(scene: MtDungeonScene): void {
 }
 
 /** Original gfx.swf mask (symbol 49) overlays the scene but not HTML controls. */
-function paintMtDungeonOriginalMask(scene: MtDungeonScene): void {
+function paintMtDungeonOriginalMask(scene: MtDungeonRenderScene): void {
 	if (!app) return;
 	const opacity = mtDungeonMaskAlpha(scene.fogMask);
 	const texture = textures.get(MT_DUNGEON_MASK_URL);
@@ -491,7 +536,7 @@ function paintMtDungeonOriginalMask(scene: MtDungeonScene): void {
 /** Rasterize native PNG floor and overlay before post-processing. */
 function mtCompositeTerrain(
 	plan: ReturnType<typeof createMtSpritePlan>,
-	scene: MtDungeonScene
+	scene: MtDungeonRenderScene
 ): ReturnType<typeof composeMtTerrainBitmap> {
 	const terrain = plan.sprites.filter(sprite => isMtTerrainDraw(sprite.label));
 	const images: MtTerrainDraw[] = [];
@@ -507,17 +552,11 @@ async function repaint(): Promise<void> {
 	const ticket = ++generation;
 	if (!app || disposed) return;
 	const scene = props.scene;
-	let plan: ReturnType<typeof createMtSpritePlan>;
-	try {
-		plan = createMtSpritePlan(scene, {
-			assetBase: props.assetBase,
-			frameFor: props.frameFor,
-			showUnverifiedSameNameOverlays: props.showUnverifiedSameNameOverlays
-		});
-	} catch (error) {
-		diagnostics.value = [`Plan des sprites : ${String(error)}`];
-		return;
-	}
+	const plan = createMtSpritePlan(scene, {
+		assetBase: props.assetBase,
+		frameFor: props.frameFor,
+		showUnverifiedSameNameOverlays: props.showUnverifiedSameNameOverlays
+	});
 	// Load the SWF-derived fog frames together with the already required MT sprites.
 	const paths = [
 		...new Set([
@@ -532,12 +571,16 @@ async function repaint(): Promise<void> {
 		})
 	);
 	if (!app || disposed || ticket !== generation) return;
-	const errors = new Set(
-		plan.unresolved.filter(message => !message.startsWith('Brouillard original fog + BlurFilter'))
-	);
-	fetched.forEach((result, index) => {
-		if (result.status === 'rejected') errors.add(`PNG inaccessible : ${paths[index]}`);
-	});
+	const missingTextures = fetched.some(result => result.status === 'rejected');
+	if (import.meta.env.DEV) {
+		const errors = new Set(
+			plan.unresolved.filter(message => !message.startsWith('Brouillard original fog + BlurFilter'))
+		);
+		fetched.forEach((result, index) => {
+			if (result.status === 'rejected') errors.add(`PNG inaccessible : ${paths[index]}`);
+		});
+		diagnostics.value = [...errors];
+	}
 	const viewport: MtCameraViewport = {
 		ix: scene.viewport.ix,
 		iy: scene.viewport.iy,
@@ -575,7 +618,8 @@ async function repaint(): Promise<void> {
 	}
 	clearGuardianNodes();
 	clearSortedWalls();
-	for (const layer of [ground, northernWalls, items, nearWalls, fogLayer, diagnosticsLayer]) clear(layer);
+	for (const layer of [ground, northernWalls, items, nearWalls, fogLayer]) clear(layer);
+	if (import.meta.env.DEV && diagnosticsLayer) clear(diagnosticsLayer);
 	mtTerrainTexture?.destroy(true);
 	mtTerrainTexture = nextTerrainTexture;
 	app.renderer.background.color = palette(scene.fogColor);
@@ -590,7 +634,7 @@ async function repaint(): Promise<void> {
 	}
 	paintFog(scene);
 	paintMtDungeonOriginalMask(scene);
-	diagnostics.value = [...errors];
+	viewLoadFailed.value = missingTextures;
 	renderedViewport = viewport;
 	renderedScene = scene;
 	syncActors(shift.snap);
@@ -600,13 +644,20 @@ async function repaint(): Promise<void> {
 async function setup(): Promise<void> {
 	const created = new Application();
 	try {
-		await created.init({ width: 360, height: 360, antialias: false, resolution: 1, background: 0x3d3325 });
+		await created.init({
+			width: MT_DUNGEON_VIEW_SIZE,
+			height: MT_DUNGEON_VIEW_SIZE,
+			antialias: false,
+			resolution: backingResolution(),
+			background: 0x3d3325
+		});
 		if (disposed || !mount.value) {
 			created.destroy(true);
 			return;
 		}
 		app = created;
 		mount.value.appendChild(created.canvas);
+		resizeBackingBuffer();
 		worldLayer = new Container();
 		ground = new Container();
 		northernWalls = new Container();
@@ -615,19 +666,52 @@ async function setup(): Promise<void> {
 		actorsLayer.sortableChildren = true;
 		nearWalls = new Container();
 		fogLayer = new Container();
-		diagnosticsLayer = new Container();
-		worldLayer.addChild(ground, items, northernWalls, actorsLayer, nearWalls, fogLayer, diagnosticsLayer);
+		worldLayer.addChild(ground, items, northernWalls, actorsLayer, nearWalls, fogLayer);
+		if (import.meta.env.DEV) {
+			diagnosticsLayer = new Container();
+			worldLayer.addChild(diagnosticsLayer);
+		}
 		created.stage.addChild(worldLayer);
 		created.ticker.add(ticker => animate(ticker.deltaMS));
+	} catch (error) {
+		if (app === created) app = null;
+		if (created.renderer) created.destroy(true);
+		if (disposed) return;
+		viewLoadFailed.value = true;
+		if (import.meta.env.DEV) diagnostics.value = [`Initialisation du renderer PixiJS impossible : ${String(error)}`];
+	}
+}
+
+async function updateView(): Promise<void> {
+	try {
 		await repaint();
 	} catch (error) {
-		diagnostics.value = [`Initialisation du renderer PixiJS impossible : ${String(error)}`];
-		if (!disposed) created.destroy(true);
+		if (disposed) return;
+		viewLoadFailed.value = true;
+		if (import.meta.env.DEV) diagnostics.value = [`Erreur de rendu : ${String(error)}`];
+	}
+}
+
+async function retryView(): Promise<void> {
+	if (disposed || retrying.value) return;
+	retrying.value = true;
+	try {
+		if (!app) await setup();
+		if (app) await updateView();
+	} finally {
+		retrying.value = false;
 	}
 }
 
 onMounted(() => {
-	void setup();
+	if (typeof ResizeObserver !== 'undefined' && mount.value) {
+		resizeObserver = new ResizeObserver(resizeBackingBuffer);
+		resizeObserver.observe(mount.value);
+	}
+	window.addEventListener('resize', resizeBackingBuffer);
+	window.visualViewport?.addEventListener('resize', resizeBackingBuffer);
+	watchPixelRatio();
+	void retryView();
 });
 
 watch(
@@ -638,14 +722,11 @@ watch(
 		props.frameFor,
 		props.assetBase,
 		props.showUnverifiedSameNameOverlays,
-		props.maskStrength,
 		debugWalls.value,
 		calibrationVersion.value
 	],
 	() => {
-		void repaint().catch(error => {
-			diagnostics.value = [`Erreur de rendu : ${String(error)}`];
-		});
+		void updateView();
 	}
 );
 
@@ -659,6 +740,10 @@ watch(
 );
 
 onBeforeUnmount(() => {
+	resizeObserver?.disconnect();
+	ratioQuery?.removeEventListener('change', watchPixelRatio);
+	window.removeEventListener('resize', resizeBackingBuffer);
+	window.visualViewport?.removeEventListener('resize', resizeBackingBuffer);
 	disposed = true;
 	++generation;
 	for (const state of actorNodes.values()) {
@@ -694,60 +779,13 @@ onBeforeUnmount(() => {
 	height: auto;
 	image-rendering: pixelated;
 }
-.mt-dungeon-renderer__tools {
-	position: absolute;
-	top: 3px;
-	right: 4px;
-	font-size: 0.65rem;
-	color: #f9e3be;
-	background: #211c19d9;
-	padding: 2px 4px;
-	border-radius: 3px;
+.mt-dungeon-renderer__notice {
+	padding: 0.5rem;
 }
-.mt-dungeon-renderer__tools label {
-	cursor: pointer;
+.mt-dungeon-renderer__notice button {
+	min-block-size: 44px;
 }
-.mt-dungeon-renderer__diagnostics {
-	position: absolute;
-	left: 3px;
-	bottom: 3px;
-	right: 3px;
-	color: #f9e3be;
-	background: #211c19df;
-	font-size: 0.66rem;
-	line-height: 1.3;
-	max-height: 7rem;
-	overflow: auto;
-}
-.mt-dungeon-renderer__diagnostics ul {
-	padding-left: 1.2rem;
-}
-.mt-dungeon-renderer__calibration {
-	position: absolute;
-	top: 26px;
-	right: 4px;
-	z-index: 3;
-	background: #211c19ef;
-	color: #f9e3be;
-	padding: 5px;
-	font-size: 0.65rem;
-	display: flex;
-	flex-direction: column;
-	gap: 3px;
-	border-radius: 3px;
-	max-width: 220px;
-}
-.mt-dungeon-renderer__calibration select {
-	font-size: 0.72rem;
-	max-width: 205px;
-}
-.mt-dungeon-renderer__nudge {
-	display: flex;
-	gap: 2px;
-}
-.mt-dungeon-renderer__nudge button {
-	min-width: 28px;
-	padding: 2px;
-	cursor: pointer;
+.mt-dungeon-renderer__notice p {
+	margin: 0 0 0.25rem;
 }
 </style>

@@ -17,7 +17,7 @@
 
 <script lang="ts">
 import { defineComponent } from 'vue';
-import { sdino } from '@eternaltwin/dinorpg_animations';
+import { loadAnimations } from '../../utils/animations';
 
 export default defineComponent({
 	name: 'DinozMini',
@@ -25,7 +25,9 @@ export default defineComponent({
 		display: { type: String, required: true },
 		width: { type: Number, default: 55 },
 		height: { type: Number, default: 55 },
-		flip: { type: Boolean, default: false }
+		flip: { type: Boolean, default: false },
+		// Drawing scale of the sprite; the frame (width and height) has to grow with it.
+		scale: { type: Number, default: 1 }
 	},
 	data() {
 		return {
@@ -43,13 +45,16 @@ export default defineComponent({
 			};
 		}
 	},
-	mounted() {
+	async mounted() {
+		const animations = await loadAnimations().catch(() => undefined);
+		// The ref is gone if the component was removed while the package was loading.
 		const dinoAnimDiv = this.$refs.dino as HTMLDivElement | null;
-		if (!dinoAnimDiv) return;
-		const anim = new sdino({
+		if (!animations || !dinoAnimDiv) return;
+		const anim = new animations.sdino({
 			data: this.display,
 			flip: this.flip ? 0 : 1,
-			pflag: true
+			pflag: true,
+			...(this.scale === 1 ? {} : { scale: this.scale })
 		});
 		anim.toAnimation(
 			(div: HTMLElement) => {

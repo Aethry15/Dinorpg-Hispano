@@ -34,10 +34,16 @@ export const DialogService = {
 			}
 		);
 	},
-	selectDialogLink(dinozId: number, dialogId: string, linkId: string, phaseId: string): Promise<DialogPhaseResponse> {
+	selectDialogLink(
+		dinozId: number,
+		dialogId: string,
+		linkId: string,
+		phaseId: string,
+		sequenceProof?: string
+	): Promise<DialogPhaseResponse> {
 		return api.post<DialogPhaseResponse>(
 			`/dialog/${dialogId}/links/${linkId}`,
-			{ phaseId },
+			{ phaseId, ...(sequenceProof && { sequenceProof }) },
 			{
 				params: { dinozId }
 			}

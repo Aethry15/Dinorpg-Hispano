@@ -1,12 +1,8 @@
 import { z } from 'zod';
 
 export const convertTreasureTicketsBodySchema = z.object({
-	quantity: z.coerce.number().int().positive()
-});
-
-export const createBankSavingBodySchema = z.object({
-	amount: z.coerce.number().int().positive(),
-	durationDays: z.coerce.number().int()
+	quantity: z.number().int().positive(),
+	operationId: z.uuid()
 });
 
 export const claimBankSavingParamsSchema = z.object({

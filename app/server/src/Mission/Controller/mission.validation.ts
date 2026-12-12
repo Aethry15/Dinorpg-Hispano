@@ -14,7 +14,8 @@ export function validateMissionDefinition(mission: MissionDefinition) {
 	if (!mission.goals.length) {
 		throw new ExpectedError(`Mission "${mission.key}" has no goals`);
 	}
-	if (!mission.rewards.length) {
+	// Pepper's fourth mission ends in an intentional narrative failure.
+	if (!mission.rewards.length && mission.key !== 'mcapt4') {
 		throw new ExpectedError(`Mission "${mission.key}" has no rewards`);
 	}
 	for (const goal of mission.goals) {

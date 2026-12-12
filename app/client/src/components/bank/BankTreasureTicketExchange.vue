@@ -1,23 +1,14 @@
 <template>
 	<div class="dz-box bankExchange">
 		<h3 class="bankExchangeTitle">
-			<img :src="getImgURL('icons', 'info_button')" alt="info_button" />
+			<img :src="getImgURL('icons', 'info_button')" alt="" />
 			{{ $t('bank.exchange.title') }}
-			<img :src="getImgURL('icons', 'info_button')" alt="info_button" />
+			<img :src="getImgURL('icons', 'info_button')" alt="" />
 		</h3>
-		<div v-if="dataLoaded && rate" class="exchangeContent">
+		<div v-if="rate" class="exchangeContent">
 			<div class="rateBox">
-				<strong>{{ $t('bank.exchange.dailyRate') }}</strong>
-				<span
-					v-html="
-						formatContent(
-							$t('bank.exchange.rateValue', {
-								rate: exchangeRateLabel,
-								gold: beautifulNumber(rate.goldPerTreasureTicket)
-							})
-						)
-					"
-				/>
+				<span>{{ $t('bankR6.buyPrice', { gold: beautifulNumber(rate.buyGold) }) }}</span>
+				<span>{{ $t('bankR6.redeemPrice', { gold: beautifulNumber(rate.redeemGold) }) }}</span>
 			</div>
 			<dl class="walletInfo">
 				<dt>{{ $t('common.treasureNotes') }}</dt>
@@ -25,177 +16,99 @@
 				<dt>{{ $t('common.goldCoins') }}</dt>
 				<dd v-html="formatContent(`${beautifulNumber(uStore.gold)} :gold:`)" />
 			</dl>
-			<div class="formLine">
-				<label for="treasureTicketQuantity">
-					{{ $t('bank.exchange.quantity') }}
-				</label>
-				<div class="quantityInput">
-					<DZInput
-						id="treasureTicketQuantity"
-						v-model="quantity"
-						class="quantityField"
-						type="number"
-						min="1"
-						:max="maxQuantity"
-						:disabled="maxQuantity <= 0 || converting"
-						@input="normalizeQuantity"
-					/>
-					<DZButton class="bSmall" :disabled="maxQuantity <= 0 || converting" @click="setMaxQuantity">
-						{{ $t('bank.exchange.max') }}
-					</DZButton>
-				</div>
-			</div>
-			<p
-				class="preview"
-				v-html="
-					formatContent(
-						$t('bank.exchange.youWillReceive', {
-							gold: beautifulNumber(previewGold)
-						})
-					)
-				"
-			/>
-			<DZButton class="convertButton" :disabled="!canConvert" @click="convertTreasureTickets">
-				{{ converting ? $t('common.loading') : $t('bank.exchange.convert') }}
+			<label for="bank-direction">{{ $t('bankR6.operation') }}</label>
+			<select id="bank-direction" v-model="direction" :disabled="converting || pending">
+				<option value="buy">{{ $t('bankR6.buy') }}</option>
+				<option value="convert">{{ $t('bank.exchange.convert') }}</option>
+			</select>
+			<label for="treasureTicketQuantity">{{ $t('bankR6.quantity') }}</label>
+			<DZInput id="treasureTicketQuantity" v-model="quantity" type="number" min="1" :disabled="converting || pending" />
+			<DZButton
+				class="convertButton"
+				:disabled="converting || !Number.isSafeInteger(Number(quantity)) || Number(quantity) < 1"
+				@click="exchange"
+			>
+				{{ converting ? $t('common.loading') : $t(buttonLabel) }}
 			</DZButton>
 		</div>
 	</div>
 </template>
 
 <script lang="ts">
-import { getTreasureTicketGoldValue } from '@dinorpg/core/models/bank/constants.js';
 import type { BankExchangeRateResponse } from '@dinorpg/core/models/bank/bank.js';
 import { defineComponent } from 'vue';
 
-import { BankService } from '../../services/bank.service.js';
+import { BankService, type BankDirection } from '../../services/bank.service.js';
 import { userStore } from '../../store/userStore';
 import { beautifulNumber } from '../../utils/beautifulNumber';
+import { errorHandler } from '../../utils/errorHandler.ts';
 import { formatText } from '../../utils/formatText';
 import { getImgURL } from '../../utils/getImgURL';
 import DZButton from '../utils/DZButton.vue';
 import DZInput from '../utils/DZInput.vue';
-import { errorHandler } from '../../utils/errorHandler.ts';
 
 export default defineComponent({
 	name: 'BankTreasureTicketExchange',
-	components: {
-		DZButton,
-		DZInput
-	},
+	components: { DZButton, DZInput },
 	setup() {
-		const uStore = userStore();
-		return {
-			uStore
-		};
+		return { uStore: userStore() };
 	},
 	data() {
 		return {
 			rate: null as BankExchangeRateResponse | null,
-			quantity: 1,
-			dataLoaded: false,
-			converting: false
+			quantity: 1 as number | string,
+			direction: 'buy' as BankDirection,
+			converting: false,
+			pending: false
 		};
 	},
 	computed: {
-		maxQuantity(): number {
-			return this.uStore.treasureTicket;
-		},
-		normalizedQuantity(): number {
-			const quantity = Number(this.quantity);
-			if (!Number.isFinite(quantity)) {
-				return 0;
-			}
-			return Math.floor(quantity);
-		},
-		canConvert(): boolean {
-			return (
-				!!this.rate && !this.converting && this.normalizedQuantity > 0 && this.normalizedQuantity <= this.maxQuantity
-			);
-		},
-		previewGold(): number {
-			if (!this.rate || this.normalizedQuantity <= 0) {
-				return 0;
-			}
-			return getTreasureTicketGoldValue(this.normalizedQuantity, this.rate.rateBps);
-		},
-		exchangeRateLabel(): string {
-			if (!this.rate) {
-				return '-';
-			}
-			return this.rate.rate.toFixed(2);
+		buttonLabel(): string {
+			if (this.pending) return 'bankR6.retry';
+			return this.direction === 'buy' ? 'bankR6.buy' : 'bank.exchange.convert';
 		}
 	},
 	methods: {
 		getImgURL,
 		beautifulNumber,
 		formatContent: formatText,
-		async loadRate() {
-			try {
-				this.dataLoaded = false;
-				this.rate = await BankService.getExchangeRate();
-			} catch {
-				this.$toast.open({
-					message: this.$t('toast.bank.exchange.rateError'),
-					type: 'error'
-				});
-			} finally {
-				this.dataLoaded = true;
+		restorePending() {
+			const pending = BankService.pendingExchange();
+			this.pending = Boolean(pending);
+			if (pending) {
+				this.quantity = pending.quantity;
+				this.direction = pending.direction;
 			}
 		},
-		setMaxQuantity() {
-			this.quantity = this.maxQuantity;
-			this.normalizeQuantity();
-		},
-		normalizeQuantity() {
-			let quantity = Number(this.quantity);
-			if (!Number.isFinite(quantity)) {
-				quantity = 1;
-			}
-			quantity = Math.floor(quantity);
-			if (this.maxQuantity <= 0) {
-				this.quantity = 0;
-				return;
-			}
-			if (quantity < 1) {
-				this.quantity = 1;
-				return;
-			}
-			if (quantity > this.maxQuantity) {
-				this.quantity = this.maxQuantity;
-				return;
-			}
-			this.quantity = quantity;
-		},
-
-		async convertTreasureTickets() {
-			this.normalizeQuantity();
-			if (!this.canConvert) {
-				return;
-			}
+		async exchange() {
+			if (this.converting) return;
 			this.converting = true;
 			try {
-				const result = await BankService.convertTreasureTickets(this.normalizedQuantity);
+				const result = await BankService.exchange(this.direction, Number(this.quantity));
 				this.uStore.setGold(result.wallets.gold);
 				this.uStore.setTicket(result.wallets.treasureTicket);
-				this.$toast.open({
-					message: formatText(
-						this.$t('toast.bank.exchange.success', {
-							quantity: result.quantity,
-							gold: beautifulNumber(result.goldAdded)
-						})
-					),
-					type: 'success'
-				});
-				this.quantity = result.wallets.treasureTicket > 0 ? 1 : 0;
-			} catch (err) {
-				errorHandler.handle(err, this.$toast);
+				this.$toast.open({ message: this.$t('bankR6.confirmed'), type: 'success' });
+				this.quantity = 1;
+				this.restorePending();
+			} catch (error) {
+				errorHandler.handle(error, this.$toast);
+				try {
+					this.restorePending();
+				} catch (pendingError) {
+					errorHandler.handle(pendingError, this.$toast);
+				}
 			} finally {
 				this.converting = false;
 			}
 		}
 	},
-	mounted() {
-		this.loadRate();
+	async mounted() {
+		try {
+			this.restorePending();
+			this.rate = await BankService.getExchangeRate();
+		} catch (error) {
+			errorHandler.handle(error, this.$toast);
+		}
 	}
 });
 </script>
@@ -270,16 +183,6 @@ export default defineComponent({
 		&:disabled {
 			cursor: not-allowed;
 			opacity: 0.55;
-		}
-	}
-	.feedback {
-		margin: 0;
-		text-align: center;
-		&.success {
-			color: #b8ff8c;
-		}
-		&.error {
-			color: #ff9d8c;
 		}
 	}
 }

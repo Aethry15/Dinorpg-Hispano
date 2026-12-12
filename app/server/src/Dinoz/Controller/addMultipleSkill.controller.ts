@@ -21,14 +21,14 @@ export async function addMultipleUnlockableSkills(
 	});
 }
 
-export async function removeAllSkillFromDinoz(dinozId: number) {
-	await prisma.dinozSkills.deleteMany({
+export async function removeAllSkillFromDinoz(dinozId: number, db: Pick<typeof prisma, 'dinozSkills'> = prisma) {
+	await db.dinozSkills.deleteMany({
 		where: { dinozId: dinozId }
 	});
 }
 
-export async function removeAllUnlockableSkillsFromDinoz(dinozId: number) {
-	await prisma.dinozSkillsUnlockable.deleteMany({
+export async function removeAllUnlockableSkillsFromDinoz(dinozId: number, db: UnlockableSkillDb = prisma) {
+	await db.dinozSkillsUnlockable.deleteMany({
 		where: { dinozId: dinozId }
 	});
 }

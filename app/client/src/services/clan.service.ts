@@ -1,5 +1,5 @@
 import type { ClanLite, treasureIngredient } from '@dinorpg/core/models/clan/clan.js';
-import type { ClanHistory } from '@dinorpg/core/models/clan/clanHistory.js';
+import type { ClanHistoryPage } from '@dinorpg/core/models/clan/clanHistory.js';
 import type { JoinClanResponse, JoinRequestListResponse } from '@dinorpg/core/models/clan/clanJoinRequest.js';
 import type {
 	ClanMember,
@@ -65,8 +65,8 @@ export const ClanService = {
 	},
 
 	//Clan History
-	async getClanHistory(id: number, page: number): Promise<{ history: ClanHistory[]; count: number }> {
-		return api.get<{ history: ClanHistory[]; count: number }>(`/clan/${id}/history/${page}`);
+	async getClanHistory(id: number, page: number): Promise<ClanHistoryPage> {
+		return api.get<ClanHistoryPage>(`/clan/${id}/history/${page}`);
 	},
 
 	//Clan Member(s)

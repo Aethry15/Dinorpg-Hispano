@@ -89,8 +89,9 @@
 			<DZButton :disabled="isSelling || !hasIngredientsInStock" @click="toggleSelectAll()">
 				{{ isAllSelected ? $t('common.deselectAll') : $t('common.selectAll') }}
 			</DZButton>
-			<DZButton :disabled="!canSell" @click="sellIngredientPopinConfirmChoice()">
+			<DZButton class="button--wrap sell-button" :disabled="!canSell" @click="sellIngredientPopinConfirmChoice()">
 				<span
+					class="sell-label"
 					v-html="
 						formatContent(
 							totalSell > 0
@@ -361,7 +362,8 @@ export default defineComponent({
 					font-weight: bold;
 					letter-spacing: 1pt;
 					text-align: left;
-					white-space: nowrap;
+					line-height: 1.2;
+					overflow-wrap: anywhere;
 					border: 1px solid #356847;
 					background-color: #c64e36;
 					background-image: url('../assets/background/table_header.webp');
@@ -379,7 +381,7 @@ export default defineComponent({
 						padding-left: 4px;
 						padding-right: 4px;
 						padding-bottom: 8px;
-						max-width: 15px;
+						min-width: 4rem;
 					}
 					&.quantity {
 						padding-left: 4px;
@@ -399,6 +401,7 @@ export default defineComponent({
 					&.name {
 						padding: 1px 5px;
 						width: 330px;
+						overflow-wrap: anywhere;
 					}
 					&.stock {
 						padding: 1px 5px;
@@ -432,6 +435,16 @@ export default defineComponent({
 		gap: 10px;
 		flex-wrap: wrap;
 	}
+	.sell-button {
+		width: max-content;
+		min-width: 145px;
+	}
+	.sell-label {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.25em;
+		white-space: nowrap;
+	}
 	.sellError {
 		flex-basis: 100%;
 		margin: 0;
@@ -440,10 +453,18 @@ export default defineComponent({
 		font-weight: bold;
 		font-size: 10pt;
 	}
+	.sell-label :deep(img) {
+		flex: none;
+	}
 	:deep(input[aria-invalid='true']) {
 		outline: 2px solid #b3261e;
 		outline-offset: 1px;
 		color: #fff;
+	}
+}
+@media (max-width: 539px) {
+	.shop .list table tr td.quantity {
+		padding-inline: 5px;
 	}
 }
 </style>

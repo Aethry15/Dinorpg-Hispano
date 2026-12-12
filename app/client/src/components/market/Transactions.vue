@@ -18,7 +18,10 @@
 			<tr>
 				<td>{{ $t('market.transactionView.bid') }}</td>
 				<td>
-					<DZButton @click="claimOffer(myExpiredOffers[0].id)">
+					<p v-if="myExpiredOffers[0].demyomRestricted && myExpiredOffers[0].bids[0]?.userId" role="status">
+						{{ $t('toast.demyomRestriction.sell') }}
+					</p>
+					<DZButton v-else @click="claimOffer(myExpiredOffers[0].id)">
 						{{ $t('market.transactionView.claimExpired') }}
 					</DZButton>
 				</td>
@@ -43,7 +46,8 @@
 							<DZUser v-if="offer.bids[0].user" :user="offer.bids[0].user" />
 						</p>
 						<p v-else>{{ $t('market.transactionView.noBidYet') }}</p>
-						<DZButton @click="claimOffer(offer.id)">
+						<p v-if="offer.demyomRestricted" role="status">{{ $t('toast.demyomRestriction.buy') }}</p>
+						<DZButton v-else @click="claimOffer(offer.id)">
 							{{ $t('market.transactionView.claim') }}
 						</DZButton>
 					</td>

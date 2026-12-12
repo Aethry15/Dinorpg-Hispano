@@ -1,3 +1,4 @@
+import { clanEggLifeBonus, clanEggLook, drawClanEggRace } from '@dinorpg/core/models/clan/clanEgg.js';
 import { raceList } from '@dinorpg/core/models/dinoz/raceList.js';
 import { DinozStatusId } from '@dinorpg/core/models/dinoz/statusList.js';
 import { ItemEffect } from '@dinorpg/core/models/enums/ItemEffect.js';
@@ -34,6 +35,7 @@ import { getActiveDinoz } from '../../Dinoz/Controller/getActiveDinoz.js';
 import { getDinozFicheItemRequest } from '../../Dinoz/Controller/getDinozFicheItem.controller.js';
 import { updateDinoz } from '../../Dinoz/Controller/updateDinoz.controller.js';
 import { assertNoMtDungeonHealing } from '../../Dungeon/mtDungeonHealingGuard.js';
+import { assertNoActiveMtDungeon } from '../../Dungeon/mtDungeonMembership.js';
 import { safeCreateGameLog } from '../../Gamelog/Controller/gamelog.controller.js';
 import { applySkillEffect } from '../../Level/Controller/applySkillEffect.controller.js';
 import { prisma } from '../../prisma.js';
@@ -103,6 +105,7 @@ export async function useItemUnlocked(
 	let shouldRefreshTutorial = false;
 	switch (item.effect?.category) {
 		case ItemEffect.ACTION: {
+			await assertNoActiveMtDungeon(authed.id, [dinozId]);
 			await updateDinoz(dinoz.id, { fight: true, gather: true });
 			effects.push({ category: ItemEffect.ACTION, value: 1 });
 			break;
@@ -157,7 +160,8 @@ export async function useItemUnlocked(
 			const result = await hatchEgg(item, authed);
 			effects.push({
 				category: ItemEffect.EGG,
-				value: raceList[result.race].name
+				value: raceList[result.race].name,
+				...(item.effect.rank ? { rank: item.effect.rank } : {})
 			});
 			createdDinoz = result.dinoz;
 			break;
@@ -245,7 +249,9 @@ async function hatchEgg(item: ItemFiche, authed: Pick<User, 'id'>) {
 	if (!item || !item.effect || item.effect.category != ItemEffect.EGG) {
 		throw new ExpectedError('Missing item, egg effect or item is not an egg');
 	}
-	let race = item.effect.race;
+	// A ranked Clan Championship egg draws its race when it hatches.
+	const rank = item.effect.rank;
+	let race = rank ? drawClanEggRace(rank) : item.effect.race;
 	const dinozActive = await getActiveDinoz(authed.id);
 	const player = dinozActive[0].user;
 	if (!player) {
@@ -346,7 +352,14 @@ async function hatchEgg(item: ItemFiche, authed: Pick<User, 'id'>) {
 			randomDisplay = generateDinozDisplay(raceList[race], '0', '0', '0');
 			break;
 	}
-	const dinozCreated = await createDinoz(initializeDinoz(raceList[race], authed.id, randomDisplay));
+	// From rank S, a rank egg's Dinoz wears a palette of its own.
+	const born = initializeDinoz(raceList[race], authed.id, clanEggLook(rank, randomDisplay));
+	// A rank egg's Dinoz is born with its extra life already in its maximum life.
+	const lifeBonus = clanEggLifeBonus(rank);
+	const dinozCreated = await createDinoz({
+		...born,
+		...(rank ? { clanEggRank: rank, life: born.life + lifeBonus, maxLife: born.maxLife + lifeBonus } : {})
+	});
 	const skillsToAdd: SkillDetails[] = Object.values(skillList).filter(
 		skill => skill.raceId?.some(raceId => raceId === raceList[race].raceId) && skill.isBaseSkill
 	);
@@ -482,8 +495,29 @@ async function useSpecialItem(
 		}
 		case 'box': {
 			const userId = dinoz.user.id;
-			const reward = boxOpening(item);
-			return prisma.$transaction(async tx => {
+			const result = await prisma.$transaction<SpecialItemResult | null>(async tx => {
+				const [pending] = await tx.$queryRaw<{ itemId: number | null; quantity: number }[]>`
+					SELECT "itemId", "quantity" FROM "PendingBoxOpening"
+					WHERE "userId" = ${userId}::uuid AND "boxId" = ${item.itemId}`;
+				const draw = pending ? undefined : boxOpening(item);
+				const reward = pending ?? {
+					itemId: draw && 'item' in draw ? draw.item.itemId : null,
+					quantity: draw!.quantity
+				};
+				const rewardItem = reward.itemId === null ? undefined : itemList[reward.itemId as Item];
+				if (rewardItem) {
+					const stock = await tx.userItems.findUnique({
+						where: { itemId_userId: { userId, itemId: rewardItem.itemId } }
+					});
+					if ((stock?.quantity ?? 0) + reward.quantity > rewardItem.maxQuantity) {
+						if (!pending) {
+							await tx.$executeRaw`
+								INSERT INTO "PendingBoxOpening" ("userId", "boxId", "itemId", "quantity")
+								VALUES (${userId}::uuid, ${item.itemId}, ${rewardItem.itemId}, ${reward.quantity})`;
+						}
+						return null;
+					}
+				}
 				// Consume the box only if it is still available.
 				const consumed = await tx.userItems.updateMany({
 					where: {
@@ -511,18 +545,18 @@ async function useSpecialItem(
 					}
 				});
 				let rewardName: string;
-				if ('item' in reward) {
+				if (rewardItem) {
 					// Standard inventory reward.
 					await tx.userItems.upsert({
 						where: {
 							itemId_userId: {
 								userId,
-								itemId: reward.item.itemId
+								itemId: rewardItem.itemId
 							}
 						},
 						create: {
 							userId,
-							itemId: reward.item.itemId,
+							itemId: rewardItem.itemId,
 							quantity: reward.quantity
 						},
 						update: {
@@ -531,11 +565,15 @@ async function useSpecialItem(
 							}
 						}
 					});
-					rewardName = reward.item.name.toLowerCase();
+					rewardName = rewardItem.name.toLowerCase();
 				} else {
 					// Treasure tickets go directly to the wallet.
 					await addTreasureTicketTx(tx, userId, reward.quantity);
 					rewardName = 'treasure_ticket';
+				}
+				if (pending) {
+					await tx.$executeRaw`
+						DELETE FROM "PendingBoxOpening" WHERE "userId" = ${userId}::uuid AND "boxId" = ${item.itemId}`;
 				}
 				return {
 					specialEffect: {
@@ -546,6 +584,8 @@ async function useSpecialItem(
 					}
 				};
 			});
+			if (!result) throw new ExpectedError('maxQuantityInventory');
+			return result;
 		}
 		case 'urma_egg': {
 			const rewardItem = drawUrmaEggReward();

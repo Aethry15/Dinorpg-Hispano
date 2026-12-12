@@ -23,11 +23,11 @@ import type { FastifyReply, FastifyRequest } from 'fastify';
 
 import { calculateFightBetweenPlayers } from '../../Fight/Service/fight.service.js';
 import { prisma } from '../../prisma.js';
-import { removeMoney } from '../../User/Controller/money.controller.js';
+import { removeMoneyTx } from '../../User/Controller/money.controller.js';
 import { DOJO_CHALLENGE_RULES, FightRules } from '../../utils/fight/fight.mapper.js';
 import { availableDinozIds, getDojoFightPreparationRequest } from '../Controller/dojoFight.controller.js';
 import { fightTestSchema } from '../Schema/dojo.schema.js';
-import { getLatestTournament } from './dojoTournament.service.js';
+import { recordDojoContribution } from './dojoBalance.service.js';
 
 export async function getDinozForDojoFight(dinozIds: number[]) {
 	const dinoz = await prisma.dinoz.findMany({
@@ -40,6 +40,7 @@ export async function getDinozForDojoFight(dinozIds: number[]) {
 			level: true,
 			life: true,
 			maxLife: true,
+			clanEggRank: true,
 			nbrUpFire: true,
 			nbrUpWood: true,
 			nbrUpWater: true,
@@ -110,21 +111,15 @@ export async function dojoTest(req: FastifyRequest, reply: FastifyReply) {
 		PlaceEnum.DOJO
 	);
 
-	await removeMoney(userId, fightCost);
-
-	const tournament = await getLatestTournament();
-	if (tournament) {
-		await prisma.tournament.update({
-			where: {
-				id: tournament.id
-			},
-			data: {
-				cashPrice: {
-					increment: fightCost
-				}
-			}
-		});
-	}
+	await prisma.$transaction(async tx => {
+		const now = new Date();
+		const [edition] = await tx.$queryRaw<{ id: string }[]>`
+			SELECT t.id FROM "Tournament" t LEFT JOIN "DojoSettlement" s ON s."tournamentId" = t.id
+			WHERE t.date <= ${now} AND t.date > ${new Date(now.getTime() - 21 * 86_400_000)}
+				AND s."tournamentId" IS NULL ORDER BY t.date DESC LIMIT 1`;
+		if (edition && fightCost > 0) await recordDojoContribution(tx, edition.id, userId, fightCost, 'friendly');
+		await removeMoneyTx(tx, userId, fightCost);
+	});
 
 	const fightArchive = await archiveFight(
 		fightResult,

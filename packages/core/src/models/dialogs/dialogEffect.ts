@@ -29,4 +29,5 @@ export type DialogEffect =
 	| { type: 'giveMoney'; moneyType: DialogMoneyType; amount: number }
 	| { type: 'startConcentration' }
 	| { type: 'clinicTreatment' }
-	| { type: 'clinicSurgery' };
+	| { type: 'clinicSurgery' }
+	| { type: 'jovebozeIslandAccess'; action: 'check' | 'request' | 'grant' };

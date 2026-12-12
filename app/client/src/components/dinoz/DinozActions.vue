@@ -18,7 +18,7 @@
 			v-if="dungeonEntryMessage"
 			:title="dungeonEntryMessage.title"
 			:text="dungeonEntryMessage.text"
-			confirm-label="Continuer"
+			:confirm-label="$t('dungeon.continue')"
 			@confirm="dungeonEntryMessage = null"
 			@close="dungeonEntryMessage = null"
 		/>
@@ -87,6 +87,15 @@
 				:content="$t('dinoz.hud.defendingDevourer')"
 			/>
 			<DZFollow v-if="dinoz.actions?.some(a => a.name === Action.FOLLOW)" :dinoz="dinozId"></DZFollow>
+			<button
+				v-if="pendingDirectFight && !dinoz.actions?.some(action => action.name === Action.FIGHT)"
+				type="button"
+				class="action"
+				:disabled="directFightBusy"
+				@click="runDirectFight(true)"
+			>
+				{{ $t('action.recoverDirectFight') }}
+			</button>
 			<template
 				v-for="(action, index) in dinoz.actions?.filter(
 					a => a.name !== Action.FOLLOW && a.name !== Action.DEFENDING_DEVOURER
@@ -248,6 +257,10 @@
 						/>
 						<p v-else-if="action.name === Action.NPC" v-html="formatContent($t(`npc.description`))" />
 						<p v-else-if="action.name === Action.MISSION" v-html="formatContent(getMissionActionDescription(action))" />
+						<p
+							v-else-if="action.name === Action.NPC_MISSION_CHEST"
+							v-html="formatContent($t('action.description.npc_mission_chest', { npc: $t(action.label ?? '') }))"
+						/>
 						<p v-else-if="action.name === Action.CLAN_ACTION && action.clanAction">
 							{{
 								$t('action.clanAction.description', {
@@ -282,6 +295,7 @@ import DinozMissionHUD from './DinozMissionHUD.vue';
 import Resurrect from '../modal/ResurrectModal.vue';
 import Reincarnate from '../modal/ReincarnateModal.vue';
 import { FightService } from '../../services';
+import { fightReceiptHash, rememberFightReceipt } from '../../utils/fightReceiptRecovery.js';
 import { DinozService } from '../../services';
 import { ClanService } from '../../services/clan.service.js';
 import { dinozStore } from '../../store/dinozStore';
@@ -302,7 +316,8 @@ import MissionTalkModal from '../modal/MissionTalkModal.vue';
 import { MissionService } from '../../services/mission.service';
 import type {
 	MissionInteractionRewardModal,
-	MissionInteractionStartResponse
+	MissionInteractionStartResponse,
+	PepperMissionStep
 } from '@dinorpg/core/models/missions/missionInteraction.js';
 import MissionRewardModal from '../modal/MissionRewardModal.vue';
 import { GatherService } from '../../services/gather.service.js';
@@ -338,12 +353,14 @@ export default defineComponent({
 			missionTalkTextKey: null as string | null,
 			missionTalkNameKey: null as string | null,
 			missionTalkDinozId: null as number | null,
+			pepperStep: undefined as PepperMissionStep | undefined,
 			missionReward: null as MissionInteractionRewardModal | null,
 			reincarnate: false as boolean,
 			fastGatherOver: false,
 			fastGatherResult: null as GatherResult | null,
 			dungeonEntryMessage: null as { title: string; text: string } | null,
 			clanActionBusy: false,
+			directFightBusy: false,
 			groupAccordionOpen: false as boolean
 		};
 	},
@@ -535,7 +552,7 @@ export default defineComponent({
 			switch (result.mode) {
 				case 'modal': {
 					if (result.goalType === 'VALIDATE') {
-						const completion = await MissionService.completeAction(targetDinozId);
+						const completion = await MissionService.completeAction(targetDinozId, 'manual', result.pepperStep);
 						if (completion.rewardModal) {
 							this.missionReward = completion.rewardModal;
 						}
@@ -549,7 +566,7 @@ export default defineComponent({
 						result.goalType === 'USE_MONEY' ||
 						result.goalType === 'USE_INGREDIENT'
 					) {
-						const completion = await MissionService.completeAction(targetDinozId);
+						const completion = await MissionService.completeAction(targetDinozId, 'manual', result.pepperStep);
 						await this.refreshDinoz();
 						await this.$refreshGold();
 						await this.$refreshTreasureTicket();
@@ -558,8 +575,12 @@ export default defineComponent({
 							this.missionReward = completion.rewardModal;
 							return;
 						}
-						if (!completion.completed) {
-							const nextResult = await MissionService.startAction(targetDinozId, this.localStore.getAutoReequipItems);
+						if (!completion.completed && !result.pepperStep) {
+							const nextResult = await MissionService.startAction(
+								targetDinozId,
+								this.localStore.getAutoReequipItems,
+								this.uStore.id
+							);
 							await this.handleMissionInteractionResult(nextResult, targetDinozId);
 						}
 						return;
@@ -567,6 +588,7 @@ export default defineComponent({
 					this.missionTalkNameKey = result.nameKey;
 					this.missionTalkTextKey = result.textKey ?? null;
 					this.missionTalkDinozId = targetDinozId;
+					this.pepperStep = result.pepperStep;
 					return;
 				}
 				case 'dialog':
@@ -595,6 +617,67 @@ export default defineComponent({
 						query: targetDinozId !== this.dinozId ? { returnTo: this.dinozId.toString() } : undefined
 					});
 					return;
+			}
+		},
+		async runDirectFight(recoverOnly = false) {
+			const userId = this.uStore.id;
+			const dinozId = this.dinozId;
+			if (!userId || this.directFightBusy) return;
+			this.directFightBusy = true;
+			try {
+				const result = await FightService.processFight(
+					userId,
+					dinozId,
+					this.localStore.getAutoReequipItems,
+					recoverOnly,
+					async operation => {
+						if (this.uStore.id !== userId || this.dinozId !== dinozId)
+							throw new Error(this.$t('fight.playerRecovery.receiptReview'));
+						const remembered = await rememberFightReceipt(this.$router, {
+							kind: 'ordinary',
+							dinozId,
+							operationId: operation.operationId
+						});
+						if (!remembered || this.uStore.id !== userId || this.dinozId !== dinozId)
+							throw new Error(this.$t('fight.playerRecovery.receiptReview'));
+					}
+				);
+				if (this.uStore.id !== userId || this.dinozId !== dinozId) return;
+				if (!result) {
+					if (recoverOnly)
+						this.$toast.open({ message: this.$t('fight.playerRecovery.receiptReview'), type: 'warning' });
+					return;
+				}
+				const { fight, operation } = result;
+				const receiptHash = operation
+					? fightReceiptHash({ kind: 'ordinary', dinozId, operationId: operation.operationId })
+					: '';
+				this.sessionStore.setFightResult(fight, receiptHash ? { userId, hash: receiptHash } : undefined);
+				if (fight.autoReequipped && fight.autoReequipped.length > 0) {
+					const itemsStr = fight.autoReequipped
+						.map(item => `${item.count}x ${this.$t(`items.name.${itemNameList[item.itemId]}`)}`)
+						.join(', ');
+					this.$toast.success(formatText(this.$t('toast.autoReequipSuccess', { items: itemsStr })));
+				}
+				if (fight.missingReequip && fight.missingReequip.length > 0) {
+					const itemsStr = fight.missingReequip
+						.map(item => `${item.count}x ${this.$t(`items.name.${itemNameList[item.itemId]}`)}`)
+						.join(', ');
+					this.$toast.open({
+						message: formatText(this.$t('toast.autoReequipMissing', { items: itemsStr })),
+						type: 'warning'
+					});
+				}
+				const navigationFailure = await this.$router.push({
+					name: 'FightPage',
+					params: { dinozId: dinozId.toString() },
+					hash: receiptHash
+				});
+				if (!navigationFailure && operation) FightService.acknowledgeFight(userId, operation);
+			} catch (e) {
+				errorHandler.handle(e, this.$toast);
+			} finally {
+				this.directFightBusy = false;
 			}
 		},
 		async launch(action: ActionFiche) {
@@ -644,14 +727,12 @@ export default defineComponent({
 				}
 				case Action.DUNGEON_ENTER:
 					try {
-						// Charger la phrase d'origine AVANT la création : une réponse vide ne doit pas créer une session silencieuse.
 						const session = await MtDungeonService.startDungeon(this.dinozId);
-						const dungeonId = session.mapId.split('_')[0];
-						const definitions = await MtDungeonService.getCatalog(String(this.localStore.getLanguage ?? 'fr'));
-						const definition = definitions.find(entry => entry.id === dungeonId);
-						if (!definition) throw new Error('Donjon MT inconnu dans le catalogue.');
+						const introduction = await MtDungeonService.getIntroduction(this.dinozId, this.$i18n.locale.toLowerCase());
+						if (introduction.dungeonId !== session.mapId.split('_')[0])
+							throw new Error(this.$t('dungeon.entryTextUnavailable'));
 						await this.refreshDinoz();
-						this.dungeonEntryMessage = { title: definition.name, text: definition.enter.text };
+						this.dungeonEntryMessage = { title: introduction.name, text: introduction.text };
 					} catch (error) {
 						errorHandler.handle(error, this.$toast);
 						await this.refreshDinoz();
@@ -667,9 +748,14 @@ export default defineComponent({
 					break;
 				case Action.IRMA:
 				case Action.IRMAS:
+				case Action.IRMA5:
+				case Action.IRMAS5:
 				case Action.ACTION:
 					try {
-						const toast = await DinozService.useIrma(this.dinozId);
+						const batch = action.name === Action.IRMA5 || action.name === Action.IRMAS5;
+						const toast = batch
+							? await DinozService.useIrmaBatch(this.dinozId)
+							: await DinozService.useIrma(this.dinozId);
 						eventBus.emit('refreshInventory', true);
 						if (toast.category === ItemEffect.ACTION && toast.value > 0) {
 							const message = this.$t(`toast.${toast.category}`, { value: toast.value }, toast.value);
@@ -692,6 +778,9 @@ export default defineComponent({
 						name: 'Leveling',
 						params: { id: this.dinozId.toString() }
 					});
+					break;
+				case Action.DEMON_SHOP:
+					this.$router.push({ name: 'DemonShop', params: { id: this.dinozId } });
 					break;
 				case Action.SHOP:
 					const name = this.getShopNameFromAction(action);
@@ -722,31 +811,7 @@ export default defineComponent({
 					});
 					break;
 				case Action.FIGHT: {
-					try {
-						const fight = await FightService.processFight(this.dinozId, this.localStore.getAutoReequipItems);
-						this.sessionStore.setFightResult(fight);
-						if (fight.autoReequipped && fight.autoReequipped.length > 0) {
-							const itemsStr = fight.autoReequipped
-								.map(item => `${item.count}x ${this.$t(`items.name.${itemNameList[item.itemId]}`)}`)
-								.join(', ');
-							this.$toast.success(formatText(this.$t('toast.autoReequipSuccess', { items: itemsStr })));
-						}
-						if (fight.missingReequip && fight.missingReequip.length > 0) {
-							const itemsStr = fight.missingReequip
-								.map(item => `${item.count}x ${this.$t(`items.name.${itemNameList[item.itemId]}`)}`)
-								.join(', ');
-							this.$toast.open({
-								message: formatText(this.$t('toast.autoReequipMissing', { items: itemsStr })),
-								type: 'warning'
-							});
-						}
-						this.$router.push({
-							name: 'FightPage',
-							params: { dinozId: this.dinozId.toString() }
-						});
-					} catch (e) {
-						errorHandler.handle(e, this.$toast);
-					}
+					await this.runDirectFight();
 					break;
 				}
 				case Action.RESURRECT:
@@ -755,7 +820,11 @@ export default defineComponent({
 				case Action.MISSION:
 					try {
 						const targetDinozId = action.forDinoz ? Number(action.forDinoz) : this.dinozId;
-						const result = await MissionService.startAction(targetDinozId, this.localStore.getAutoReequipItems);
+						const result = await MissionService.startAction(
+							targetDinozId,
+							this.localStore.getAutoReequipItems,
+							this.uStore.id
+						);
 						await this.handleMissionInteractionResult(result, targetDinozId);
 					} catch (e) {
 						errorHandler.handle(e, this.$toast);
@@ -1073,6 +1142,20 @@ export default defineComponent({
 				case Action.REINCARNATION:
 					this.reincarnate = true;
 					break;
+				case Action.NPC_MISSION_CHEST:
+					try {
+						const result = await MissionService.claimNpcMissionChest(this.dinozId, String(action.prop));
+						this.$toast.open({
+							message: formatText(
+								this.$t('toast.npcMissionChest.opened', { potions: result.potions, npc: this.$t(result.npcNameKey) })
+							),
+							type: 'success'
+						});
+						await this.refreshDinoz();
+					} catch (e) {
+						errorHandler.handle(e, this.$toast);
+					}
+					break;
 				case Action.CEF:
 					this.$router.push({
 						name: 'TrainingCenterPage',
@@ -1215,10 +1298,11 @@ export default defineComponent({
 		async closeMissionTalkModal() {
 			try {
 				const dinozIdToComplete = this.missionTalkDinozId ?? this.dinozId;
-				const result = await MissionService.completeAction(dinozIdToComplete);
+				const result = await MissionService.completeAction(dinozIdToComplete, 'manual', this.pepperStep);
 				this.missionTalkTextKey = null;
 				this.missionTalkNameKey = null;
 				this.missionTalkDinozId = null;
+				this.pepperStep = undefined;
 				if (result.rewardModal) {
 					this.missionReward = result.rewardModal;
 				}
@@ -1229,6 +1313,11 @@ export default defineComponent({
 		}
 	},
 	computed: {
+		pendingDirectFight(): boolean {
+			return (
+				!this.directFightBusy && !!this.uStore.id && FightService.hasPendingDirectFight(this.uStore.id, this.dinozId)
+			);
+		},
 		dinozInDungeon(): boolean {
 			return this.dinoz.actions?.some(action => action.name === Action.DUNGEON) ?? false;
 		},
@@ -1304,6 +1393,7 @@ export default defineComponent({
 					this.missionTalkTextKey = null;
 					this.missionTalkNameKey = null;
 					this.missionTalkDinozId = null;
+					this.pepperStep = undefined;
 					this.missionReward = null;
 					this.reincarnate = false;
 					this.resurrect = false;

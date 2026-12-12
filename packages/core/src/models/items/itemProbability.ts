@@ -19,313 +19,76 @@ export const boxProbabilities: BoxOpening[] = [
 	{
 		boxType: BoxType.COMMON,
 		items: [
-			{
-				item: itemList[Item.POTION_IRMA],
-				quantity: 10,
-				odds: 3
-			},
-			{
-				item: itemList[Item.POTION_ANGEL],
-				quantity: 1,
-				odds: 2
-			},
-			{
-				item: itemList[Item.CLOUD_BURGER],
-				quantity: 3,
-				odds: 3
-			},
-			{
-				item: itemList[Item.MEAT_PIE],
-				quantity: 1,
-				odds: 3
-			},
-			{
-				item: itemList[Item.HOT_BREAD],
-				quantity: 1,
-				odds: 1
-			},
-			{
-				item: itemList[Item.FIGHT_RATION],
-				quantity: 1,
-				odds: 2
-			}
+			{ item: itemList[Item.POTION_IRMA], quantity: 15, odds: 3 },
+			{ item: itemList[Item.POTION_ANGEL], quantity: 2, odds: 2 },
+			{ item: itemList[Item.CLOUD_BURGER], quantity: 5, odds: 3 },
+			{ item: itemList[Item.MEAT_PIE], quantity: 2, odds: 3 },
+			{ item: itemList[Item.HOT_BREAD], quantity: 2, odds: 1 },
+			{ item: itemList[Item.FIGHT_RATION], quantity: 2, odds: 2 }
 		]
 	},
 	{
 		boxType: BoxType.RARE,
 		items: [
-			{
-				item: itemList[Item.POTION_IRMA],
-				quantity: 20,
-				odds: 3
-			},
-			{
-				item: itemList[Item.POTION_ANGEL],
-				quantity: 3,
-				odds: 3
-			},
-			{
-				item: itemList[Item.CLOUD_BURGER],
-				quantity: 6,
-				odds: 3
-			},
-			{
-				item: itemList[Item.MEAT_PIE],
-				quantity: 3,
-				odds: 3
-			},
-			{
-				item: itemList[Item.HOT_BREAD],
-				quantity: 2,
-				odds: 2
-			},
-			{
-				item: itemList[Item.FIGHT_RATION],
-				quantity: 3,
-				odds: 2
-			},
-			{
-				item: itemList[Item.TIK_BRACELET],
-				quantity: 1,
-				odds: 1
-			},
-			{
-				item: itemList[Item.MOUEFFE_EGG],
-				quantity: 1,
-				odds: 1
-			},
-			{
-				item: itemList[Item.PIGMOU_EGG],
-				quantity: 1,
-				odds: 1
-			},
-			{
-				item: itemList[Item.WINKS_EGG],
-				quantity: 1,
-				odds: 1
-			},
-			{
-				item: itemList[Item.PLANAILLE_EGG],
-				quantity: 1,
-				odds: 1
-			},
-			{
-				item: itemList[Item.CASTIVORE_EGG],
-				quantity: 1,
-				odds: 1
-			},
-			{
-				item: itemList[Item.NUAGOZ_EGG],
-				quantity: 1,
-				odds: 1
-			},
-			{
-				item: itemList[Item.SIRAIN_EGG],
-				quantity: 1,
-				odds: 1
-			},
-			{
-				item: itemList[Item.GORILLOZ_EGG],
-				quantity: 1,
-				odds: 1
-			},
-			{
-				item: itemList[Item.WANWAN_EGG],
-				quantity: 1,
-				odds: 1
-			},
-			// DinoRPG Hispano: huevo de Kabuki ~2% (0,53 / 26,53)
-			{
-				item: itemList[Item.KABUKI_EGG],
-				quantity: 1,
-				odds: 0.53
-			}
+			{ item: itemList[Item.POTION_IRMA], quantity: 30, odds: 10179 },
+			{ item: itemList[Item.MEAT_PIE], quantity: 5, odds: 10179 },
+			{ item: itemList[Item.HOT_BREAD], quantity: 4, odds: 6786 },
+			{ item: itemList[Item.TIK_BRACELET], quantity: 1, odds: 3393 },
+			{ item: itemList[Item.MOUEFFE_EGG], quantity: 1, odds: 6307 },
+			{ item: itemList[Item.PIGMOU_EGG], quantity: 1, odds: 6307 },
+			{ item: itemList[Item.WINKS_EGG], quantity: 1, odds: 6307 },
+			{ item: itemList[Item.PLANAILLE_EGG], quantity: 1, odds: 6307 },
+			{ item: itemList[Item.CASTIVORE_EGG], quantity: 1, odds: 6307 },
+			{ item: itemList[Item.NUAGOZ_EGG], quantity: 1, odds: 6307 },
+			{ item: itemList[Item.SIRAIN_EGG], quantity: 1, odds: 6307 },
+			{ item: itemList[Item.GORILLOZ_EGG], quantity: 1, odds: 6307 },
+			{ item: itemList[Item.WANWAN_EGG], quantity: 1, odds: 6307 },
+			{ item: itemList[Item.KABUKI_EGG], quantity: 1, odds: 2700 }
 		]
 	},
 	{
-		// DinoRPG Hispano: + esferas y huevos de Feros, Kabuki, Mahamuti, Visper, Smog y Polvorón
 		boxType: BoxType.EPIC,
 		items: [
-			{
-				item: itemList[Item.MOUEFFE_EGG_RARE],
-				quantity: 1,
-				odds: 1
-			},
-			{
-				item: itemList[Item.PIGMOU_EGG_RARE],
-				quantity: 1,
-				odds: 1
-			},
-			{
-				item: itemList[Item.WINKS_EGG_RARE],
-				quantity: 1,
-				odds: 1
-			},
-			{
-				item: itemList[Item.PLANAILLE_EGG_RARE],
-				quantity: 1,
-				odds: 1
-			},
-			{
-				item: itemList[Item.CASTIVORE_EGG_RARE],
-				quantity: 1,
-				odds: 1
-			},
-			{
-				item: itemList[Item.NUAGOZ_EGG_RARE],
-				quantity: 1,
-				odds: 1
-			},
-			{
-				item: itemList[Item.SIRAIN_EGG_RARE],
-				quantity: 1,
-				odds: 1
-			},
-			{
-				item: itemList[Item.GORILLOZ_EGG_RARE],
-				quantity: 1,
-				odds: 1
-			},
-			{
-				item: itemList[Item.WANWAN_BABY_RARE],
-				quantity: 1,
-				odds: 1
-			},
-			{
-				item: itemList[Item.ROCKY_EGG_RARE],
-				quantity: 1,
-				odds: 1
-			},
-			{
-				item: itemList[Item.TIK_BRACELET],
-				quantity: 1,
-				odds: 1
-			},
-			{
-				item: itemList[Item.ELIXIR],
-				quantity: 2,
-				odds: 2
-			},
-			{
-				item: itemList[Item.POISONITE_SHOT],
-				quantity: 10,
-				odds: 2
-			},
-			{
-				item: itemList[Item.MONOCHROMATIC],
-				quantity: 2,
-				odds: 2
-			},
-			{
-				item: itemList[Item.LORIS_COSTUME],
-				quantity: 8,
-				odds: 2
-			},
-			{
-				item: itemList[Item.FUCA_PILL],
-				quantity: 5,
-				odds: 2
-			},
-			{
-				item: itemList[Item.FIRE_SPHERE],
-				quantity: 1,
-				odds: 1
-			},
-			{
-				item: itemList[Item.WOOD_SPHERE],
-				quantity: 1,
-				odds: 1
-			},
-			{
-				item: itemList[Item.WATER_SPHERE],
-				quantity: 1,
-				odds: 1
-			},
-			{
-				item: itemList[Item.LIGHTNING_SPHERE],
-				quantity: 1,
-				odds: 1
-			},
-			{
-				item: itemList[Item.AIR_SPHERE],
-				quantity: 1,
-				odds: 1
-			},
-			{
-				item: itemList[Item.FEROSS_EGG],
-				quantity: 1,
-				odds: 1
-			},
-			{
-				item: itemList[Item.KABUKI_EGG],
-				quantity: 1,
-				odds: 1
-			},
-			{
-				item: itemList[Item.MAHAMUTI_EGG],
-				quantity: 1,
-				odds: 1
-			},
-			{
-				item: itemList[Item.SOUFFLET_EGG],
-				quantity: 1,
-				odds: 1
-			},
-			{
-				item: itemList[Item.SMOG_EGG],
-				quantity: 1,
-				odds: 1
-			},
-			{
-				item: itemList[Item.SANTAZ_EGG],
-				quantity: 1,
-				odds: 1
-			}
+			{ item: itemList[Item.MOUEFFE_EGG_RARE], quantity: 1, odds: 4 },
+			{ item: itemList[Item.PIGMOU_EGG_RARE], quantity: 1, odds: 4 },
+			{ item: itemList[Item.WINKS_EGG_RARE], quantity: 1, odds: 4 },
+			{ item: itemList[Item.PLANAILLE_EGG_RARE], quantity: 1, odds: 4 },
+			{ item: itemList[Item.CASTIVORE_EGG_RARE], quantity: 1, odds: 4 },
+			{ item: itemList[Item.NUAGOZ_EGG_RARE], quantity: 1, odds: 4 },
+			{ item: itemList[Item.SIRAIN_EGG_RARE], quantity: 1, odds: 4 },
+			{ item: itemList[Item.GORILLOZ_EGG_RARE], quantity: 1, odds: 4 },
+			{ item: itemList[Item.WANWAN_EGG_RARE], quantity: 1, odds: 4 },
+			{ item: itemList[Item.ROCKY_EGG_RARE], quantity: 1, odds: 4 },
+			{ item: itemList[Item.TIK_BRACELET], quantity: 1, odds: 5 },
+			{ item: itemList[Item.ELIXIR], quantity: 5, odds: 10 },
+			{ item: itemList[Item.FIRE_SPHERE], quantity: 1, odds: 3 },
+			{ item: itemList[Item.WOOD_SPHERE], quantity: 1, odds: 3 },
+			{ item: itemList[Item.WATER_SPHERE], quantity: 1, odds: 3 },
+			{ item: itemList[Item.LIGHTNING_SPHERE], quantity: 1, odds: 3 },
+			{ item: itemList[Item.AIR_SPHERE], quantity: 1, odds: 3 },
+			{ item: itemList[Item.FEROSS_EGG], quantity: 1, odds: 5 },
+			{ item: itemList[Item.KABUKI_EGG], quantity: 1, odds: 5 },
+			{ item: itemList[Item.MAHAMUTI_EGG], quantity: 1, odds: 5 },
+			{ item: itemList[Item.SOUFFLET_EGG], quantity: 1, odds: 5 },
+			{ item: itemList[Item.SMOG_EGG], quantity: 1, odds: 5 },
+			{ item: itemList[Item.SANTAZ_EGG], quantity: 1, odds: 5 }
 		]
 	},
 	{
 		boxType: BoxType.LEGENDARY,
 		items: [
-			{
-				item: itemList[Item.FEROSS_EGG],
-				quantity: 1,
-				odds: 1
-			},
-			{
-				item: itemList[Item.FIRE_SPHERE],
-				quantity: 1,
-				odds: 1
-			},
-			{
-				item: itemList[Item.WOOD_SPHERE],
-				quantity: 1,
-				odds: 1
-			},
-			{
-				item: itemList[Item.WATER_SPHERE],
-				quantity: 1,
-				odds: 1
-			},
-			{
-				item: itemList[Item.LIGHTNING_SPHERE],
-				quantity: 1,
-				odds: 1
-			},
-			{
-				item: itemList[Item.AIR_SPHERE],
-				quantity: 1,
-				odds: 1
-			},
-			{
-				item: itemList[Item.GOLDEN_NAPODINO],
-				quantity: 1,
-				odds: 1
-			},
-			{
-				rewardType: RewardEnum.TREASURE_TICKET,
-				quantity: 100,
-				odds: 1
-			}
+			{ item: itemList[Item.FIRE_SPHERE], quantity: 3, odds: 3 },
+			{ item: itemList[Item.WOOD_SPHERE], quantity: 3, odds: 3 },
+			{ item: itemList[Item.WATER_SPHERE], quantity: 3, odds: 3 },
+			{ item: itemList[Item.LIGHTNING_SPHERE], quantity: 3, odds: 3 },
+			{ item: itemList[Item.AIR_SPHERE], quantity: 3, odds: 3 },
+			{ item: itemList[Item.GOLDEN_NAPODINO], quantity: 1, odds: 5 },
+			{ rewardType: RewardEnum.TREASURE_TICKET, quantity: 100, odds: 10 },
+			{ item: itemList[Item.FEROSS_EGG_RARE], quantity: 1, odds: 14 },
+			{ item: itemList[Item.RARE_MAHAMUTI_EGG], quantity: 1, odds: 14 },
+			{ item: itemList[Item.SANTAZ_EGG_RARE], quantity: 1, odds: 14 },
+			{ item: itemList[Item.SMOG_EGG], quantity: 1, odds: 14 },
+			{ item: itemList[Item.SOUFFLET_EGG], quantity: 1, odds: 14 }
 		]
 	}
 ];

@@ -1,11 +1,15 @@
 import { ExpectedError } from '@dinorpg/core/models/utils/expectedError.js';
 
 import { GameLogType, MoneyType, Prisma } from '../../../../prisma/index.js';
-import { safeCreateGameLog } from '../../Gamelog/Controller/gamelog.controller.js';
+import {
+	createGameLog,
+	type CreateGameLogInput,
+	safeCreateGameLog
+} from '../../Gamelog/Controller/gamelog.controller.js';
 import { prisma } from '../../prisma.js';
 
-export async function addMoney(userId: string, money: number) {
-	const wallet = await prisma.userWallet.update({
+export async function addMoney(userId: string, money: number, tx?: Prisma.TransactionClient) {
+	const wallet = await (tx ?? prisma).userWallet.update({
 		where: {
 			userId_type: {
 				userId,
@@ -18,7 +22,7 @@ export async function addMoney(userId: string, money: number) {
 			}
 		}
 	});
-	safeCreateGameLog({
+	const log: CreateGameLogInput = {
 		type: GameLogType.GoldWon,
 		userId,
 		values: [String(money)],
@@ -28,7 +32,9 @@ export async function addMoney(userId: string, money: number) {
 			previousAmount: wallet.amount - money,
 			newAmount: wallet.amount
 		}
-	});
+	};
+	if (tx) await createGameLog(log, tx);
+	else safeCreateGameLog(log);
 	return wallet;
 }
 
@@ -99,9 +105,11 @@ export async function removeMoneyTx(tx: Prisma.TransactionClient, userId: string
 	});
 }
 
-export async function removeMoney(userId: string, money: number) {
-	const wallet = await prisma.$transaction(tx => removeMoneyTx(tx, userId, money));
-	safeCreateGameLog({
+export async function removeMoney(userId: string, money: number, tx?: Prisma.TransactionClient) {
+	const wallet = tx
+		? await removeMoneyTx(tx, userId, money)
+		: await prisma.$transaction(db => removeMoneyTx(db, userId, money));
+	const log: CreateGameLogInput = {
 		type: GameLogType.GoldLost,
 		userId,
 		values: [String(money)],
@@ -111,7 +119,9 @@ export async function removeMoney(userId: string, money: number) {
 			previousAmount: wallet.amount + money,
 			newAmount: wallet.amount
 		}
-	});
+	};
+	if (tx) await createGameLog(log, tx);
+	else safeCreateGameLog(log);
 	return wallet;
 }
 

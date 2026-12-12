@@ -1,11 +1,18 @@
 import type { DinozFiche } from '@dinorpg/core/models/dinoz/dinozFiche.js';
 import type { IngredientFiche } from '@dinorpg/core/models/ingredients/ingredientFiche.js';
+import type { DemonShopInventory } from '@dinorpg/core/models/shop/demonShop.js';
 import type { DinozShopFicheLite } from '@dinorpg/core/models/shop/dinozShopFiche.js';
 import type { ItemShopFiche, ShopDTO, ShopFeedBack } from '@dinorpg/core/models/shop/shopFiche.js';
 
 import { api } from '../utils/http';
 
 export const ShopService = {
+	getDemonShop(dinozId: number): Promise<DemonShopInventory> {
+		return api.get<DemonShopInventory>('/shop/demon/' + dinozId);
+	},
+	invokeDemon(dinozId: number, offerId: number): Promise<{ dinozId: number }> {
+		return api.post<{ dinozId: number }>('/shop/demon/' + dinozId + '/buy/' + offerId);
+	},
 	getDinozFromDinozShop(): Promise<DinozShopFicheLite[]> {
 		return api.get<DinozShopFicheLite[]>('/shop/dinoz');
 	},

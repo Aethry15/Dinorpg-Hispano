@@ -5,7 +5,9 @@ import { NewsType } from '@dinorpg/core/models/news/news.js';
 import { NotificationType } from '@dinorpg/core/models/notif/notifType.js';
 
 import { MoneyType, MonsterHuntStatus, Prisma } from '../../../../prisma/index.js';
+import { overlapsProtectedEvent } from '../../Events/Service/monsterHuntCalendar.service.js';
 import { newsService } from '../../News/Service/news.service.js';
+import { publishOfficialEventNews } from '../../News/Service/officialEventNews.service.js';
 import { newNotif } from '../../Notification/Service/notification.service.js';
 import { prisma } from '../../prisma.js';
 
@@ -262,6 +264,9 @@ export class MonsterHuntManager {
 		if (endAt <= startAt) {
 			throw new Error('Monster Hunt endAt must be after startAt.');
 		}
+		if (overlapsProtectedEvent(startAt, endAt)) {
+			throw new Error('Monster Hunt overlaps a protected seasonal event.');
+		}
 
 		const now = new Date();
 
@@ -418,8 +423,15 @@ export class MonsterHuntManager {
 	 * has been reached but whose end date has not.
 	 */
 	static async activateDueEditions(now = new Date(), prismaClient = prisma): Promise<number> {
+		const due = await prismaClient.monsterHunt.findMany({
+			where: { status: MonsterHuntStatus.SCHEDULED, startAt: { lte: now }, endAt: { gt: now } },
+			select: { id: true, startAt: true, endAt: true }
+		});
+		const eligible = due.filter(hunt => !overlapsProtectedEvent(hunt.startAt, hunt.endAt)).map(hunt => hunt.id);
+		if (!eligible.length) return 0;
 		const result = await prismaClient.monsterHunt.updateMany({
 			where: {
+				id: { in: eligible },
 				status: MonsterHuntStatus.SCHEDULED,
 
 				startAt: {
@@ -519,7 +531,7 @@ export class MonsterHuntManager {
 
 		const nextActiveEnd = await prismaClient.monsterHunt.findFirst({
 			where: {
-				status: MonsterHuntStatus.ACTIVE,
+				status: { in: [MonsterHuntStatus.ACTIVE, MonsterHuntStatus.SCHEDULED] },
 
 				endAt: {
 					gt: now
@@ -793,6 +805,9 @@ export class MonsterHuntManager {
 			return false;
 		}
 
+		const publication = await publishOfficialEventNews('monster-hunt-start', hunt.id, now, prismaClient);
+		if (publication !== undefined) return publication;
+
 		const slug = getMonsterHuntStartNewsSlug(hunt.slug);
 
 		/*
@@ -873,6 +888,9 @@ export class MonsterHuntManager {
 		if (hunt.status !== MonsterHuntStatus.REWARDED) {
 			return false;
 		}
+
+		const publication = await publishOfficialEventNews('monster-hunt-end', hunt.id, new Date(), prismaClient);
+		if (publication !== undefined) return publication;
 
 		const slug = getMonsterHuntEndNewsSlug(hunt.slug);
 

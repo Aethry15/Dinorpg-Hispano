@@ -1,3 +1,4 @@
+import type { Prisma } from '../../../../prisma/index.js';
 import { getGameCalendarYear } from '../../GameEvent/Service/gameEvent.service.js';
 import { prisma } from '../../prisma.js';
 
@@ -18,9 +19,11 @@ export async function incrementUserEventProgression(
 	userId: string,
 	eventId: string,
 	amount: number,
-	edition = getEventEdition()
+	edition = getEventEdition(),
+	transaction?: Prisma.TransactionClient
 ) {
-	const user = await prisma.user.findUnique({
+	const db = transaction ?? prisma;
+	const user = await db.user.findUnique({
 		where: {
 			id: userId
 		},
@@ -34,7 +37,7 @@ export async function incrementUserEventProgression(
 			}
 		}
 	});
-	const currentTrack = await prisma.userEventTracking.upsert({
+	const currentTrack = await db.userEventTracking.upsert({
 		where: {
 			eventId_edition_userId: {
 				eventId,
@@ -53,7 +56,7 @@ export async function incrementUserEventProgression(
 	if (isNewDay(currentTrack.updatedAt)) {
 		newDaily = amount;
 	}
-	await prisma.$transaction(async tx => {
+	const applyTracking = async (tx: Prisma.TransactionClient) => {
 		await tx.userEventTracking.update({
 			where: {
 				id: currentTrack.id
@@ -81,17 +84,26 @@ export async function incrementUserEventProgression(
 					total: amount
 				},
 				update: {
+					clanName: user.clan.name,
+					clanLangs: user.clan.langs,
 					total: {
 						increment: amount
 					}
 				}
 			});
 		}
-	});
+	};
+	if (transaction) await applyTracking(transaction);
+	else await prisma.$transaction(applyTracking);
 }
 
-export async function getUserEventTracking(userId: string, eventId: string, edition = getEventEdition()) {
-	return prisma.userEventTracking.findUnique({
+export async function getUserEventTracking(
+	userId: string,
+	eventId: string,
+	edition = getEventEdition(),
+	db: Pick<Prisma.TransactionClient, 'userEventTracking'> = prisma
+) {
+	return db.userEventTracking.findUnique({
 		where: {
 			eventId_edition_userId: {
 				eventId,

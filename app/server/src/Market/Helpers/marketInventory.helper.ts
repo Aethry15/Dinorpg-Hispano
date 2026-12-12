@@ -17,6 +17,8 @@ type MarketIngredient = {
 	quantity: number;
 };
 
+type MarketInventoryClient = Pick<Prisma.TransactionClient, 'user'>;
+
 export function assertItemIsSellable(itemId: number) {
 	const item = Object.values(itemList).find(i => i.itemId === itemId);
 	if (!item) {
@@ -53,8 +55,13 @@ function getIngredientMaxQuantity(shopKeeper: boolean, ingredientId: number) {
 	return shopKeeper ? Math.round(ingredient.maxQuantity * 1.5) : ingredient.maxQuantity;
 }
 
-export async function assertUserOwnsOfferContent(userId: string, items: MarketItem[], ingredients: MarketIngredient[]) {
-	const user = await prisma.user.findUniqueOrThrow({
+export async function assertUserOwnsOfferContent(
+	userId: string,
+	items: MarketItem[],
+	ingredients: MarketIngredient[],
+	client: MarketInventoryClient = prisma
+) {
+	const user = await client.user.findUniqueOrThrow({
 		where: { id: userId },
 		select: {
 			items: {
@@ -94,9 +101,10 @@ export async function assertUserCanReceiveOfferContent(
 		ingredients: MarketIngredient[];
 		dinozId?: number | null;
 		originalOwnerId?: string | null;
-	}
+	},
+	client: MarketInventoryClient = prisma
 ) {
-	const user = await prisma.user.findUniqueOrThrow({
+	const user = await client.user.findUniqueOrThrow({
 		where: { id: userId },
 		select: {
 			id: true,

@@ -1,7 +1,7 @@
 <template>
 	<TitleHeader :title="dungeonName" :header="dungeonName" />
 	<DZDisclaimer v-if="session" :content="'dungeon.disclaimer'" :params="{ dinoz: dinozName, dungeonName }" help />
-	<section class="mt-test" :aria-label="$t('dungeon.exploration')">
+	<section class="mt-test" :aria-label="$t('dungeon.exploration')" @keydown="preventMtButtonRepeat">
 		<!-- original eight-piece Motion Twin message box. -->
 		<MtDungeonMessageBox
 			v-if="activeMessage && !session"
@@ -28,6 +28,12 @@
 			<RouterLink :to="{ name: 'DinozPage', params: { id: leaderId } }">{{ $t('dungeon.enterReturn') }}</RouterLink>
 		</section>
 		<template v-if="session">
+			<section v-if="suspended" class="mt-test__panel">
+				<p role="status">{{ $t('dungeon.suspended') }}</p>
+				<button v-if="suspendedRunId" type="button" :disabled="busy || loading" @click="leaveSuspended">
+					{{ $t('dungeon.suspendedExit') }}
+				</button>
+			</section>
 			<section v-if="partyDefeated || partyLeaderDead" class="mt-test__panel" aria-live="polite">
 				<p v-if="partyDefeated">
 					{{ $t('dungeon.allKo') }}
@@ -39,7 +45,6 @@
 				<MtOriginalDungeonCanvas
 					v-if="view"
 					:scene="view.scene"
-					:mask-strength="getDungeonSkin(view.skin)?.mask ?? 0"
 					:guardians="view.guardianSprites ?? []"
 					:stage-key="session.mapId"
 					:actors="visualParty"
@@ -49,7 +54,7 @@
 				<div v-else class="mt-test__placeholder">{{ $t('dungeon.loadingView') }}</div>
 				<!-- dialogue visible directement sur le donjon. -->
 				<MtDungeonMessageBox
-					v-if="activeMessage"
+					v-if="activeMessage && !suspended"
 					placement="viewport"
 					:variant="
 						activeMessage.kind === 'entry' || activeMessage.kind === 'irma' || activeMessage.kind === 'pickup'
@@ -65,12 +70,17 @@
 					@confirm="confirmMessage"
 					@close="closeMessage"
 				/>
-				<div v-if="view && !partyDefeated" class="mt-test__original-controls" :aria-label="$t('dungeon.controls')">
+				<div
+					v-if="view && !partyDefeated && !suspended"
+					class="mt-test__original-controls"
+					role="group"
+					:aria-label="$t('dungeon.controls')"
+				>
 					<button
 						v-if="partyNeedsIrma"
 						class="mt-test__original-irma"
 						type="button"
-						:disabled="busy || !partyActionsLoaded"
+						:disabled="busy || loading || !partyActionsLoaded || !!activeMessage"
 						:aria-label="$t('dungeon.irmaRestore')"
 						:title="$t('dungeon.irmaRestoreShort')"
 						@click="restoreDungeonActions"
@@ -146,17 +156,15 @@
 
 <script setup lang="ts">
 import axios from 'axios';
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import TitleHeader from '../components/utils/TitleHeader.vue';
 import DZDisclaimer from '../components/utils/DZDisclaimer.vue';
 import { useRoute, useRouter } from 'vue-router';
+import { mtDungeonKeyboardDirection, preventMtButtonRepeat } from '../components/dungeon/mtDungeonInput.js';
 import { mtDungeonCombatTrigger } from '../components/dungeon/mtDungeonCombatTrigger.js';
 import MtOriginalDungeonCanvas from '../components/dungeon/MtOriginalDungeonCanvas.vue';
-import { getDungeonSkin } from '@dinorpg/core/models/dungeon/dungeon.skins.js';
-import { MT_DUNGEON_DEFINITIONS } from '@dinorpg/core/models/dungeon/dungeon.mtData.js';
 import MtDungeonMessageBox from '../components/dungeon/MtDungeonMessageBox.vue';
-import { mtDungeonScenarioMessageIcon } from '../components/dungeon/mtDungeonScenarioMessageIcon.js';
 import { mtDungeonKeyPickupMessage, mtDungeonLockedDoorMessage } from '../components/dungeon/mtDungeonKeyNames.js';
 import { mtDungeonBoundaryAction } from '../components/dungeon/mtDungeonBoundaryAction.js';
 import { advanceMtTrail, mtFollowerPositions, type MtTrailPoint } from '../components/dungeon/dungeonPartyTrail.js';
@@ -164,23 +172,24 @@ import { DinozService } from '../services/dinoz.service.js';
 import {
 	MtDungeonService,
 	type MtDungeonCurrentView,
-	type MtDungeonCatalogEntry,
+	type MtDungeonIntroduction,
+	type MtDungeonPublicSession,
 	type MtDungeonJournalEntry,
 	type MtDungeonEncounter
 } from '../services/mtDungeon.service.js';
 import { sessionStore } from '../store/sessionStore';
-import { localStore } from '../store/localStore';
 import { userStore } from '../store/userStore.js';
-import type { MtDungeonSession } from '@dinorpg/core/models/dungeon/dungeon.session.js';
+import { fightReceiptHash, rememberFightReceipt } from '../utils/fightReceiptRecovery.js';
 import type { DungeonCommand } from '@dinorpg/core/models/dungeon/dungeon.types.js';
 import { shouldShowMtDungeonHealNotice } from '../components/dungeon/mtDungeonHealNotice.js';
 
-const { t } = useI18n();
+const { locale, t } = useI18n();
 const route = useRoute();
 const router = useRouter();
 const leaderId = Number(route.params.id);
 // Always use the authoritative active session; route parameters never select map content.
-const session = ref<MtDungeonSession | null>(null);
+const session = ref<MtDungeonPublicSession | null>(null);
+const suspendedRunId = ref<string | null>(null);
 const view = ref<MtDungeonCurrentView | null>(null);
 const encounter = ref<MtDungeonEncounter | null>(null);
 const journalEntries = ref<MtDungeonJournalEntry[]>([]);
@@ -195,11 +204,14 @@ const entryDismissed = ref(false);
 
 const loading = ref(true);
 const busy = ref(false);
+type MoveDirection = 'north' | 'south' | 'west' | 'east' | 'up' | 'down';
+const moving = ref(false);
+let queuedDirection: MoveDirection | undefined;
 const visualMembers = ref<{ id: number; display: string; life: number; fight: boolean; remaining: number }[]>([]);
 const partyActionsLoaded = ref(false);
 const movementTrail = ref<MtTrailPoint[]>([]);
 const facingRight = ref(true);
-function asTrailPoint(run: MtDungeonSession): MtTrailPoint {
+function asTrailPoint(run: MtDungeonPublicSession): MtTrailPoint {
 	return { mapId: run.mapId, x: run.position.x, y: run.position.y, l: run.position.l };
 }
 const visualParty = computed(() => {
@@ -247,10 +259,13 @@ async function loadVisualParty(): Promise<void> {
 }
 const dungeonId = computed(() => session.value?.mapId.replace(/_[0-9]+$/, '') ?? '');
 const dungeonName = computed(
-	() => catalog.value.find(entry => entry.id === dungeonId.value)?.name || dungeonId.value || t('dungeon.title')
+	() =>
+		(introduction.value?.dungeonId === dungeonId.value ? introduction.value?.name : null) ||
+		dungeonId.value ||
+		t('dungeon.title')
 );
 const dinozName = ref('');
-const catalog = ref<MtDungeonCatalogEntry[]>([]);
+const introduction = ref<MtDungeonIntroduction | null>(null);
 const partyLeaderDead = computed(() => visualMembers.value.some(member => member.id === leaderId && member.life <= 0));
 const partyDefeated = computed(
 	() => visualMembers.value.length > 0 && visualMembers.value.every(dinoz => dinoz.life <= 0)
@@ -258,25 +273,24 @@ const partyDefeated = computed(
 const partyNeedsIrma = computed(
 	() => partyActionsLoaded.value && visualMembers.value.some(dinoz => dinoz.life > 0 && !dinoz.fight)
 );
+const suspended = computed(() => view.value?.suspended === true);
 const cannotMove = computed(
 	() =>
+		suspended.value ||
 		partyDefeated.value ||
 		partyLeaderDead.value ||
 		partyNeedsIrma.value ||
 		!!activeMessage.value ||
 		!partyActionsLoaded.value ||
-		busy.value ||
+		(busy.value && !moving.value) ||
 		loading.value ||
 		!session.value ||
+		!view.value ||
 		!!session.value.pending ||
 		session.value.locked
 );
-const language = computed(() =>
-	String(localStore().getLanguage ?? 'fr')
-		.toLowerCase()
-		.slice(0, 2)
-);
-const isTowerDungeon = computed(() => MT_DUNGEON_DEFINITIONS.fr.find(d => d.id === dungeonId.value)?.tower ?? false);
+const language = computed(() => locale.value.toLowerCase());
+const isTowerDungeon = computed(() => view.value?.tower ?? false);
 const stairDirections = computed(() => {
 	if (!view.value || !session.value) return [] as string[];
 	const here = session.value.position;
@@ -322,7 +336,7 @@ const activeMessage = computed((): MtNarrative | null => {
 				kind: 'scenario',
 				title: t('dungeon.discovery'),
 				text: current.text,
-				icon: mtDungeonScenarioMessageIcon(run.mapId, run.pending.itemValue, current.messageIcon),
+				icon: current.messageIcon,
 				confirmLabel: t('dungeon.readCollect')
 			};
 		}
@@ -331,7 +345,7 @@ const activeMessage = computed((): MtNarrative | null => {
 				kind: 'scenario-combat',
 				title: t('dungeon.encounterTitle'),
 				text: current.text,
-				icon: mtDungeonScenarioMessageIcon(run.mapId, run.pending.itemValue, current.messageIcon),
+				icon: current.messageIcon,
 				confirmLabel: t('dungeon.fight')
 			};
 		}
@@ -361,9 +375,8 @@ function confirmMessage(): void {
 async function showOriginalEntryText(): Promise<void> {
 	try {
 		// Public metadata contain introduction and exit only; no hidden scenario leaks.
-		const definition = catalog.value.find(value => value.id === dungeonId.value);
-		if (definition?.enter.text) {
-			originalEntryText.value = definition.enter.text;
+		if (introduction.value?.dungeonId === dungeonId.value && introduction.value.text) {
+			originalEntryText.value = introduction.value.text;
 			entryDismissed.value = false;
 		}
 	} catch (error) {
@@ -371,25 +384,42 @@ async function showOriginalEntryText(): Promise<void> {
 	}
 }
 
+class DungeonActionError extends Error {}
+
 function formatError(error: unknown): string {
+	if (error instanceof DungeonActionError) return error.message;
 	if (axios.isAxiosError(error)) {
 		const code = (error.response?.data as { code?: string } | undefined)?.code;
-		return code
-			? t('dungeon.serverError', { code })
-			: t('dungeon.requestFailed', { status: error.response?.status ?? t('dungeon.network') });
+		if (code === 'review-required') return t('fight.playerRecovery.receiptReview');
+		if (code === 'monisl-disabled') return t('dungeon.suspended');
+		if (code === 'conflict' || code === 'stale-revision' || code === 'stale-run') return t('dungeon.sessionOutdated');
+		if (code === 'actions-exhausted') return t('dungeon.actionUnavailable');
+		if (code === 'maxQuantityInventory') return t('dungeon.inventoryLimit');
+		if (code && import.meta.env.DEV) return `MT: ${code}`;
+		return t('dungeon.requestFailed', { status: error.response?.status ?? t('dungeon.network') });
 	}
-	return error instanceof Error ? error.message : t('dungeon.unexpectedError');
+	return import.meta.env.DEV && error instanceof Error ? error.message : t('dungeon.unexpectedError');
 }
 
 /** Read-only: an inaccessible journal must never block dungeon movement. */
 async function loadJournal(): Promise<void> {
+	const current = session.value;
+	const requested = language.value;
 	try {
-		const result = await MtDungeonService.getJournal(leaderId, language.value);
+		const result = await MtDungeonService.getJournal(leaderId, requested);
+		if (session.value !== current || language.value !== requested) return;
 		journalEntries.value = result.entries;
 		journalError.value = '';
 	} catch {
-		journalError.value = t('dungeon.journalUnavailable');
+		if (session.value === current && language.value === requested) journalError.value = t('dungeon.journalUnavailable');
 	}
+}
+
+async function loadEncounter(run: MtDungeonPublicSession, requestedLanguage = language.value) {
+	const { encounter: current } = await MtDungeonService.getEncounter(leaderId, requestedLanguage);
+	if (current && (current.mapId !== run.mapId || current.revision !== run.revision))
+		throw new DungeonActionError(t('dungeon.sessionOutdated'));
+	return current;
 }
 
 async function refresh(): Promise<void> {
@@ -402,9 +432,8 @@ async function refresh(): Promise<void> {
 		// A rejected move or a browser-tab resync must not produce a fake walk.
 		const latestView = await MtDungeonService.getView(leaderId);
 		if (latestView && (latestView.revision !== current.revision || latestView.mapId !== current.mapId))
-			throw new Error(t('dungeon.viewOutdated'));
-		const latestEncounter =
-			current.pending && latestView ? (await MtDungeonService.getEncounter(leaderId, language.value)).encounter : null;
+			throw new DungeonActionError(t('dungeon.viewOutdated'));
+		const latestEncounter = current.pending && latestView ? await loadEncounter(current) : null;
 		if (
 			session.value &&
 			(session.value.mapId !== current.mapId ||
@@ -412,6 +441,7 @@ async function refresh(): Promise<void> {
 		)
 			movementTrail.value = [];
 		session.value = current;
+		suspendedRunId.value = current.runId ?? null;
 		view.value = latestView;
 		encounter.value = latestEncounter;
 		await loadVisualParty();
@@ -421,6 +451,7 @@ async function refresh(): Promise<void> {
 	} catch (error) {
 		if (axios.isAxiosError(error) && error.response?.status === 404) {
 			session.value = null;
+			suspendedRunId.value = null;
 			view.value = null;
 			encounter.value = null;
 			journalEntries.value = [];
@@ -430,27 +461,22 @@ async function refresh(): Promise<void> {
 		loading.value = false;
 	}
 }
-async function afterMutation(next: MtDungeonSession): Promise<void> {
+async function afterMutation(next: MtDungeonPublicSession, discoveryChanged = false): Promise<void> {
 	const latestView = await MtDungeonService.getView(leaderId);
 	if (latestView.revision !== next.revision || latestView.mapId !== next.mapId)
-		throw new Error(t('dungeon.sessionOutdated'));
-	const latestEncounter = next.pending
-		? (await MtDungeonService.getEncounter(leaderId, language.value)).encounter
-		: null;
+		throw new DungeonActionError(t('dungeon.sessionOutdated'));
+	const latestEncounter = next.pending ? await loadEncounter(next) : null;
 	// Commit both reactive values synchronously so Pixi receives a matching
 	// authoritative position and 9x9 viewport for the camera interpolation.
-	const journalChanged =
-		!session.value ||
-		session.value.mapId !== next.mapId ||
-		JSON.stringify(session.value.flags) !== JSON.stringify(next.flags);
+	const journalChanged = discoveryChanged || !session.value || session.value.mapId !== next.mapId;
 	session.value = next;
 	view.value = latestView;
 	encounter.value = latestEncounter;
 	await loadVisualParty();
 	if (journalChanged) await loadJournal();
 }
-async function execute(action: () => Promise<void>): Promise<void> {
-	if (busy.value) return;
+async function execute(action: () => Promise<void>, allowSuspendedAction = false): Promise<void> {
+	if (busy.value || (suspended.value && !allowSuspendedAction)) return;
 	busy.value = true;
 	errorMessage.value = '';
 
@@ -473,17 +499,23 @@ function restoreDungeonActions(): void {
 		const paid = await MtDungeonService.useDungeonIrma(leaderId, session.value!.revision);
 		await loadVisualParty();
 		if (!partyActionsLoaded.value || partyNeedsIrma.value) {
-			throw new Error(t('dungeon.actionUnavailable'));
+			throw new DungeonActionError(t('dungeon.actionUnavailable'));
 		}
 		// Confirmed server action: the MT notice only acknowledges its result.
 		const n = paid.used;
 		irmaMessage.value = t(n === 1 ? 'dungeon.irmaUsedOne' : 'dungeon.irmaUsedMany', { count: n });
 	});
 }
-function move(direction: 'north' | 'south' | 'west' | 'east' | 'up' | 'down') {
+async function move(direction: MoveDirection): Promise<void> {
 	if (cannotMove.value || !session.value) return;
 	if ((direction === 'up' || direction === 'down') && !stairDirections.value.includes(direction)) return;
-	void execute(async () => {
+	if (moving.value) {
+		queuedDirection = direction;
+		return;
+	}
+	moving.value = true;
+	let canContinue = false;
+	await execute(async () => {
 		const previous = session.value!;
 		const offsets = {
 			north: [0, -1, 0],
@@ -519,7 +551,7 @@ function move(direction: 'north' | 'south' | 'west' | 'east' | 'up' | 'down') {
 			Math.max(0, visualMembers.value.length - 1)
 		);
 		await afterMutation(result.session);
-		const collectedKeys = result.session.keys.flatMap((owned, id) => (owned && !previous.keys[id] ? [id] : []));
+		const collectedKeys = result.session.keyIds.filter(id => !previous.keyIds.includes(id));
 		if (collectedKeys.length > 0) {
 			pickupIcon.value = 'key';
 			pickupMessage.value =
@@ -527,27 +559,15 @@ function move(direction: 'north' | 'south' | 'west' | 'east' | 'up' | 'down') {
 					? mtDungeonKeyPickupMessage(leaderId, result.session.mapId, collectedKeys[0]!, t)
 					: collectedKeys.map(id => mtDungeonKeyPickupMessage(leaderId, result.session.mapId, id, t)).join('\n');
 		}
-		if (await settleMtBoundary(result.session)) return;
+		if (suspended.value || (await settleMtBoundary(result.session))) return;
 		if (mtDungeonCombatTrigger(result.session.pending, encounter.value) === 'guardian') {
 			const { token } = await MtDungeonService.prepareGuardianFight(leaderId, result.session.revision);
-			const fightResult = await MtDungeonService.resolveGuardianFight(leaderId, token);
-			sessionStore().setFightResult(fightResult);
-			await router.push({
-				name: 'FightPage',
-				params: { dinozId: String(leaderId) },
-				query: { mtDungeonLeader: String(leaderId) }
-			});
+			await openPreparedDungeonFight('guardian', token);
 			return;
 		}
 		if (mtDungeonCombatTrigger(result.session.pending, encounter.value) === 'scenario') {
 			const { token } = await MtDungeonService.prepareFight(leaderId, result.session.revision);
-			const fightResult = await MtDungeonService.resolveFight(leaderId, token);
-			sessionStore().setFightResult(fightResult);
-			await router.push({
-				name: 'FightPage',
-				params: { dinozId: String(leaderId) },
-				query: { mtDungeonLeader: String(leaderId) }
-			});
+			await openPreparedDungeonFight('scenario', token);
 			return;
 		}
 		if (typeof result.goldAwarded === 'number') {
@@ -564,10 +584,20 @@ function move(direction: 'north' | 'south' | 'west' | 'east' | 'up' | 'down') {
 			pickupIcon.value = null;
 			pickupMessage.value = t('dungeon.healZoneNotice');
 		}
+		// Continue only after a confirmed step on the same floor, using its new revision.
+		canContinue =
+			previous.mapId === result.session.mapId &&
+			previous.position.l === result.session.position.l &&
+			!result.session.pending;
 	});
+	moving.value = false;
+	const next = queuedDirection;
+	queuedDirection = undefined;
+	if (canContinue && next) void move(next);
 }
 /** The server validates the pending boundary, revision and allowed next stage. */
-async function settleMtBoundary(current: MtDungeonSession): Promise<boolean> {
+async function settleMtBoundary(current: MtDungeonPublicSession): Promise<boolean> {
+	if (suspended.value) return false;
 	const action = mtDungeonBoundaryAction(current);
 	if (!action) return false;
 	if (action === 'forward' || action === 'backward') {
@@ -597,22 +627,54 @@ function resolveScenario() {
 			asTrailPoint(outcome.session),
 			Math.max(0, visualMembers.value.length - 1)
 		);
-		await afterMutation(outcome.session);
+		await afterMutation(outcome.session, true);
 	});
 }
+async function openPreparedDungeonFight(kind: 'guardian' | 'scenario', token: string) {
+	const account = userStore();
+	const userId = account.id;
+	if (!userId || Number(route.params.id) !== leaderId) return;
+	const reference = { kind, dinozId: leaderId, operationId: token };
+	if (!(await rememberFightReceipt(router, reference))) return;
+	if (account.id !== userId || Number(route.params.id) !== leaderId) return;
+	const result =
+		kind === 'guardian'
+			? await MtDungeonService.resolveGuardianFight(leaderId, token)
+			: await MtDungeonService.resolveFight(leaderId, token);
+	if (account.id !== userId || Number(route.params.id) !== leaderId) return;
+	const receiptHash = fightReceiptHash(reference);
+	sessionStore().setFightResult(result, { userId, hash: receiptHash });
+	await router.push({
+		name: 'FightPage',
+		params: { dinozId: String(leaderId) },
+		query: { mtDungeonLeader: String(leaderId) },
+		hash: receiptHash
+	});
+}
+
 function fight() {
 	if (encounter.value?.kind !== 'scenario-combat' || encounter.value.status !== 'ready-for-combat' || !session.value)
 		return;
 	void execute(async () => {
 		const { token } = await MtDungeonService.prepareFight(leaderId, session.value!.revision);
-		const result = await MtDungeonService.resolveFight(leaderId, token);
-		sessionStore().setFightResult(result);
-		await router.push({
-			name: 'FightPage',
-			params: { dinozId: String(leaderId) },
-			query: { mtDungeonLeader: String(leaderId) }
-		});
+		await openPreparedDungeonFight('scenario', token);
 	});
+}
+function leaveSuspended(): void {
+	const runId = suspendedRunId.value;
+	const revision = session.value?.revision;
+	if (
+		!suspended.value ||
+		!runId ||
+		revision === undefined ||
+		busy.value ||
+		!window.confirm(t('dungeon.suspendedExitConfirm'))
+	)
+		return;
+	void execute(async () => {
+		await MtDungeonService.leaveSuspended(leaderId, runId, revision);
+		await router.replace({ name: 'DinozPage', params: { id: String(leaderId) } });
+	}, true);
 }
 function evacuateDefeated(): void {
 	if (!session.value || (!partyDefeated.value && !partyLeaderDead.value)) return;
@@ -623,39 +685,51 @@ function evacuateDefeated(): void {
 		encounter.value = null;
 		movementTrail.value = [];
 		await router.replace({ name: 'DinozPage', params: { id: String(leaderId) } });
-	});
+	}, true);
 }
 function onKeyDown(event: KeyboardEvent): void {
-	if (event.altKey || event.ctrlKey || event.metaKey || cannotMove.value || !!activeMessage.value) return;
-	const el = event.target;
-	if (el instanceof HTMLElement && ['INPUT', 'TEXTAREA', 'SELECT', 'BUTTON'].includes(el.tagName)) return;
-	const key = event.key.toLowerCase();
-	const moveByKey: Record<string, 'north' | 'south' | 'west' | 'east'> = {
-		arrowup: 'north',
-		z: 'north',
-		w: 'north',
-		arrowdown: 'south',
-		s: 'south',
-		arrowleft: 'west',
-		q: 'west',
-		a: 'west',
-		arrowright: 'east',
-		d: 'east'
-	};
-	const direction = moveByKey[key];
+	if (cannotMove.value) return;
+	const direction = mtDungeonKeyboardDirection(event);
 	if (!direction) return;
 	event.preventDefault();
-	move(direction);
+	void move(direction);
 }
+async function loadIntroduction(): Promise<void> {
+	if (!session.value) return;
+	const requested = language.value;
+	try {
+		const entry = await MtDungeonService.getIntroduction(leaderId, requested);
+		if (language.value !== requested || entry.dungeonId !== dungeonId.value) return;
+		introduction.value = entry;
+		if (originalEntryText.value && !entryDismissed.value) originalEntryText.value = entry.text || null;
+	} catch {
+		// Keep the last available introduction during a read error.
+	}
+}
+
+watch(language, async (requested, _, onCleanup) => {
+	let cancelled = false;
+	onCleanup(() => {
+		cancelled = true;
+	});
+	void loadIntroduction();
+	const current = session.value;
+	if (!current || !view.value) return;
+	void loadJournal();
+	if (!current.pending) return;
+	try {
+		const localized = await loadEncounter(current, requested);
+		if (!cancelled && session.value === current) encounter.value = localized;
+	} catch {
+		// Keep the displayed encounter without changing its pending action.
+	}
+});
+
 onMounted(() => {
 	window.addEventListener('keydown', onKeyDown);
 	void (async () => {
 		await refresh();
-		try {
-			catalog.value = await MtDungeonService.getCatalog(language.value);
-		} catch {
-			/* API indisponible : afficher l'identifiant sans inventer de nom */
-		}
+		await loadIntroduction();
 		if (route.query.mtEntry === '1' && session.value) {
 			await showOriginalEntryText();
 			const query = { ...route.query };
@@ -664,7 +738,10 @@ onMounted(() => {
 		}
 	})();
 });
-onBeforeUnmount(() => window.removeEventListener('keydown', onKeyDown));
+onBeforeUnmount(() => {
+	queuedDirection = undefined;
+	window.removeEventListener('keydown', onKeyDown);
+});
 </script>
 
 <style scoped>
@@ -682,17 +759,27 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeyDown));
 	z-index: 20;
 	left: 5px;
 	top: 5px;
-	width: 90px;
-	height: 92px;
+	display: grid;
+	grid-template-areas: '. north .' 'west center east' '. south .';
+	grid-template-columns: repeat(3, 44px);
+	grid-auto-rows: 44px;
 	pointer-events: none;
 }
+.mt-test__original-controls:has(> .mt-test__original-stair-up + .mt-test__original-stair-down) {
+	grid-template-areas: '. north north .' 'west stair-up stair-down east' '. south south .';
+	grid-template-columns: repeat(4, 44px);
+}
 .mt-test__original-controls button {
-	position: absolute;
+	display: grid;
+	place-items: center;
+	width: 44px;
+	height: 44px;
 	border: 0;
 	padding: 0;
 	background: transparent;
 	line-height: 0;
 	pointer-events: auto;
+	touch-action: manipulation;
 	filter: drop-shadow(0 1px 2px #241c0a);
 }
 .mt-test__original-controls button:disabled {
@@ -702,29 +789,27 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeyDown));
 .mt-test__original-controls button:not(:disabled):hover {
 	filter: drop-shadow(0 0 5px #eee883);
 }
-.mt-test__original-dir {
-	width: 24px;
-	height: 24px;
+.mt-test__original-controls button:focus-visible {
+	outline: 2px solid #ffe2a0;
+	outline-offset: -2px;
 }
 .mt-test__original-dir img {
 	width: 24px;
 	height: 20px;
 }
 .mt-test__original-up {
-	top: 0;
-	left: 31px;
+	grid-area: north;
+	justify-self: center;
 }
 .mt-test__original-left {
-	top: 30px;
-	left: 0;
+	grid-area: west;
 }
 .mt-test__original-right {
-	top: 30px;
-	left: 62px;
+	grid-area: east;
 }
 .mt-test__original-down {
-	top: 58px;
-	left: 31px;
+	grid-area: south;
+	justify-self: center;
 }
 .mt-test__original-up img {
 	transform: rotate(-90deg);
@@ -738,22 +823,19 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeyDown));
 .mt-test__original-down img {
 	transform: rotate(90deg);
 }
-.mt-test__original-stair {
-	top: 29px;
+.mt-test__original-stair,
+.mt-test__original-irma {
+	grid-area: center;
 }
-.mt-test__original-stair-up {
-	left: 33px;
+.mt-test__original-stair-up:has(+ .mt-test__original-stair-down) {
+	grid-area: stair-up;
 }
-.mt-test__original-stair-down {
-	left: 56px;
+.mt-test__original-stair-up + .mt-test__original-stair-down {
+	grid-area: stair-down;
 }
 .mt-test__original-stair img {
 	width: 24px;
 	height: 28px;
-}
-.mt-test__original-irma {
-	top: 17px;
-	left: 27px;
 }
 .mt-test__original-irma img {
 	width: 24px;
@@ -792,6 +874,9 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeyDown));
 	position: relative;
 	container-type: inline-size;
 	width: 100%;
+	max-width: 100%;
+	min-width: 0;
+	box-sizing: border-box;
 	overflow: hidden;
 	background: #3d3325;
 	border: 5px solid #5f4123;
@@ -830,7 +915,10 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeyDown));
 }
 .mt-test button {
 	cursor: pointer;
+}
+.mt-test button:not(.mt-test__original-controls button) {
 	padding: 0.4rem 0.7rem;
+	min-block-size: 44px;
 }
 .mt-test button:disabled {
 	cursor: not-allowed;

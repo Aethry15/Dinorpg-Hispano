@@ -46,6 +46,7 @@
 import type { ClanRankingGetResponses } from '@dinorpg/core/models/ranking/rankingGetResponse.js';
 
 import { defineComponent } from 'vue';
+import { useClanRankingRefresh } from '../../composables/useClanRankingRefresh';
 import { RankingService } from '../../services';
 import { errorHandler } from '../../utils/errorHandler';
 import DZUser from '../utils/DZUser.vue';
@@ -56,6 +57,7 @@ import UserCard from '../modal/UserCard.vue';
 import Flag from '../utils/Flag.vue';
 
 export default defineComponent({
+	setup: useClanRankingRefresh,
 	name: 'PlayerRanking',
 	components: {
 		DZSearch,
@@ -89,11 +91,12 @@ export default defineComponent({
 		goToClan(_id: number): void {
 			this.$router.push({ name: 'Clan', params: { id: _id } });
 		},
-		async getRanking(): Promise<void> {
+		async getRanking(silent = false): Promise<void> {
 			try {
-				this.rankings = await RankingService.getClanRanking('clanScore', this.page);
+				const response = await this.loadRanking(() => RankingService.getClanRanking('clanScore', this.page, silent));
+				if (response) this.rankings = response;
 			} catch (err) {
-				errorHandler.handle(err, this.$toast);
+				if (!silent) errorHandler.handle(err, this.$toast);
 				return;
 			}
 		},
@@ -106,6 +109,9 @@ export default defineComponent({
 		await this.getRanking();
 	},
 	watch: {
+		refreshTick() {
+			void this.getRanking(true);
+		},
 		sort: 'getRanking',
 		'$route.params.pageLoaded': async function (to) {
 			if (to !== undefined && this.$route.name === 'RankingClans') {

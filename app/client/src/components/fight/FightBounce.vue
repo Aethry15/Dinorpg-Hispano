@@ -13,31 +13,22 @@
 -->
 <template>
 	<Transition name="bounce">
-		<div class="wrapper">
+		<div class="wrapper" :class="{ 'direct-result': directResult }">
 			<div class="debrief">
 				<p
 					:class="{ 'fight-history': true, 'drpg-scrollbar': true, visible: displayFightHistory }"
 					v-html="fightHistory"
 				/>
 				<div class="debrief-stats">
-					<img
-						v-if="fight.result"
-						:src="getImgURL('design/fight', `large_fight_win`)"
-						alt="win"
-						v-tippy="{
-							content: formatContent($t(`fight.win`)),
-							theme: 'small'
-						}"
-					/>
-					<img
-						v-else
-						:src="getImgURL('design/fight', `large_fight_lose`)"
-						alt="lose"
-						v-tippy="{
-							content: formatContent($t(`fight.lose`)),
-							theme: 'small'
-						}"
-					/>
+					<div class="fight-outcome" :data-outcome="displayedOutcome">
+						<img
+							v-if="outcomeIcon"
+							class="outcome-icon"
+							:src="getImgURL('design/fight', outcomeIcon)"
+							:alt="$t(outcomeLabel).replaceAll('**', '')"
+						/>
+						<span v-else v-html="formatContent($t(outcomeLabel))" />
+					</div>
 					<div class="result">
 						<span class="text">{{ $t(`fight.life`) }}</span>
 						<img :src="getImgURL('icons', `small_pv`)" />
@@ -60,14 +51,25 @@
 						</span>
 					</div>
 					<div class="result">
-						<span class="text">{{ $t(`fight.gold`) }}</span>
+						<span class="text">{{ $t('fight.goldEarned') }}</span>
 						<img :src="getImgURL('icons', `small_gold`)" />
 						<span class="data">
 							{{ fight.goldEarned }}
 						</span>
 					</div>
 					<div class="resultItem">
-						<img v-if="!resultItemImgSrc" :src="getImgURL('design/fight', 'large_empty')" alt="empty" />
+						<div v-if="displayedEventItems.length" class="result event-items">
+							<span v-for="entry in displayedEventItems" :key="entry.item.itemId">
+								<img
+									:src="getImgURL('item', `item_${entry.item.name}`)"
+									:alt="$t(`items.name.${entry.item.name}`)"
+									width="25"
+									height="25"
+								/>
+								<span v-if="entry.count > 1">×{{ entry.count }}</span>
+							</span>
+						</div>
+						<img v-else-if="!resultItemImgSrc" :src="getImgURL('design/fight', 'large_empty')" alt="empty" />
 						<!-- Objet classique -->
 						<div
 							v-else-if="wonItemImgSrc"
@@ -125,11 +127,8 @@
 					</div>
 				</div>
 			</div>
-			<DZButton :disabled="loadingContinue" @click="returnToDinoz()">{{ $t(`button.continue`) }}</DZButton>
-			<DZButton v-if="canShowAnimation" @click="showAnimation()">
-				{{ $t('fight.showAnimation') }}
-			</DZButton>
-			<DZButton @click="toggleFightHistory()">{{
+			<DZButton :disabled="loadingContinue" @click="returnToDinoz()">{{ $t('fight.continue') }}</DZButton>
+			<DZButton :aria-expanded="displayFightHistory" @click="toggleFightHistory()">{{
 				$t(`fight.history.${displayFightHistory ? 'hide' : 'display'}`)
 			}}</DZButton>
 		</div>
@@ -151,8 +150,29 @@ import type { ItemFiche } from '@dinorpg/core/models/items/itemFiche.js';
 export default defineComponent({
 	name: 'FightBounce',
 	computed: {
+		displayedOutcome() {
+			return this.fight.outcome ?? (this.fight.result ? 'victory' : 'legacy');
+		},
+		outcomeIcon(): string | undefined {
+			if (this.displayedOutcome === 'victory') return 'large_fight_win';
+			if (this.displayedOutcome === 'defeat') return 'large_fight_lose';
+			return undefined;
+		},
+		outcomeLabel(): string {
+			if (this.displayedOutcome === 'victory') return 'fight.win';
+			if (this.displayedOutcome === 'defeat') return 'fight.lose';
+			if (this.displayedOutcome === 'tie') return 'fight.outcome.tie';
+			if (this.displayedOutcome === 'timeout') return 'fight.outcome.timeout';
+			return 'fight.outcome.legacy';
+		},
 		itemList() {
 			return itemList;
+		},
+		displayedEventItems() {
+			return (this.fight.eventItems ?? []).flatMap(({ itemId, count }) => {
+				const item = getItemFiche(itemId);
+				return item ? [{ item, count }] : [];
+			});
 		},
 		wonItem(): ItemFiche | null {
 			return getItemFiche(this.fight.itemWon) ?? null;
@@ -177,11 +197,10 @@ export default defineComponent({
 		}
 	},
 	components: { DZButton },
-	emits: ['showAnimation'],
 	props: {
 		fight: { type: Object as PropType<FightResult>, required: true },
 		dinozId: { type: Number, required: true },
-		canShowAnimation: { type: Boolean, default: false }
+		directResult: { type: Boolean, default: false }
 	},
 	data() {
 		return {
@@ -192,9 +211,6 @@ export default defineComponent({
 		};
 	},
 	methods: {
-		showAnimation(): void {
-			this.$emit('showAnimation');
-		},
 		async returnToDinoz(): Promise<void> {
 			if (this.loadingContinue) return;
 			this.loadingContinue = true;
@@ -306,15 +322,32 @@ export default defineComponent({
 	.debrief-stats {
 		padding: 12px 0;
 		display: flex;
-		flex-wrap: wrap;
+		flex-wrap: nowrap;
+		overflow-x: auto;
 		align-self: center;
 		width: 100%;
-		justify-content: space-around;
+		justify-content: safe center;
 		align-items: center;
-		gap: 10px;
+		gap: clamp(10px, 3vw, 24px);
+		> .result,
+		> .resultItem {
+			flex-shrink: 0;
+		}
 		img {
 			flex-shrink: 0;
 			align-self: center;
+		}
+		.fight-outcome {
+			display: flex;
+			align-items: center;
+			gap: 6px;
+			font-weight: bold;
+			color: #8e3e26;
+			.outcome-icon {
+				width: 32px;
+				height: 32px;
+				object-fit: contain;
+			}
 		}
 		.result {
 			background-color: #cc8a51;
@@ -332,7 +365,7 @@ export default defineComponent({
 				white-space: nowrap;
 				font-weight: 1000;
 				font-variant: all-petite-caps;
-				font-size: smaller;
+				font-size: 0.75rem;
 				color: #ffda97;
 			}
 			.data {
@@ -363,6 +396,53 @@ export default defineComponent({
 	margin-top: -4px;
 	max-width: 488px;
 	animation: bounce2 1s;
+	&.direct-result {
+		width: 100%;
+		justify-content: center;
+		gap: 8px;
+		margin-top: 0;
+		animation: none;
+	}
+	&.direct-result .fight-history {
+		transition: none;
+	}
+}
+@media (max-width: 500px) {
+	.wrapper.direct-result .debrief-stats {
+		box-sizing: border-box;
+		display: grid;
+		grid-template-columns: minmax(0, 1.15fr) repeat(3, minmax(0, 1fr)) minmax(30px, 0.7fr);
+		gap: 5px;
+		padding-inline: 7px;
+		.fight-outcome {
+			justify-content: center;
+			font-size: 12px;
+			text-align: center;
+			overflow-wrap: anywhere;
+		}
+		.result {
+			width: 100%;
+			.text {
+				padding: 0 2px;
+				white-space: normal;
+				text-align: center;
+				line-height: 1;
+			}
+			.data {
+				font-size: 14px;
+			}
+		}
+		.resultItem {
+			min-width: 0;
+			display: flex;
+			justify-content: center;
+			.result {
+				flex-wrap: wrap;
+				height: auto;
+				min-height: 40px;
+			}
+		}
+	}
 }
 @keyframes bounce2 {
 	0% {

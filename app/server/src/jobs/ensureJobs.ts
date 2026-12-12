@@ -5,6 +5,7 @@ import {
 } from '@dinorpg/core/models/gamelog/constants.js';
 import { MARKET_EXPIRATION_INTERVAL_MS, MARKET_EXPIRATION_JOB_KEY } from '@dinorpg/core/models/market/constants.js';
 
+import { CLAN_BATTLE_JOB_KEY } from '../Clan/Service/clanBattle.service.js';
 import { getNextMarketOfferExpirationDate } from '../Market/Service/expireMarketOffers.service.js';
 import {
 	MONSTER_HUNT_LIFECYCLE_JOB_KEY,
@@ -24,7 +25,28 @@ import {
 } from '../utils/tournamentManager.js';
 import { nextDailyAtUtc, nextWeeklyAtUtc } from './helpers/time.js';
 
-export async function ensureJobsExist() {
+export async function ensureJobsExist(clanChampionshipEnabled = false) {
+	if (clanChampionshipEnabled) {
+		await prisma.jobDefinition.upsert({
+			where: { key: CLAN_BATTLE_JOB_KEY },
+			create: {
+				key: CLAN_BATTLE_JOB_KEY,
+				name: 'Clan battles: score counts and endings',
+				type: 'INTERVAL',
+				timezone: 'UTC',
+				intervalMs: 60_000,
+				nextRunAt: new Date(),
+				lockTimeoutS: 120,
+				enabled: true
+			},
+			update: { enabled: true }
+		});
+	} else {
+		await prisma.jobDefinition.updateMany({
+			where: { key: CLAN_BATTLE_JOB_KEY, enabled: true },
+			data: { enabled: false }
+		});
+	}
 	// Dinoz shop
 	await prisma.jobDefinition.upsert({
 		where: { key: 'reset-dinoz-shop' },
@@ -55,22 +77,10 @@ export async function ensureJobsExist() {
 		},
 		update: {}
 	});
-	// Bank
-	await prisma.jobDefinition.upsert({
-		where: {
-			key: BANK_EXCHANGE_RATE_JOB_KEY
-		},
-		create: {
-			key: BANK_EXCHANGE_RATE_JOB_KEY,
-			name: 'Refresh Dinoland Bank exchange rate',
-			type: 'DAILY_AT',
-			timezone: 'UTC',
-			dailyHour: 0,
-			dailyMinute: 0,
-			nextRunAt: nextDailyAtUtc(0, 0),
-			enabled: true
-		},
-		update: {}
+	// Stop legacy scheduling without replacing its history.
+	await prisma.jobDefinition.updateMany({
+		where: { key: BANK_EXCHANGE_RATE_JOB_KEY, enabled: true },
+		data: { enabled: false }
 	});
 	// Itinerant Merchant
 	await prisma.jobDefinition.upsert({

@@ -3,6 +3,7 @@ import { TournamentPhase } from '@dinorpg/core/models/dojo/tournament.js';
 import { ExpectedError } from '@dinorpg/core/models/utils/expectedError.js';
 import { FastifyReply, FastifyRequest } from 'fastify';
 
+import { assertCanLevelUpInChampionship } from '../../Clan/Service/clanBattle.service.js';
 import gameConfig from '../../config/game.config.js';
 import { prisma } from '../../prisma.js';
 import TournamentManager from '../../utils/tournamentManager.js';
@@ -56,6 +57,7 @@ export async function getLearnableAndUnlockableSkills(
 	if (!canLevelUp) {
 		throw new ExpectedError('dinozCannotLvlUp', { params: { id: dinozId } });
 	}
+	await assertCanLevelUpInChampionship(dinozId);
 
 	if (!dinozSkills.user || dinozSkills.user.id !== authed.id) {
 		throw new ExpectedError(`Dinoz ${dinozId} doesn't belong to player ${authed.id}`, { statusCode: 403 });

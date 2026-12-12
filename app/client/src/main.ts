@@ -48,7 +48,10 @@ const app = createApp(App);
 
 app.use(pinia);
 const gameConfig = gameConfigStore();
+// The configuration request travels while the language file loads, instead of after it.
+const configLoaded = gameConfig.load();
 app.use(await initI18n());
+await configLoaded;
 app.use(router);
 app.use(ConfirmPlugin);
 app.use(
@@ -61,7 +64,6 @@ app.use(VueTippy, vueTippyProps);
 app.mixin(mixins);
 app.directive('click-outside', clickOutside);
 app.component('Loading', Loading);
-await gameConfig.load();
 app.mount('#app');
 
 startVersionChecker();

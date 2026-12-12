@@ -341,6 +341,18 @@ export function refreshTutorialProgress(params: RefreshTutorialProgressParams) {
 	return prisma.$transaction(tx => refreshTutorialProgressTx(tx, params));
 }
 
+export async function skipTutorial(userId: string) {
+	await prisma.userScenario.updateMany({
+		where: {
+			userId,
+			scenarioKey: TUTORIAL_SCENARIO_KEY,
+			progression: { lt: TUTORIAL_COMPLETED_PROGRESSION }
+		},
+		data: { progression: TUTORIAL_COMPLETED_PROGRESSION }
+	});
+	return getCurrentTutorial(userId);
+}
+
 export async function getCurrentTutorial(userId: string) {
 	const tutorial = await prisma.userScenario.findUnique({
 		where: {

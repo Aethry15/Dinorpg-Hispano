@@ -11,7 +11,10 @@
  *
  * SPDX-License-Identifier: AGPL-3.0-or-later
  */
+import { DinozStatusId } from '@dinorpg/core/models/dinoz/statusList.js';
+
 import { prisma } from '../../prisma.js';
+import { throwDemyomRestriction } from '../demyomCurseRestriction.js';
 
 type DinozStatusDb = Pick<typeof prisma, 'dinozStatus'>;
 
@@ -32,6 +35,7 @@ export async function addStatusToDinoz(dinozId: number, statusId: number, db: Di
 }
 
 export async function removeStatusFromDinoz(dinozId: number, statusId: number, db: DinozStatusDb = prisma) {
+	if (statusId === DinozStatusId.CUSCOUZ_MALEDICTION) throwDemyomRestriction('removeStatus');
 	await db.dinozStatus.delete({
 		where: {
 			statusId_dinozId: {
@@ -51,8 +55,8 @@ export async function addMultipleStatusToDinoz(dinozId: number, statusIds: numbe
 	});
 }
 
-export async function removeAllStatusFromDinoz(dinozId: number) {
-	await prisma.dinozStatus.deleteMany({
-		where: { dinozId: dinozId }
+export async function removeAllStatusFromDinoz(dinozId: number, db: DinozStatusDb = prisma) {
+	await db.dinozStatus.deleteMany({
+		where: { dinozId, statusId: { not: DinozStatusId.CUSCOUZ_MALEDICTION } }
 	});
 }

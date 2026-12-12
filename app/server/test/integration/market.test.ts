@@ -3289,7 +3289,7 @@ describe('market bidding wallet invariants', () => {
 });
 
 describe('market expiration scheduler', () => {
-	it('schedules the expiration job when a market offer is created', async () => {
+	it('schedules reconciliation in five minutes when the published offer expires later', async () => {
 		const seller = await createTestUser({
 			name: 'SchedulerCreationSeller'
 		});
@@ -3304,6 +3304,7 @@ describe('market expiration scheduler', () => {
 				quantity: 1
 			}
 		});
+		const beforePublish = Date.now();
 		const response = await server.inject({
 			method: 'PUT',
 			url: '/api/market',
@@ -3321,6 +3322,7 @@ describe('market expiration scheduler', () => {
 				ingredients: []
 			}
 		});
+		const afterPublish = Date.now();
 		expect(response.statusCode).toBe(200);
 		const offer = await prisma.offer.findFirstOrThrow({
 			where: {
@@ -3332,7 +3334,10 @@ describe('market expiration scheduler', () => {
 				key: MARKET_EXPIRATION_JOB_KEY
 			}
 		});
-		expect(job.nextRunAt?.getTime()).toBe(offer.endDate.getTime());
+		const reconciliationDelay = 5 * 60_000;
+		expect(offer.endDate.getTime()).toBeGreaterThan(afterPublish + reconciliationDelay);
+		expect(job.nextRunAt?.getTime()).toBeGreaterThanOrEqual(beforePublish + reconciliationDelay);
+		expect(job.nextRunAt?.getTime()).toBeLessThanOrEqual(afterPublish + reconciliationDelay);
 	});
 
 	it('always schedules the earliest ongoing market offer', async () => {
@@ -3366,7 +3371,7 @@ describe('market expiration scheduler', () => {
 		expect(job.nextRunAt?.getTime()).toBe(earlierDate.getTime());
 	});
 
-	it('moves the scheduler to the next offer when the earliest offer is cancelled', async () => {
+	it('replaces the earliest deadline with the second deadline inside the reconciliation horizon', async () => {
 		const firstSeller = await createTestUser({
 			name: 'SchedulerCancelFirstSeller'
 		});
@@ -3378,19 +3383,26 @@ describe('market expiration scheduler', () => {
 			placeId: PlaceEnum.PLACE_DU_MARCHE
 		});
 		const earlyOffer = await createMarketTestOffer(firstSeller);
-		const laterDate = new Date(earlyOffer.endDate.getTime() + 60_000);
+		const now = Date.now();
+		const earlierDate = new Date(now + 60_000);
+		const laterDate = new Date(now + 120_000);
+		await prisma.offer.update({
+			where: { id: earlyOffer.id },
+			data: { endDate: earlierDate }
+		});
 		await createListedOffer({
 			sellerId: secondSeller.id,
 			sellerName: secondSeller.name,
 			endDate: laterDate,
 			status: OfferStatus.ONGOING
 		});
+		await scheduleNextMarketOfferExpiration();
 		const beforeCancel = await prisma.jobDefinition.findUniqueOrThrow({
 			where: {
 				key: MARKET_EXPIRATION_JOB_KEY
 			}
 		});
-		expect(beforeCancel.nextRunAt?.getTime()).toBe(earlyOffer.endDate.getTime());
+		expect(beforeCancel.nextRunAt?.getTime()).toBe(earlierDate.getTime());
 		const cancelResponse = await server.inject({
 			method: 'DELETE',
 			url: `/api/market/${earlyOffer.id}`,
@@ -3407,7 +3419,7 @@ describe('market expiration scheduler', () => {
 		expect(afterCancel.nextRunAt?.getTime()).toBe(laterDate.getTime());
 	});
 
-	it('clears nextRunAt when the last ongoing offer is cancelled', async () => {
+	it('keeps five-minute reconciliation after cancelling the last active offer', async () => {
 		const seller = await createTestUser({
 			name: 'SchedulerEmptySeller'
 		});
@@ -3418,6 +3430,7 @@ describe('market expiration scheduler', () => {
 			}
 		});
 		expect(scheduledJob.nextRunAt).not.toBeNull();
+		const beforeCancel = Date.now();
 		const response = await server.inject({
 			method: 'DELETE',
 			url: `/api/market/${offer.id}`,
@@ -3425,14 +3438,20 @@ describe('market expiration scheduler', () => {
 				cookie: createAuthCookie(server, seller)
 			}
 		});
+		const afterCancel = Date.now();
 		expect(response.statusCode).toBe(200);
+		expect(await prisma.offer.count({ where: { status: OfferStatus.ONGOING } })).toBe(0);
 		const job = await prisma.jobDefinition.findUniqueOrThrow({
 			where: {
 				key: MARKET_EXPIRATION_JOB_KEY
 			}
 		});
-		expect(job.nextRunAt).toBeNull();
-		expect(await getNextMarketOfferExpirationDate()).toBeNull();
+		const reconciliationDelay = 5 * 60_000;
+		expect(job.nextRunAt?.getTime()).toBeGreaterThanOrEqual(beforeCancel + reconciliationDelay);
+		expect(job.nextRunAt?.getTime()).toBeLessThanOrEqual(afterCancel + reconciliationDelay);
+		const now = new Date();
+		const nextRunAt = await getNextMarketOfferExpirationDate(now);
+		expect(nextRunAt.getTime()).toBe(now.getTime() + reconciliationDelay);
 	});
 
 	it('ignores ended and claimed offers when calculating the next expiration', async () => {

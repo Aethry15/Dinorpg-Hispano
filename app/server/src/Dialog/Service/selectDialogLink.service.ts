@@ -12,6 +12,7 @@ type SelectDialogLinkRequest = FastifyRequest<{
 	};
 	Body: {
 		phaseId: string;
+		sequenceProof?: string;
 	};
 }>;
 
@@ -22,6 +23,7 @@ export async function selectDialogLinkHandler(req: SelectDialogLinkRequest, repl
 		dinozId: req.query.dinozId,
 		dialogId: req.params.dialogId,
 		phaseId: req.body.phaseId,
+		sequenceProof: req.body.sequenceProof,
 		linkId: req.params.linkId
 	});
 	return reply.status(200).send(phase);

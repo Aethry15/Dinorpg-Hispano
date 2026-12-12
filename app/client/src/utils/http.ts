@@ -10,6 +10,7 @@ import axios, {
 import { useLoadingStore } from '../store/loadingStore';
 import { userStore } from '../store/userStore';
 import { clearClientSession, isLogoutSessionInProgress } from './clearSession';
+import { withoutFightReceiptFragment } from './fightReceiptLocation.js';
 
 declare module 'axios' {
 	export interface AxiosRequestConfig {
@@ -97,7 +98,8 @@ apiClient.interceptors.response.use(
 		const mustAcceptGameRules = status === 403 && errorCode === GAME_RULES_ACCEPTANCE_REQUIRED_CODE;
 		const isAlreadyOnRulesPage = window.location.pathname === '/rules';
 		if (mustAcceptGameRules && !isAlreadyOnRulesPage) {
-			const redirect = window.location.pathname + window.location.search + window.location.hash;
+			const { pathname, search, hash } = window.location;
+			const redirect = withoutFightReceiptFragment(pathname + search + hash, hash);
 			window.location.assign(`/rules?redirect=${encodeURIComponent(redirect)}`);
 		}
 		return Promise.reject(error);

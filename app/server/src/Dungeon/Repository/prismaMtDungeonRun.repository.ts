@@ -59,7 +59,7 @@ function readStageStates(value: unknown): MtDungeonSession['stageStates'] {
 	return result;
 }
 
-function readRow(row: NonNullable<Row>): MtDungeonSession {
+export function readMtDungeonRunSession(row: NonNullable<Row>): MtDungeonSession {
 	const pending = readPending(row.pending);
 	const fog = row.fog === null ? null : [...row.fog];
 	return {
@@ -75,7 +75,7 @@ function readRow(row: NonNullable<Row>): MtDungeonSession {
 	};
 }
 
-function data(session: MtDungeonSession) {
+export function mtDungeonRunData(session: MtDungeonSession) {
 	return {
 		mapId: session.mapId,
 		revision: session.revision,
@@ -100,24 +100,27 @@ function data(session: MtDungeonSession) {
 	};
 }
 
+export async function loadOwnedMtDungeonRun(identity: MtSessionIdentity) {
+	const row = await prisma.mtDungeonRun.findFirst({
+		where: {
+			...identity,
+			leaderDinoz: { userId: identity.userId }
+		}
+	});
+	return row === null ? null : { runId: row.id, session: readMtDungeonRunSession(row) };
+}
+
 /** No implicit fight/item/scenario settlement; database holds only navigation state. */
 export const prismaMtDungeonRunRepository: MtDungeonSessionRepository = {
 	async load(identity: MtSessionIdentity) {
-		const row = await prisma.mtDungeonRun.findFirst({
-			where: {
-				userId: identity.userId,
-				leaderDinozId: identity.leaderDinozId,
-				leaderDinoz: { userId: identity.userId }
-			}
-		});
-		return row === null ? null : readRow(row);
+		return (await loadOwnedMtDungeonRun(identity))?.session ?? null;
 	},
 
 	async compareAndSwap(identity: MtSessionIdentity, expectedRevision: number, session: MtDungeonSession) {
 		if (session.revision <= expectedRevision) throw new Error('MT revision must increase.');
 		const result = await prisma.mtDungeonRun.updateMany({
 			where: { userId: identity.userId, leaderDinozId: identity.leaderDinozId, revision: expectedRevision },
-			data: data(session)
+			data: mtDungeonRunData(session)
 		});
 		return result.count === 1;
 	},
@@ -130,7 +133,12 @@ export const prismaMtDungeonRunRepository: MtDungeonSessionRepository = {
 		if (!owner) return false;
 		try {
 			await prisma.mtDungeonRun.create({
-				data: { id: randomUUID(), userId: identity.userId, leaderDinozId: identity.leaderDinozId, ...data(session) }
+				data: {
+					id: randomUUID(),
+					userId: identity.userId,
+					leaderDinozId: identity.leaderDinozId,
+					...mtDungeonRunData(session)
+				}
 			});
 			return true;
 		} catch (error) {

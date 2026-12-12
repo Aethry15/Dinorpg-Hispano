@@ -4,7 +4,8 @@ export const processDialogFightBodySchema = z.object({
 	dinozId: z.coerce.number().int().positive(),
 	dialogId: z.string().min(1),
 	phaseId: z.string().min(1),
-	autoReequip: z.boolean().optional()
+	autoReequip: z.boolean().optional(),
+	fightProof: z.string().max(80).optional()
 });
 
 export type ProcessDialogFightInput = z.infer<typeof processDialogFightBodySchema>;

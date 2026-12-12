@@ -1,0 +1,1215 @@
+{
+  "creator": "Motion Twin",
+  "license": "CC BY-NC-SA 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
+  "archive": "https://github.com/motion-twin/WebGamesArchives/tree/8b8e2f2/DinoRPG/gfx/dungeon/gfx",
+  "changes": "Imágenes sin modificaciones.",
+  "files": [
+    {
+      "path": "copia/app/client/public/dungeon/mt/back_cavern_01.png",
+      "sha256": "604dd93f376b1fe20914c15ca0c17a1c30a8a9581644488884d272e4a97ba257",
+      "gitBlob": "83ec2dba17f35e14b8d64d66b87e81d7b26a527c",
+      "source": "https://raw.githubusercontent.com/motion-twin/WebGamesArchives/8b8e2f2/DinoRPG/gfx/dungeon/gfx/back_cavern_01.png"
+    },
+    {
+      "path": "copia/app/client/public/dungeon/mt/back_crypt_01.png",
+      "sha256": "a20964e8a93c022dc15849e208d7aa7e8720c3d7df6763edbe6d191c6776a9e7",
+      "gitBlob": "f5cb492f495973a782533dbdbc13558981313da1",
+      "source": "https://raw.githubusercontent.com/motion-twin/WebGamesArchives/8b8e2f2/DinoRPG/gfx/dungeon/gfx/back_crypt_01.png"
+    },
+    {
+      "path": "copia/app/client/public/dungeon/mt/back_egypt_01.png",
+      "sha256": "3cfbe792b3f933b406836e9052a4b1d0db29b45dda67ecbd378b2a1a61348ac6",
+      "gitBlob": "99e53ba9ea97cf4e196967a9ea19ade992fc8ea6",
+      "source": "https://raw.githubusercontent.com/motion-twin/WebGamesArchives/8b8e2f2/DinoRPG/gfx/dungeon/gfx/back_egypt_01.png"
+    },
+    {
+      "path": "copia/app/client/public/dungeon/mt/back_forest_01.png",
+      "sha256": "d7feea85878098208b4971a35c52bf426b5c8b23cd47b6581c16f41b368fd41f",
+      "gitBlob": "a2504f4e9ec26da87329533356c2bacab29cc656",
+      "source": "https://raw.githubusercontent.com/motion-twin/WebGamesArchives/8b8e2f2/DinoRPG/gfx/dungeon/gfx/back_forest_01.png"
+    },
+    {
+      "path": "copia/app/client/public/dungeon/mt/back_hell_01.png",
+      "sha256": "14a2ac2aebc6bcefc78bb360dc8584bb22f940ed18ed9c042d68609412671564",
+      "gitBlob": "307d3ecf83f59c1f91b0ad5bf8dbf1bcbdff7b6a",
+      "source": "https://raw.githubusercontent.com/motion-twin/WebGamesArchives/8b8e2f2/DinoRPG/gfx/dungeon/gfx/back_hell_01.png"
+    },
+    {
+      "path": "copia/app/client/public/dungeon/mt/back_ruin_01.png",
+      "sha256": "b3bf741a5429ca02d54bbc3b63be5d9fe39d525666f467eaa0339581d91836e7",
+      "gitBlob": "f02115b574901d8d1e34f91b77fdeabba2e53c3a",
+      "source": "https://raw.githubusercontent.com/motion-twin/WebGamesArchives/8b8e2f2/DinoRPG/gfx/dungeon/gfx/back_ruin_01.png"
+    },
+    {
+      "path": "copia/app/client/public/dungeon/mt/back_sewer_01.png",
+      "sha256": "a4826d28685c94704006c6756a4dcf76d3fb2816d3f405d7888e1ead0c9f7d41",
+      "gitBlob": "d06d40fe888deff7679d76023badd33b95402a24",
+      "source": "https://raw.githubusercontent.com/motion-twin/WebGamesArchives/8b8e2f2/DinoRPG/gfx/dungeon/gfx/back_sewer_01.png"
+    },
+    {
+      "path": "copia/app/client/public/dungeon/mt/back_stone_01.png",
+      "sha256": "49b9cc966bf15d4fd905de1dc6b1481b52c8f1cfe629a6b4a55c63a40437164b",
+      "gitBlob": "68ce7e5bc83c77c254a5656ba416d4a1623049de",
+      "source": "https://raw.githubusercontent.com/motion-twin/WebGamesArchives/8b8e2f2/DinoRPG/gfx/dungeon/gfx/back_stone_01.png"
+    },
+    {
+      "path": "copia/app/client/public/dungeon/mt/corner_cavern_01.png",
+      "sha256": "db0a20af21464c57090f5ba07617ff8e5866a89e65656ce29dd79377b0668839",
+      "gitBlob": "71fa6a668f5e2d5c9d59daf43cf97a260a32d3e9",
+      "source": "https://raw.githubusercontent.com/motion-twin/WebGamesArchives/8b8e2f2/DinoRPG/gfx/dungeon/gfx/corner_cavern_01.png"
+    },
+    {
+      "path": "copia/app/client/public/dungeon/mt/corner_crypt_01.png",
+      "sha256": "5d5e5843c0568f3c72fa557c0fc2ec127dd0087bfea813ef0c2c8613ec001650",
+      "gitBlob": "b1329b821254f98dbb6b2b7d39352b7b00c6ef6f",
+      "source": "https://raw.githubusercontent.com/motion-twin/WebGamesArchives/8b8e2f2/DinoRPG/gfx/dungeon/gfx/corner_crypt_01.png"
+    },
+    {
+      "path": "copia/app/client/public/dungeon/mt/corner_egypt_01.png",
+      "sha256": "28d01e36c7ad540d3c901fa2c4a92c7693757fcd3cbb87574bd0f068d8bcc42f",
+      "gitBlob": "87a324496429ea62d1418d0d32e3e471753e409b",
+      "source": "https://raw.githubusercontent.com/motion-twin/WebGamesArchives/8b8e2f2/DinoRPG/gfx/dungeon/gfx/corner_egypt_01.png"
+    },
+    {
+      "path": "copia/app/client/public/dungeon/mt/corner_forest_01.png",
+      "sha256": "cd22c296d3c663f091adc9f742e7429bf0ea792fd9df404703aab1ed980b0fd4",
+      "gitBlob": "f79e84a17bb1c28018f46f8374319b0187328756",
+      "source": "https://raw.githubusercontent.com/motion-twin/WebGamesArchives/8b8e2f2/DinoRPG/gfx/dungeon/gfx/corner_forest_01.png"
+    },
+    {
+      "path": "copia/app/client/public/dungeon/mt/corner_hell_01.png",
+      "sha256": "7ab23df2a56e876e5f34bbf47ca8a4068e1858dabfceeb73d06255d4671ca676",
+      "gitBlob": "3adb89b8051c28364e31446b73ad51ee8157da12",
+      "source": "https://raw.githubusercontent.com/motion-twin/WebGamesArchives/8b8e2f2/DinoRPG/gfx/dungeon/gfx/corner_hell_01.png"
+    },
+    {
+      "path": "copia/app/client/public/dungeon/mt/corner_ruin_01.png",
+      "sha256": "da1ae6feef0519228b90179e4fd3482c03d1d5bea83f3f4494fb8c6443060ee8",
+      "gitBlob": "250151ec58a8cafdebd292610e9553173cbeeb9d",
+      "source": "https://raw.githubusercontent.com/motion-twin/WebGamesArchives/8b8e2f2/DinoRPG/gfx/dungeon/gfx/corner_ruin_01.png"
+    },
+    {
+      "path": "copia/app/client/public/dungeon/mt/corner_sewer_01.png",
+      "sha256": "94e99650b415bd7e017bdcb0751d6145ab6edaea02d068d954208d57719461b6",
+      "gitBlob": "f8f4ce785f76a707dbf1ce415db2c25e76e32ad0",
+      "source": "https://raw.githubusercontent.com/motion-twin/WebGamesArchives/8b8e2f2/DinoRPG/gfx/dungeon/gfx/corner_sewer_01.png"
+    },
+    {
+      "path": "copia/app/client/public/dungeon/mt/corner_stone_01.png",
+      "sha256": "e87144d38e9ed2d487d4c81d4e70c15ad878435643f1f6a6931d8ff567fbe2a3",
+      "gitBlob": "ac9bc19a7c996ce7b050286bf0bcb1cd90265b03",
+      "source": "https://raw.githubusercontent.com/motion-twin/WebGamesArchives/8b8e2f2/DinoRPG/gfx/dungeon/gfx/corner_stone_01.png"
+    },
+    {
+      "path": "copia/app/client/public/dungeon/mt/front_cavern_01.png",
+      "sha256": "4f2580adc7d3d139c799e9e96ac718e5bdf9959f368851f7f20afa15c6ce670e",
+      "gitBlob": "005e63c1c92aa29dd5d68e62432804aee0284f18",
+      "source": "https://raw.githubusercontent.com/motion-twin/WebGamesArchives/8b8e2f2/DinoRPG/gfx/dungeon/gfx/front_cavern_01.png"
+    },
+    {
+      "path": "copia/app/client/public/dungeon/mt/front_cavern_02.png",
+      "sha256": "f5e0d4f99b00450d376523bcc0976af5f44a7db9b81902912bba335c17b265c1",
+      "gitBlob": "5fe9edbf1fe0e88de524cbbba1c4034107757994",
+      "source": "https://raw.githubusercontent.com/motion-twin/WebGamesArchives/8b8e2f2/DinoRPG/gfx/dungeon/gfx/front_cavern_02.png"
+    },
+    {
+      "path": "copia/app/client/public/dungeon/mt/front_cavern_03.png",
+      "sha256": "0f30499e1d84a87b1dbc995093bc81bc3b65c71fc5badb539f65a023b2c44eb8",
+      "gitBlob": "a1617c72a685638d12157338b09afaf5d2cdf4d4",
+      "source": "https://raw.githubusercontent.com/motion-twin/WebGamesArchives/8b8e2f2/DinoRPG/gfx/dungeon/gfx/front_cavern_03.png"
+    },
+    {
+      "path": "copia/app/client/public/dungeon/mt/front_cavern_04.png",
+      "sha256": "56b16424763c60d2678c8438d06bcf4246ddb88aacfe93a01a8aad0d3877ff70",
+      "gitBlob": "fb548f3c32c9fa790f03488a2cc9bcb87b2dd46c",
+      "source": "https://raw.githubusercontent.com/motion-twin/WebGamesArchives/8b8e2f2/DinoRPG/gfx/dungeon/gfx/front_cavern_04.png"
+    },
+    {
+      "path": "copia/app/client/public/dungeon/mt/front_crypt_01.png",
+      "sha256": "d475f417379f8ad6115b0c88fb527654b76440a6c3599fafb59be074885ab81b",
+      "gitBlob": "1c25e4e1e46963144c21c97933a2c72b29d2aead",
+      "source": "https://raw.githubusercontent.com/motion-twin/WebGamesArchives/8b8e2f2/DinoRPG/gfx/dungeon/gfx/front_crypt_01.png"
+    },
+    {
+      "path": "copia/app/client/public/dungeon/mt/front_crypt_02.png",
+      "sha256": "e7457c91beffec6370145bfd83da9b41bfe78027b9d7f97de3eaafe3196c4e49",
+      "gitBlob": "0152ecf726a0ba433ea523c0b33d1eebc7af7fd9",
+      "source": "https://raw.githubusercontent.com/motion-twin/WebGamesArchives/8b8e2f2/DinoRPG/gfx/dungeon/gfx/front_crypt_02.png"
+    },
+    {
+      "path": "copia/app/client/public/dungeon/mt/front_crypt_03.png",
+      "sha256": "d381d211eed276f804fb21584dc10357fb6ae12e84a5a3219201a0041273fd20",
+      "gitBlob": "77ccd0b11a688c43c367a966976c889b48a408f6",
+      "source": "https://raw.githubusercontent.com/motion-twin/WebGamesArchives/8b8e2f2/DinoRPG/gfx/dungeon/gfx/front_crypt_03.png"
+    },
+    {
+      "path": "copia/app/client/public/dungeon/mt/front_egypt_01.png",
+      "sha256": "04c3b16954878feb46a5f8326b8e03e3594efd265509e5c5488bb1dfb098c4aa",
+      "gitBlob": "e0e767b5479e0e13d7ace913af100501c08fc741",
+      "source": "https://raw.githubusercontent.com/motion-twin/WebGamesArchives/8b8e2f2/DinoRPG/gfx/dungeon/gfx/front_egypt_01.png"
+    },
+    {
+      "path": "copia/app/client/public/dungeon/mt/front_egypt_02.png",
+      "sha256": "7a38c3004bbcbd20e2efefab418161ec7c39eedd1a4c27cdaee781fc1c20cef7",
+      "gitBlob": "eb79bf9696a72a39de296cf8bc148dd55d1d5a3f",
+      "source": "https://raw.githubusercontent.com/motion-twin/WebGamesArchives/8b8e2f2/DinoRPG/gfx/dungeon/gfx/front_egypt_02.png"
+    },
+    {
+      "path": "copia/app/client/public/dungeon/mt/front_egypt_03.png",
+      "sha256": "0bc9f7cc5f001406955a47c37a8b324ea3fb5e72d740094283bff78c604a2e19",
+      "gitBlob": "b59ee281739da4d53e41f4267b019821ebe150a5",
+      "source": "https://raw.githubusercontent.com/motion-twin/WebGamesArchives/8b8e2f2/DinoRPG/gfx/dungeon/gfx/front_egypt_03.png"
+    },
+    {
+      "path": "copia/app/client/public/dungeon/mt/front_egypt_04.png",
+      "sha256": "d4285fd23be91d9f8a9e2e6c602f713cf8e9bc28b12a98de45d60f05b9a85f0f",
+      "gitBlob": "08ad1f860a46051ecc582df5762fca3b2a4bf719",
+      "source": "https://raw.githubusercontent.com/motion-twin/WebGamesArchives/8b8e2f2/DinoRPG/gfx/dungeon/gfx/front_egypt_04.png"
+    },
+    {
+      "path": "copia/app/client/public/dungeon/mt/front_egypt_05.png",
+      "sha256": "b27c6758984ff98703d3e7efa43ad17565acf1759dfb5521d6e1a87cb6254b94",
+      "gitBlob": "71585dd7bc4a004f3ac7bb667099277fcb519800",
+      "source": "https://raw.githubusercontent.com/motion-twin/WebGamesArchives/8b8e2f2/DinoRPG/gfx/dungeon/gfx/front_egypt_05.png"
+    },
+    {
+      "path": "copia/app/client/public/dungeon/mt/front_egypt_06.png",
+      "sha256": "2fbe00409b1b876325ed4685f1667c9652ff45dd08917697ea5ec5201c3c9c71",
+      "gitBlob": "c206ece4491f4b110a9cb45af433b9c3d8b56e49",
+      "source": "https://raw.githubusercontent.com/motion-twin/WebGamesArchives/8b8e2f2/DinoRPG/gfx/dungeon/gfx/front_egypt_06.png"
+    },
+    {
+      "path": "copia/app/client/public/dungeon/mt/front_forest_01.png",
+      "sha256": "3942d4d4b914ad25c62ff826815cd82883434c9c70b71ce89a7a13e6d30e5c4a",
+      "gitBlob": "57fda814bbd645529022cb20276836d67320ada0",
+      "source": "https://raw.githubusercontent.com/motion-twin/WebGamesArchives/8b8e2f2/DinoRPG/gfx/dungeon/gfx/front_forest_01.png"
+    },
+    {
+      "path": "copia/app/client/public/dungeon/mt/front_hell_01.png",
+      "sha256": "f23b2ee98ccacfd6f6013656664e91f6111c4463b300b2a4ef5477e993748450",
+      "gitBlob": "5c449c77cc0f6d439acb47a91730dd344ddff274",
+      "source": "https://raw.githubusercontent.com/motion-twin/WebGamesArchives/8b8e2f2/DinoRPG/gfx/dungeon/gfx/front_hell_01.png"
+    },
+    {
+      "path": "copia/app/client/public/dungeon/mt/front_hell_02.png",
+      "sha256": "8d9c6b2b2d54c060bdc545381ee1700328e91614727b175b0114e17a6727e927",
+      "gitBlob": "0f29e83371226ecede50e7e4d3cb75008a13682b",
+      "source": "https://raw.githubusercontent.com/motion-twin/WebGamesArchives/8b8e2f2/DinoRPG/gfx/dungeon/gfx/front_hell_02.png"
+    },
+    {
+      "path": "copia/app/client/public/dungeon/mt/front_hell_03.png",
+      "sha256": "ae734ad8cfc2cf10fa5bf338d5cc42077b2761ee973bfa43425ad034d8fa2e18",
+      "gitBlob": "defcc223e618e771bab220df3318a9c70e18f219",
+      "source": "https://raw.githubusercontent.com/motion-twin/WebGamesArchives/8b8e2f2/DinoRPG/gfx/dungeon/gfx/front_hell_03.png"
+    },
+    {
+      "path": "copia/app/client/public/dungeon/mt/front_hell_04.png",
+      "sha256": "a46934e83f87bfd0b3e9ebe8993426c384da579126e4dbc8af92b7f5261e10bf",
+      "gitBlob": "67e2a1041109be4c414985f777f78b79ad81d0f5",
+      "source": "https://raw.githubusercontent.com/motion-twin/WebGamesArchives/8b8e2f2/DinoRPG/gfx/dungeon/gfx/front_hell_04.png"
+    },
+    {
+      "path": "copia/app/client/public/dungeon/mt/front_ruin_01.png",
+      "sha256": "1d29415e8e5f8123b886d8ab981c2c4968519ef13d4327353eca3f693882a247",
+      "gitBlob": "daf62b0f902a55c569a65502336c8cb18cf9a801",
+      "source": "https://raw.githubusercontent.com/motion-twin/WebGamesArchives/8b8e2f2/DinoRPG/gfx/dungeon/gfx/front_ruin_01.png"
+    },
+    {
+      "path": "copia/app/client/public/dungeon/mt/front_ruin_02.png",
+      "sha256": "6a45af52e150e95e23225e41410fecb1e48e6fc7f828ec67a8ce57bd235c2787",
+      "gitBlob": "2e13dcbd76301e0d8fa5d7fea557f5ae191dcea5",
+      "source": "https://raw.githubusercontent.com/motion-twin/WebGamesArchives/8b8e2f2/DinoRPG/gfx/dungeon/gfx/front_ruin_02.png"
+    },
+    {
+      "path": "copia/app/client/public/dungeon/mt/front_ruin_03.png",
+      "sha256": "148f0716a2e964faf2d9fb0b69c5d7ee176d0055b11757dc536842f0034ce681",
+      "gitBlob": "7a745e7f833fddc9a9595d3182081c0bee762219",
+      "source": "https://raw.githubusercontent.com/motion-twin/WebGamesArchives/8b8e2f2/DinoRPG/gfx/dungeon/gfx/front_ruin_03.png"
+    },
+    {
+      "path": "copia/app/client/public/dungeon/mt/front_ruin_04.png",
+      "sha256": "fb41a95064993ea8f377494782f9ce687ff460f4c879a7667c2c93527361d394",
+      "gitBlob": "3cf1466d3c4295c7b6558f74f513b5e1cb3bbc46",
+      "source": "https://raw.githubusercontent.com/motion-twin/WebGamesArchives/8b8e2f2/DinoRPG/gfx/dungeon/gfx/front_ruin_04.png"
+    },
+    {
+      "path": "copia/app/client/public/dungeon/mt/front_ruin_05.png",
+      "sha256": "f38fceb684544dd63ee535816968724ea0880318fae3dfc2bc2b4697a11db481",
+      "gitBlob": "cb67770d16145436d9bb59292cd2d260fb6654cc",
+      "source": "https://raw.githubusercontent.com/motion-twin/WebGamesArchives/8b8e2f2/DinoRPG/gfx/dungeon/gfx/front_ruin_05.png"
+    },
+    {
+      "path": "copia/app/client/public/dungeon/mt/front_ruin_06.png",
+      "sha256": "0f3c895a5393a57b679ad21094879e996b8e1f3bc837d7c83e03dca98ec7d6e5",
+      "gitBlob": "d6b9006e2412cab9dc38e9208ac59de53f2efa0d",
+      "source": "https://raw.githubusercontent.com/motion-twin/WebGamesArchives/8b8e2f2/DinoRPG/gfx/dungeon/gfx/front_ruin_06.png"
+    },
+    {
+      "path": "copia/app/client/public/dungeon/mt/front_sewer_01.png",
+      "sha256": "2a164ea87f040f9ebe99de319dffedaaa8fd90d9567f09767c7f8c0d0ec15f8e",
+      "gitBlob": "4c5ba216730148043452911c547369a4b4cc52d8",
+      "source": "https://raw.githubusercontent.com/motion-twin/WebGamesArchives/8b8e2f2/DinoRPG/gfx/dungeon/gfx/front_sewer_01.png"
+    },
+    {
+      "path": "copia/app/client/public/dungeon/mt/front_sewer_02.png",
+      "sha256": "9cac73e28f7b6a8a868a866b4db5fdbbb8c49fb8220fe4c3305aac5dfccc3a0e",
+      "gitBlob": "0b60736f7572172e18968c0820e93d000df3cc03",
+      "source": "https://raw.githubusercontent.com/motion-twin/WebGamesArchives/8b8e2f2/DinoRPG/gfx/dungeon/gfx/front_sewer_02.png"
+    },
+    {
+      "path": "copia/app/client/public/dungeon/mt/front_sewer_03.png",
+      "sha256": "9d765127dceb8bb4f5a7be0379b31f7ee0058ef84085312780cc5d0b222fcd6b",
+      "gitBlob": "cd8cd277223bbdc5690c69aae59abfaecc60d59f",
+      "source": "https://raw.githubusercontent.com/motion-twin/WebGamesArchives/8b8e2f2/DinoRPG/gfx/dungeon/gfx/front_sewer_03.png"
+    },
+    {
+      "path": "copia/app/client/public/dungeon/mt/front_sewer_04.png",
+      "sha256": "6f7addcaa1fc8e2e4d63fd2100a7bb5fc0d075878e1baad1444edad3aebdef13",
+      "gitBlob": "2599c5d293ab9b67b591d88a6ae1ffdadf4d105a",
+      "source": "https://raw.githubusercontent.com/motion-twin/WebGamesArchives/8b8e2f2/DinoRPG/gfx/dungeon/gfx/front_sewer_04.png"
+    },
+    {
+      "path": "copia/app/client/public/dungeon/mt/front_stone_01.png",
+      "sha256": "ac4bd2d2aec90b9df3ad021243943a413d23335b96cbc9839843e430b681cab0",
+      "gitBlob": "d60bb0a9f06551f2cf2dbb7c8009b484705a361e",
+      "source": "https://raw.githubusercontent.com/motion-twin/WebGamesArchives/8b8e2f2/DinoRPG/gfx/dungeon/gfx/front_stone_01.png"
+    },
+    {
+      "path": "copia/app/client/public/dungeon/mt/front_stone_02.png",
+      "sha256": "f3fb50cd430d8c2d31bbcbe5fe8c2ee586a49444da2ee8406c3dadfd54b76d25",
+      "gitBlob": "518e75b082cfdb7f915b9f850d82caae53fc042f",
+      "source": "https://raw.githubusercontent.com/motion-twin/WebGamesArchives/8b8e2f2/DinoRPG/gfx/dungeon/gfx/front_stone_02.png"
+    },
+    {
+      "path": "copia/app/client/public/dungeon/mt/ground_cavern_01.png",
+      "sha256": "fd3188fbf1f954ea4c379ff25f1790d814c3d21325f8cc7d079bd7ec1ae09572",
+      "gitBlob": "e44f202bef99e498dbd9c179daeb2e2d3a9044eb",
+      "source": "https://raw.githubusercontent.com/motion-twin/WebGamesArchives/8b8e2f2/DinoRPG/gfx/dungeon/gfx/ground_cavern_01.png"
+    },
+    {
+      "path": "copia/app/client/public/dungeon/mt/ground_cavern_02.png",
+      "sha256": "b5367dfca105b791a97bebcdddb8a7c7698d722518eb05e2a073b4aec39e0cec",
+      "gitBlob": "76bda3c0c6ff42101d2b0bd34e6a1c9fc2ff67ed",
+      "source": "https://raw.githubusercontent.com/motion-twin/WebGamesArchives/8b8e2f2/DinoRPG/gfx/dungeon/gfx/ground_cavern_02.png"
+    },
+    {
+      "path": "copia/app/client/public/dungeon/mt/ground_cavern_03.png",
+      "sha256": "8187f5850917ed1e3566867b4f2b69b3af5a9d0de354c5852de3a8edafc059be",
+      "gitBlob": "542cb8c48a4dd718ec72180c13dd53d7b1a01ce6",
+      "source": "https://raw.githubusercontent.com/motion-twin/WebGamesArchives/8b8e2f2/DinoRPG/gfx/dungeon/gfx/ground_cavern_03.png"
+    },
+    {
+      "path": "copia/app/client/public/dungeon/mt/ground_cavern_04.png",
+      "sha256": "9c9cc5b2f1e67fdcd939d77fb14d0ef4304c14916c1ba28b7c62a6d937f75db1",
+      "gitBlob": "85c99162c7278884ad971a024854e75fe1645853",
+      "source": "https://raw.githubusercontent.com/motion-twin/WebGamesArchives/8b8e2f2/DinoRPG/gfx/dungeon/gfx/ground_cavern_04.png"
+    },
+    {
+      "path": "copia/app/client/public/dungeon/mt/ground_cavern_05.png",
+      "sha256": "fe2b7b22405b7029f945e0da1067740dcafbb6b87ee8eecf4181304a7216bbc0",
+      "gitBlob": "36662df5b1644a60dcb90cc311c85f8aa64444f0",
+      "source": "https://raw.githubusercontent.com/motion-twin/WebGamesArchives/8b8e2f2/DinoRPG/gfx/dungeon/gfx/ground_cavern_05.png"
+    },
+    {
+      "path": "copia/app/client/public/dungeon/mt/ground_crypt_01.png",
+      "sha256": "28847a89bf2f8e15d63209d133cfe652d2e9a6fb760f5d6ef974d8726de7292a",
+      "gitBlob": "aa096057b779dc84d2b58330d590b15d04659085",
+      "source": "https://raw.githubusercontent.com/motion-twin/WebGamesArchives/8b8e2f2/DinoRPG/gfx/dungeon/gfx/ground_crypt_01.png"
+    },
+    {
+      "path": "copia/app/client/public/dungeon/mt/ground_crypt_02.png",
+      "sha256": "f2082c9500985d60591c24b5c89fe95701fe89ab5b7c9e3f247aa717d2442484",
+      "gitBlob": "b8add1c4ac541fc9f5446307bea3328e88c584b3",
+      "source": "https://raw.githubusercontent.com/motion-twin/WebGamesArchives/8b8e2f2/DinoRPG/gfx/dungeon/gfx/ground_crypt_02.png"
+    },
+    {
+      "path": "copia/app/client/public/dungeon/mt/ground_crypt_03.png",
+      "sha256": "51d7e87b4825f74d059887301de6d2a301e56c14691f58ba25f0b948b09b7b49",
+      "gitBlob": "1242310a103bfc0921272fdfa4854149bf9171a2",
+      "source": "https://raw.githubusercontent.com/motion-twin/WebGamesArchives/8b8e2f2/DinoRPG/gfx/dungeon/gfx/ground_crypt_03.png"
+    },
+    {
+      "path": "copia/app/client/public/dungeon/mt/ground_crypt_04.png",
+      "sha256": "5d735d0540577edcfcf15aa08932c08adcb7fa15722adc05a13d35eb1764577a",
+      "gitBlob": "ebd358f707f2fc5f3422a80d9fd02f5947b51705",
+      "source": "https://raw.githubusercontent.com/motion-twin/WebGamesArchives/8b8e2f2/DinoRPG/gfx/dungeon/gfx/ground_crypt_04.png"
+    },
+    {
+      "path": "copia/app/client/public/dungeon/mt/ground_crypt_05.png",
+      "sha256": "dd842db6d061d382f493aa59baedb50049841b3a022431bf063c8a45d2ff1f24",
+      "gitBlob": "0e2ee37cdc1d716462a6628ba51bf4c3ef368da9",
+      "source": "https://raw.githubusercontent.com/motion-twin/WebGamesArchives/8b8e2f2/DinoRPG/gfx/dungeon/gfx/ground_crypt_05.png"
+    },
+    {
+      "path": "copia/app/client/public/dungeon/mt/ground_crypt_06.png",
+      "sha256": "c1f3a076b60464cec4a525baee93f5ef2e996d8aaf074f57aef72ef5c85110c4",
+      "gitBlob": "7d8bc3e4e546094a99d5785705b3c82b82b26734",
+      "source": "https://raw.githubusercontent.com/motion-twin/WebGamesArchives/8b8e2f2/DinoRPG/gfx/dungeon/gfx/ground_crypt_06.png"
+    },
+    {
+      "path": "copia/app/client/public/dungeon/mt/ground_crypt_07.png",
+      "sha256": "0e9a06d980c5100bf44b24a689ea034aa4e033f49c766b7ae9c59674f3b4ffb2",
+      "gitBlob": "285155bdb7cce5017ae260982d15ea8ff7c55d57",
+      "source": "https://raw.githubusercontent.com/motion-twin/WebGamesArchives/8b8e2f2/DinoRPG/gfx/dungeon/gfx/ground_crypt_07.png"
+    },
+    {
+      "path": "copia/app/client/public/dungeon/mt/ground_grass_01.png",
+      "sha256": "fe14f7aa21e8193343327a47b7e11ee6061b5dd8aa8b7ab25131b14b9db86d42",
+      "gitBlob": "b7c27e4cbefbea631238396f9977ce9d76f15e86",
+      "source": "https://raw.githubusercontent.com/motion-twin/WebGamesArchives/8b8e2f2/DinoRPG/gfx/dungeon/gfx/ground_grass_01.png"
+    },
+    {
+      "path": "copia/app/client/public/dungeon/mt/ground_grass_02.png",
+      "sha256": "3dba4cb5e0784c2a3126e0d0c9b4c2342b7cccc85d49fd0e6de7347e6d21f5d4",
+      "gitBlob": "6755dc06e8ec0b30f5c5675217d513de086c283c",
+      "source": "https://raw.githubusercontent.com/motion-twin/WebGamesArchives/8b8e2f2/DinoRPG/gfx/dungeon/gfx/ground_grass_02.png"
+    },
+    {
+      "path": "copia/app/client/public/dungeon/mt/ground_grass_03.png",
+      "sha256": "34c258d37cbfe3e2614cc329e8954343508404c8610e0851ae5bdb1e2cb85de9",
+      "gitBlob": "badd7094cae3edf2510b10784913113b2e25c80b",
+      "source": "https://raw.githubusercontent.com/motion-twin/WebGamesArchives/8b8e2f2/DinoRPG/gfx/dungeon/gfx/ground_grass_03.png"
+    },
+    {
+      "path": "copia/app/client/public/dungeon/mt/ground_grass_04.png",
+      "sha256": "26ea920a96de7a0bf4af9f3f1e3f634864ce2276e1d81fcd685914ddf76e42d9",
+      "gitBlob": "c7c369dfd7334ab47dd033d702d00fcb53c72561",
+      "source": "https://raw.githubusercontent.com/motion-twin/WebGamesArchives/8b8e2f2/DinoRPG/gfx/dungeon/gfx/ground_grass_04.png"
+    },
+    {
+      "path": "copia/app/client/public/dungeon/mt/ground_grass_05.png",
+      "sha256": "f7fa6241e85126fc0df75cb9ed41b881150920b92e4bf0b8385188b0029649ab",
+      "gitBlob": "fc51de5ce3a70aab15e3b8805a74de53a22ba89f",
+      "source": "https://raw.githubusercontent.com/motion-twin/WebGamesArchives/8b8e2f2/DinoRPG/gfx/dungeon/gfx/ground_grass_05.png"
+    },
+    {
+      "path": "copia/app/client/public/dungeon/mt/ground_grass_06.png",
+      "sha256": "972a3506e9030e05f10d83732e20dd411ad89185c663667f480be8ba7ee73a02",
+      "gitBlob": "93e630584f2aed18a26b5e92ec2cdcef84ad83a0",
+      "source": "https://raw.githubusercontent.com/motion-twin/WebGamesArchives/8b8e2f2/DinoRPG/gfx/dungeon/gfx/ground_grass_06.png"
+    },
+    {
+      "path": "copia/app/client/public/dungeon/mt/ground_hell_01.png",
+      "sha256": "e78d5ad504a2fed1b40937f4a3e548b580251e8f25fe7b8bef504adf9f504b39",
+      "gitBlob": "584324c1a603fb94eed28e5d2b421398bd5397ed",
+      "source": "https://raw.githubusercontent.com/motion-twin/WebGamesArchives/8b8e2f2/DinoRPG/gfx/dungeon/gfx/ground_hell_01.png"
+    },
+    {
+      "path": "copia/app/client/public/dungeon/mt/ground_hell_02.png",
+      "sha256": "8c956d391854dddfbfdd91a342043577b4dbebe71a3c91b119d5c23bb1c2d3b4",
+      "gitBlob": "a7bc03fb19d58e367ad163881ec03981ed6fa930",
+      "source": "https://raw.githubusercontent.com/motion-twin/WebGamesArchives/8b8e2f2/DinoRPG/gfx/dungeon/gfx/ground_hell_02.png"
+    },
+    {
+      "path": "copia/app/client/public/dungeon/mt/ground_hell_03.png",
+      "sha256": "e26db91aeba130a3e3ecc14593b06bdbd4e1ec2a9592895bf53dfc4d07ed821f",
+      "gitBlob": "0510b204ae86cefafca3f5b670ed581fdb6d11f6",
+      "source": "https://raw.githubusercontent.com/motion-twin/WebGamesArchives/8b8e2f2/DinoRPG/gfx/dungeon/gfx/ground_hell_03.png"
+    },
+    {
+      "path": "copia/app/client/public/dungeon/mt/ground_hell_04.png",
+      "sha256": "bba8f24073e9c3ec8eedd566804fbdf431ab26e4bed3f945f9bfd142883cfab2",
+      "gitBlob": "4845623011e26c9bf46dcc965b026f704d6b5623",
+      "source": "https://raw.githubusercontent.com/motion-twin/WebGamesArchives/8b8e2f2/DinoRPG/gfx/dungeon/gfx/ground_hell_04.png"
+    },
+    {
+      "path": "copia/app/client/public/dungeon/mt/ground_hell_05.png",
+      "sha256": "fe105cde7e39a7e31db303a7ba71dd2074cbfc12ad3307eb918f89dc90602ad1",
+      "gitBlob": "260d8c80da71873b5bf8d7f5e14c934ef1a6cf94",
+      "source": "https://raw.githubusercontent.com/motion-twin/WebGamesArchives/8b8e2f2/DinoRPG/gfx/dungeon/gfx/ground_hell_05.png"
+    },
+    {
+      "path": "copia/app/client/public/dungeon/mt/ground_sand_01.png",
+      "sha256": "43101619c61330a623a1828568d53d721d76cc5a07e514bcbe852c73eaa41d98",
+      "gitBlob": "2160f51bf2764f3cd2f99adc2d40f58b01f85073",
+      "source": "https://raw.githubusercontent.com/motion-twin/WebGamesArchives/8b8e2f2/DinoRPG/gfx/dungeon/gfx/ground_sand_01.png"
+    },
+    {
+      "path": "copia/app/client/public/dungeon/mt/ground_sand_02.png",
+      "sha256": "1c1777cd6d1c00fb734d154c34113841f9093e52f59bc90b42838819ae9ac406",
+      "gitBlob": "f88f969b753c2743e8aef910439ef6d505206745",
+      "source": "https://raw.githubusercontent.com/motion-twin/WebGamesArchives/8b8e2f2/DinoRPG/gfx/dungeon/gfx/ground_sand_02.png"
+    },
+    {
+      "path": "copia/app/client/public/dungeon/mt/ground_sand_03.png",
+      "sha256": "b0ca2b09742085a7e4102d56621e897e6cce13846edb42b07ef6ade55b0808db",
+      "gitBlob": "4a0ed9d940da46d398c46afad906940678184625",
+      "source": "https://raw.githubusercontent.com/motion-twin/WebGamesArchives/8b8e2f2/DinoRPG/gfx/dungeon/gfx/ground_sand_03.png"
+    },
+    {
+      "path": "copia/app/client/public/dungeon/mt/ground_sand_04.png",
+      "sha256": "966846d89c869f02d976a28a0c20fd7e20e5e6afaae2ee93d7cc0a7c7f2813ec",
+      "gitBlob": "41e3304cffd4224e798703f4e5772c52f7f0d821",
+      "source": "https://raw.githubusercontent.com/motion-twin/WebGamesArchives/8b8e2f2/DinoRPG/gfx/dungeon/gfx/ground_sand_04.png"
+    },
+    {
+      "path": "copia/app/client/public/dungeon/mt/ground_sand_05.png",
+      "sha256": "c9fe8a5aa4e10033b194eb1338b3f73b1f8901423b5c64d1c5871df65624e8ba",
+      "gitBlob": "a0fdeb9c91e994ea1ffc1c41bd1db2e69231bef9",
+      "source": "https://raw.githubusercontent.com/motion-twin/WebGamesArchives/8b8e2f2/DinoRPG/gfx/dungeon/gfx/ground_sand_05.png"
+    },
+    {
+      "path": "copia/app/client/public/dungeon/mt/ground_sand_06.png",
+      "sha256": "bd5f605dec3b0c26c3a72424060707ea0f670a48098fa8677f9069718ea09b65",
+      "gitBlob": "c47e83bc9a57132c3c1acd1048412f80d7d73f1f",
+      "source": "https://raw.githubusercontent.com/motion-twin/WebGamesArchives/8b8e2f2/DinoRPG/gfx/dungeon/gfx/ground_sand_06.png"
+    },
+    {
+      "path": "copia/app/client/public/dungeon/mt/ground_sewer_01.png",
+      "sha256": "ebaa7a48906b3ee297adbd89b72d6c17e60703fe5d3769bf99bb33fae3b13918",
+      "gitBlob": "fdd1aec5e9790b70dd102e3cfeb48f1087fcb6bd",
+      "source": "https://raw.githubusercontent.com/motion-twin/WebGamesArchives/8b8e2f2/DinoRPG/gfx/dungeon/gfx/ground_sewer_01.png"
+    },
+    {
+      "path": "copia/app/client/public/dungeon/mt/ground_sewer_02.png",
+      "sha256": "8c98bf4ec05e4843a5882aa2e543e3f6beac17789f8f187f1b44b3db1421895e",
+      "gitBlob": "d859bbb6845c0cdd732495443b7a30abde3aad2e",
+      "source": "https://raw.githubusercontent.com/motion-twin/WebGamesArchives/8b8e2f2/DinoRPG/gfx/dungeon/gfx/ground_sewer_02.png"
+    },
+    {
+      "path": "copia/app/client/public/dungeon/mt/ground_sewer_03.png",
+      "sha256": "d41cf7370403559e76bd582160bfccea27b1e6ea2f04e31f4b43ea810717e329",
+      "gitBlob": "83fce7e72c947c414019a065d0cceb3da66864ce",
+      "source": "https://raw.githubusercontent.com/motion-twin/WebGamesArchives/8b8e2f2/DinoRPG/gfx/dungeon/gfx/ground_sewer_03.png"
+    },
+    {
+      "path": "copia/app/client/public/dungeon/mt/ground_sewer_04.png",
+      "sha256": "5a5c206ad9610c087dd8d93339c4e7d997050acf929ec94a5756d218f556e103",
+      "gitBlob": "cfe3bb411d07b71b160f6b64e438e9ebe25640d7",
+      "source": "https://raw.githubusercontent.com/motion-twin/WebGamesArchives/8b8e2f2/DinoRPG/gfx/dungeon/gfx/ground_sewer_04.png"
+    },
+    {
+      "path": "copia/app/client/public/dungeon/mt/ground_sewer_05.png",
+      "sha256": "297a74654fe1356c2aa92e475b6ed4564cf02c0b4fafdb3f9c65e9e58f71e80a",
+      "gitBlob": "8d12f9ffafebc86f57d874d54034fdeaef353e50",
+      "source": "https://raw.githubusercontent.com/motion-twin/WebGamesArchives/8b8e2f2/DinoRPG/gfx/dungeon/gfx/ground_sewer_05.png"
+    },
+    {
+      "path": "copia/app/client/public/dungeon/mt/ground_sewer_06.png",
+      "sha256": "440935f579fd5bf32d787c79e3221f65d41776f9470fae7b05556466da5ca229",
+      "gitBlob": "bed1de8ccc3ef0144f65bea845bb650139f09e75",
+      "source": "https://raw.githubusercontent.com/motion-twin/WebGamesArchives/8b8e2f2/DinoRPG/gfx/dungeon/gfx/ground_sewer_06.png"
+    },
+    {
+      "path": "copia/app/client/public/dungeon/mt/ground_sewer_07.png",
+      "sha256": "8b57a3f46b5db7a4df91f1693ca8a7f10790c8130b118e05745236f71c9017f2",
+      "gitBlob": "68f6d0bd5bad319373d0d138ce1755754a71a929",
+      "source": "https://raw.githubusercontent.com/motion-twin/WebGamesArchives/8b8e2f2/DinoRPG/gfx/dungeon/gfx/ground_sewer_07.png"
+    },
+    {
+      "path": "copia/app/client/public/dungeon/mt/interf_arrow.png",
+      "sha256": "dacd6c22c597cfe8002e36addb6b2a0b828065349da4bbc8a9ff1de95d91830c",
+      "gitBlob": "9343e8494b0502b8abb42e19deebb53342188519",
+      "source": "https://raw.githubusercontent.com/motion-twin/WebGamesArchives/8b8e2f2/DinoRPG/gfx/dungeon/gfx/interf_arrow.png"
+    },
+    {
+      "path": "copia/app/client/public/dungeon/mt/interf_irma.png",
+      "sha256": "a05470e9b5c145bbdcd6fca08072dcaab374cca1c857f1f33f78a04cf26efef3",
+      "gitBlob": "5458098d154ae7ba0c762e2c0114fe17a01ce565",
+      "source": "https://raw.githubusercontent.com/motion-twin/WebGamesArchives/8b8e2f2/DinoRPG/gfx/dungeon/gfx/interf_irma.png"
+    },
+    {
+      "path": "copia/app/client/public/dungeon/mt/interf_stair_down.png",
+      "sha256": "e2341468e1d74ca37f7d0a4b822c98b0044832afb43cffbc5e6947bc681acc18",
+      "gitBlob": "2010b5cf96881cdca1f5113d6b1daf3782e11550",
+      "source": "https://raw.githubusercontent.com/motion-twin/WebGamesArchives/8b8e2f2/DinoRPG/gfx/dungeon/gfx/interf_stair_down.png"
+    },
+    {
+      "path": "copia/app/client/public/dungeon/mt/interf_stair_up.png",
+      "sha256": "9fb6842be57beb1e522a93a02dd6e81692bad69b417d4428da7714ae15701570",
+      "gitBlob": "926c6d9446e974fe5320b9d5463122ac75871d73",
+      "source": "https://raw.githubusercontent.com/motion-twin/WebGamesArchives/8b8e2f2/DinoRPG/gfx/dungeon/gfx/interf_stair_up.png"
+    },
+    {
+      "path": "copia/app/client/public/dungeon/mt/item_chest.png",
+      "sha256": "94ce78164e3a02b27359153a811db226722f85eb5de4c908eb2e8adcf60922da",
+      "gitBlob": "d8f2ef93ff8567674dac5ac8551593c99357dd76",
+      "source": "https://raw.githubusercontent.com/motion-twin/WebGamesArchives/8b8e2f2/DinoRPG/gfx/dungeon/gfx/item_chest.png"
+    },
+    {
+      "path": "copia/app/client/public/dungeon/mt/item_door_h_01.png",
+      "sha256": "ab7c38ef2de92d435bcddec3e6c1a577d56a6b795e95b7ac3fc75c694c077467",
+      "gitBlob": "ea5571721ee2ddd91c4d0665afceebfb27768225",
+      "source": "https://raw.githubusercontent.com/motion-twin/WebGamesArchives/8b8e2f2/DinoRPG/gfx/dungeon/gfx/item_door_h_01.png"
+    },
+    {
+      "path": "copia/app/client/public/dungeon/mt/item_door_h_open.png",
+      "sha256": "79c4914b41842053cbb69e09a227adff8f289a0884b7ee12972f35c7b5def7dd",
+      "gitBlob": "230fd73280fc20dd07592f07716df7a99ca64f54",
+      "source": "https://raw.githubusercontent.com/motion-twin/WebGamesArchives/8b8e2f2/DinoRPG/gfx/dungeon/gfx/item_door_h_open.png"
+    },
+    {
+      "path": "copia/app/client/public/dungeon/mt/item_door_v_01.png",
+      "sha256": "e748c9978ee2f0b762a65ad4960248722a75a5bf24cc69aecb6cf84195bbdb0e",
+      "gitBlob": "d2e4029bb9672b369ad7063325d52b67ede746a9",
+      "source": "https://raw.githubusercontent.com/motion-twin/WebGamesArchives/8b8e2f2/DinoRPG/gfx/dungeon/gfx/item_door_v_01.png"
+    },
+    {
+      "path": "copia/app/client/public/dungeon/mt/item_door_v_open.png",
+      "sha256": "07938ab7597f9ce3f68bba9a2a1c09b55dd85c351257ec9a944c8a94ec04b85c",
+      "gitBlob": "badd87613ee46053314a3da6337984969c7b5a61",
+      "source": "https://raw.githubusercontent.com/motion-twin/WebGamesArchives/8b8e2f2/DinoRPG/gfx/dungeon/gfx/item_door_v_open.png"
+    },
+    {
+      "path": "copia/app/client/public/dungeon/mt/item_gold.png",
+      "sha256": "132d24250273c7c29eb904ce340177f999eab628ac695e259038c360cefe8bed",
+      "gitBlob": "6734ad182ab2ef7a640d382b2ea5aa9590a4dc64",
+      "source": "https://raw.githubusercontent.com/motion-twin/WebGamesArchives/8b8e2f2/DinoRPG/gfx/dungeon/gfx/item_gold.png"
+    },
+    {
+      "path": "copia/app/client/public/dungeon/mt/item_key_01.png",
+      "sha256": "76a33cbc12bdbcdf5f04d854a91a24e282cee0a7c941f602aa8732dba3235dd0",
+      "gitBlob": "d766fcef808cd8010bb139166bdf1804e8dc6541",
+      "source": "https://raw.githubusercontent.com/motion-twin/WebGamesArchives/8b8e2f2/DinoRPG/gfx/dungeon/gfx/item_key_01.png"
+    },
+    {
+      "path": "copia/app/client/public/dungeon/mt/item_key_02.png",
+      "sha256": "6b4889ea1c8385917179242098ef3cdec469708e2806bccec61a8838b73c097e",
+      "gitBlob": "4a97200792a9e4bc14c2b8eefb5d321a4ef91f64",
+      "source": "https://raw.githubusercontent.com/motion-twin/WebGamesArchives/8b8e2f2/DinoRPG/gfx/dungeon/gfx/item_key_02.png"
+    },
+    {
+      "path": "copia/app/client/public/dungeon/mt/item_key_03.png",
+      "sha256": "717645db516ae01a763e0b0d5dd33010bb71503c94e1d1e14996ff1fe8f2509d",
+      "gitBlob": "c16f2a08ccd68470a95d3db1bab47a9c685a15d2",
+      "source": "https://raw.githubusercontent.com/motion-twin/WebGamesArchives/8b8e2f2/DinoRPG/gfx/dungeon/gfx/item_key_03.png"
+    },
+    {
+      "path": "copia/app/client/public/dungeon/mt/item_key_04.png",
+      "sha256": "63dcead9b59d81a364f09e131ee230ee9e32ce7239a735abdd981765af3afa5a",
+      "gitBlob": "871edae0b2bac8095a041aa729bb1889ca15b21f",
+      "source": "https://raw.githubusercontent.com/motion-twin/WebGamesArchives/8b8e2f2/DinoRPG/gfx/dungeon/gfx/item_key_04.png"
+    },
+    {
+      "path": "copia/app/client/public/dungeon/mt/item_key_05.png",
+      "sha256": "43491837104860a2dbcbb6699694e494e8762b0dcb7dddaded5f4b7d4102567e",
+      "gitBlob": "f7b31486eaac511a9772864474633a36c9cbec4b",
+      "source": "https://raw.githubusercontent.com/motion-twin/WebGamesArchives/8b8e2f2/DinoRPG/gfx/dungeon/gfx/item_key_05.png"
+    },
+    {
+      "path": "copia/app/client/public/dungeon/mt/item_key_06.png",
+      "sha256": "e5759107372f9cb2efbf5a9915655075b0df5483fcbd667688aa0c10b6c520ea",
+      "gitBlob": "0c79f98ddf62c1a53cce3ffda22fec29d0e5a98c",
+      "source": "https://raw.githubusercontent.com/motion-twin/WebGamesArchives/8b8e2f2/DinoRPG/gfx/dungeon/gfx/item_key_06.png"
+    },
+    {
+      "path": "copia/app/client/public/dungeon/mt/item_key_07.png",
+      "sha256": "eadcbe8437e7c1a82774a8727de7b1b0c0a45b759dcf5a55aa1aa61170d6c802",
+      "gitBlob": "0a8564c3432b807603d66377f8792f942f2aded1",
+      "source": "https://raw.githubusercontent.com/motion-twin/WebGamesArchives/8b8e2f2/DinoRPG/gfx/dungeon/gfx/item_key_07.png"
+    },
+    {
+      "path": "copia/app/client/public/dungeon/mt/item_key_08.png",
+      "sha256": "bf85be47e38f43da396f3746949e62105c6b3864aa65d2a46dd8c95b8476c441",
+      "gitBlob": "e17b552c1a0158ade02771aac82db58425290bc0",
+      "source": "https://raw.githubusercontent.com/motion-twin/WebGamesArchives/8b8e2f2/DinoRPG/gfx/dungeon/gfx/item_key_08.png"
+    },
+    {
+      "path": "copia/app/client/public/dungeon/mt/item_scroll.png",
+      "sha256": "f60372e86ba25d0b2b2318cfcc2a7a6611800f67ab67117ace7f4fb45744aabf",
+      "gitBlob": "2c00d25bbb6c3d3a115a895243883e3baedb494e",
+      "source": "https://raw.githubusercontent.com/motion-twin/WebGamesArchives/8b8e2f2/DinoRPG/gfx/dungeon/gfx/item_scroll.png"
+    },
+    {
+      "path": "copia/app/client/public/dungeon/mt/item_skel.png",
+      "sha256": "316020ff96a135c070832b36a9db57845c79c3ea178e429542502362b619a087",
+      "gitBlob": "625e5cd3b4d9c36a1d06331737869458a90bf007",
+      "source": "https://raw.githubusercontent.com/motion-twin/WebGamesArchives/8b8e2f2/DinoRPG/gfx/dungeon/gfx/item_skel.png"
+    },
+    {
+      "path": "copia/app/client/public/dungeon/mt/item_stair_down.png",
+      "sha256": "4d589c99f19ffa82e7467028434950e305073397cc54e15e717304e40aa40341",
+      "gitBlob": "b1c6cd5730c6f842271ebbe6f071f9a524d4b291",
+      "source": "https://raw.githubusercontent.com/motion-twin/WebGamesArchives/8b8e2f2/DinoRPG/gfx/dungeon/gfx/item_stair_down.png"
+    },
+    {
+      "path": "copia/app/client/public/dungeon/mt/item_stair_up.png",
+      "sha256": "b9480932c39e650c6cbd991b6ce453fe02adbbf282f02187a86387bdaca62af5",
+      "gitBlob": "f229181c32a1afa60eef2a5fe97c3515c2ae53c8",
+      "source": "https://raw.githubusercontent.com/motion-twin/WebGamesArchives/8b8e2f2/DinoRPG/gfx/dungeon/gfx/item_stair_up.png"
+    },
+    {
+      "path": "copia/app/client/public/dungeon/mt/msgbox_bottom.png",
+      "sha256": "de06587b2836555a0f3eb6a6f9a735ccfc57ed58a740393be155097235d73b12",
+      "gitBlob": "0e0484c9db7ed332069c7d83f8551bb49216e596",
+      "source": "https://raw.githubusercontent.com/motion-twin/WebGamesArchives/8b8e2f2/DinoRPG/gfx/dungeon/gfx/msgbox_bottom.png"
+    },
+    {
+      "path": "copia/app/client/public/dungeon/mt/msgbox_bottomleft.png",
+      "sha256": "e12aa981901c44d408aa09562bd6645b939c011808ca6727cd1d6cfa66b1260c",
+      "gitBlob": "08f51ae349f2b575b36ef50b723d2eba33e8a8e1",
+      "source": "https://raw.githubusercontent.com/motion-twin/WebGamesArchives/8b8e2f2/DinoRPG/gfx/dungeon/gfx/msgbox_bottomleft.png"
+    },
+    {
+      "path": "copia/app/client/public/dungeon/mt/msgbox_bottomright.png",
+      "sha256": "1bc13b0cb0629d0b053b1db1179124c504ae1a4cc6e0c2c8ceacaa63cf9660cf",
+      "gitBlob": "de9ac1745feb8de37795a4aee388e7e0f80e5b4d",
+      "source": "https://raw.githubusercontent.com/motion-twin/WebGamesArchives/8b8e2f2/DinoRPG/gfx/dungeon/gfx/msgbox_bottomright.png"
+    },
+    {
+      "path": "copia/app/client/public/dungeon/mt/msgbox_left.png",
+      "sha256": "d29d170fdf0ee62375f766766a1c4e446f4e8ee583c7b479e8d34a559cd7e6fc",
+      "gitBlob": "592baae194506603f7df3f8dbbb10e1124c3334c",
+      "source": "https://raw.githubusercontent.com/motion-twin/WebGamesArchives/8b8e2f2/DinoRPG/gfx/dungeon/gfx/msgbox_left.png"
+    },
+    {
+      "path": "copia/app/client/public/dungeon/mt/msgbox_right.png",
+      "sha256": "c43619d2de0cbd75b3816f4d6b56c033bba5868d5118460d3c6555f01d43874c",
+      "gitBlob": "21d14c9e582b86765ebee701762286a2bd00f3a9",
+      "source": "https://raw.githubusercontent.com/motion-twin/WebGamesArchives/8b8e2f2/DinoRPG/gfx/dungeon/gfx/msgbox_right.png"
+    },
+    {
+      "path": "copia/app/client/public/dungeon/mt/msgbox_top.png",
+      "sha256": "ceff83b9b6528e2d62af7f392f7fd86e1cdd2381ec48c49aaa6a4765537cbd9d",
+      "gitBlob": "4028ec9a5bace4813971a8e67f4d19b8251584fe",
+      "source": "https://raw.githubusercontent.com/motion-twin/WebGamesArchives/8b8e2f2/DinoRPG/gfx/dungeon/gfx/msgbox_top.png"
+    },
+    {
+      "path": "copia/app/client/public/dungeon/mt/msgbox_topleft.png",
+      "sha256": "9a8abbb6f897ffdefe1a23437f0e6d3ad6e48cc22598e3175ab4440deb0b97a4",
+      "gitBlob": "444f392a0927b184c0e4cd8b875277ed278f9021",
+      "source": "https://raw.githubusercontent.com/motion-twin/WebGamesArchives/8b8e2f2/DinoRPG/gfx/dungeon/gfx/msgbox_topleft.png"
+    },
+    {
+      "path": "copia/app/client/public/dungeon/mt/msgbox_topright.png",
+      "sha256": "2a7abba5ec0a8c2015d0af4994bb85e744bf37d32c754ff862612ecba24cd5d1",
+      "gitBlob": "872a1860d7690ae77997980c19bf6e209b6116b0",
+      "source": "https://raw.githubusercontent.com/motion-twin/WebGamesArchives/8b8e2f2/DinoRPG/gfx/dungeon/gfx/msgbox_topright.png"
+    },
+    {
+      "path": "copia/app/client/public/dungeon/mt/overground_broken_00.png",
+      "sha256": "71d8f3c74718f88b02f1d4f0075e4bdafa4b6d22ac38756d97abaa885db33b6c",
+      "gitBlob": "f3a85865c598b6210fffa7bcf0e24a978ac6ceb2",
+      "source": "https://raw.githubusercontent.com/motion-twin/WebGamesArchives/8b8e2f2/DinoRPG/gfx/dungeon/gfx/overground_broken_00.png"
+    },
+    {
+      "path": "copia/app/client/public/dungeon/mt/overground_broken_01.png",
+      "sha256": "aa25a6d710951f7a7e423632ddcb4f84a6b7c9716636a49b7f76baf6d4c82195",
+      "gitBlob": "62ee882f606953e31380e2eede5e558c8460e4ea",
+      "source": "https://raw.githubusercontent.com/motion-twin/WebGamesArchives/8b8e2f2/DinoRPG/gfx/dungeon/gfx/overground_broken_01.png"
+    },
+    {
+      "path": "copia/app/client/public/dungeon/mt/overground_broken_02.png",
+      "sha256": "4001127579c8040a22d1fcc3a678d1d89ef0b1399b7e0e62530234b841708548",
+      "gitBlob": "f3df3062648fa43b56ffdd147809dcfe46262078",
+      "source": "https://raw.githubusercontent.com/motion-twin/WebGamesArchives/8b8e2f2/DinoRPG/gfx/dungeon/gfx/overground_broken_02.png"
+    },
+    {
+      "path": "copia/app/client/public/dungeon/mt/overground_broken_03.png",
+      "sha256": "89cd89691a84c7d3818dbc856712969c1aeb5f1ed201a2aee807812f89986eb5",
+      "gitBlob": "beda7db17ddad00f111ad3db180b7935e117c70b",
+      "source": "https://raw.githubusercontent.com/motion-twin/WebGamesArchives/8b8e2f2/DinoRPG/gfx/dungeon/gfx/overground_broken_03.png"
+    },
+    {
+      "path": "copia/app/client/public/dungeon/mt/overground_broken_04.png",
+      "sha256": "02ade15adb688e20aaa66dfa8a688c08ebeb80df16e4ddf7d864b905d0834238",
+      "gitBlob": "3f985f776f0772f242ed47959e0f2d3e89ca26be",
+      "source": "https://raw.githubusercontent.com/motion-twin/WebGamesArchives/8b8e2f2/DinoRPG/gfx/dungeon/gfx/overground_broken_04.png"
+    },
+    {
+      "path": "copia/app/client/public/dungeon/mt/overground_broken_05.png",
+      "sha256": "9685e0b43b5903efe2bf90b06324a30d1e05caeb8bffe52e7f1c6ace6df43ba0",
+      "gitBlob": "36402bf1b0d7fcc3ab03be4b94105e533b03fe7e",
+      "source": "https://raw.githubusercontent.com/motion-twin/WebGamesArchives/8b8e2f2/DinoRPG/gfx/dungeon/gfx/overground_broken_05.png"
+    },
+    {
+      "path": "copia/app/client/public/dungeon/mt/overground_broken_06.png",
+      "sha256": "1bde8a61877aabdd58f2f96057516f64201681d657903bbca92715ce409aed6e",
+      "gitBlob": "e07b9d5e3c3be9bbb7b520735c63345004409da0",
+      "source": "https://raw.githubusercontent.com/motion-twin/WebGamesArchives/8b8e2f2/DinoRPG/gfx/dungeon/gfx/overground_broken_06.png"
+    },
+    {
+      "path": "copia/app/client/public/dungeon/mt/overground_broken_07.png",
+      "sha256": "f555126cd5253a3254f7c4a578bd00151d921138c4ecbe3d2f0aa1e3cd42c373",
+      "gitBlob": "5c18a10f97d655c3b67f3cfc91731c6e9e9f52b8",
+      "source": "https://raw.githubusercontent.com/motion-twin/WebGamesArchives/8b8e2f2/DinoRPG/gfx/dungeon/gfx/overground_broken_07.png"
+    },
+    {
+      "path": "copia/app/client/public/dungeon/mt/overground_broken_08.png",
+      "sha256": "eda3c99eaabde4d7013009c47f579f8a9d456d0e92fefe6e1acdc214f780923d",
+      "gitBlob": "3cf3583b0d2722f59ae040c0486c5e7b45a1901f",
+      "source": "https://raw.githubusercontent.com/motion-twin/WebGamesArchives/8b8e2f2/DinoRPG/gfx/dungeon/gfx/overground_broken_08.png"
+    },
+    {
+      "path": "copia/app/client/public/dungeon/mt/overground_broken_09.png",
+      "sha256": "74c3700c6b211c64b3f1d0fe4af6f2249beb4c9cfb8893c2aeace64b5fd35d06",
+      "gitBlob": "4f373cca9d42c08161f9a0ac6bfd446ebc3dda2d",
+      "source": "https://raw.githubusercontent.com/motion-twin/WebGamesArchives/8b8e2f2/DinoRPG/gfx/dungeon/gfx/overground_broken_09.png"
+    },
+    {
+      "path": "copia/app/client/public/dungeon/mt/overground_broken_10.png",
+      "sha256": "fffad6bceae597ee55a53ad1a4bfefa193211cac7bb1c315fa1c9513de732d12",
+      "gitBlob": "a08a5b3e8c4e1117aa1a73bd0627f43e6920c15a",
+      "source": "https://raw.githubusercontent.com/motion-twin/WebGamesArchives/8b8e2f2/DinoRPG/gfx/dungeon/gfx/overground_broken_10.png"
+    },
+    {
+      "path": "copia/app/client/public/dungeon/mt/overground_broken_11.png",
+      "sha256": "8c7cbf1391ac5c9878925b5f814b4fa66df6b41adc6595911c582ef1fd0d5311",
+      "gitBlob": "e50beac3f2f56c947409e40f2de323aad3d02d88",
+      "source": "https://raw.githubusercontent.com/motion-twin/WebGamesArchives/8b8e2f2/DinoRPG/gfx/dungeon/gfx/overground_broken_11.png"
+    },
+    {
+      "path": "copia/app/client/public/dungeon/mt/overground_broken_12.png",
+      "sha256": "0449ad22d9a61d2b071ac6a1e263ed836f17745c7d78ba7ba322bd0ebeb7b38e",
+      "gitBlob": "58f2a891a1c54576f2335e361cd111ee63039bd5",
+      "source": "https://raw.githubusercontent.com/motion-twin/WebGamesArchives/8b8e2f2/DinoRPG/gfx/dungeon/gfx/overground_broken_12.png"
+    },
+    {
+      "path": "copia/app/client/public/dungeon/mt/overground_broken_13.png",
+      "sha256": "c95129d48dac76154fa80deace66db093612a0a663b3c913e0e1556873a9fe73",
+      "gitBlob": "720c1606a20930cbb7e68c931833152a7a92302e",
+      "source": "https://raw.githubusercontent.com/motion-twin/WebGamesArchives/8b8e2f2/DinoRPG/gfx/dungeon/gfx/overground_broken_13.png"
+    },
+    {
+      "path": "copia/app/client/public/dungeon/mt/overground_broken_14.png",
+      "sha256": "1d90a06f9a8d6d8aa64fb568e57861235d9e9ea2b8d5f9403a6dc100eda8ab2c",
+      "gitBlob": "bcbde5015314ca129b583da96b8baaf2c1f202f6",
+      "source": "https://raw.githubusercontent.com/motion-twin/WebGamesArchives/8b8e2f2/DinoRPG/gfx/dungeon/gfx/overground_broken_14.png"
+    },
+    {
+      "path": "copia/app/client/public/dungeon/mt/overground_broken_15.png",
+      "sha256": "6dcc42faac8a03dc097265080673bbff5a180906ccf8a3ea1996b01e7ca7e8e9",
+      "gitBlob": "cd2530e4805aed7bc7290d87da0bd71af876c411",
+      "source": "https://raw.githubusercontent.com/motion-twin/WebGamesArchives/8b8e2f2/DinoRPG/gfx/dungeon/gfx/overground_broken_15.png"
+    },
+    {
+      "path": "copia/app/client/public/dungeon/mt/overground_creep_00.png",
+      "sha256": "1b715fbee27383399fa22df8640a5473c4eb5f90f5cf5085c0a5357b2b821df8",
+      "gitBlob": "b71cd0ac72ae2b0bbf0470bba45218002f239d38",
+      "source": "https://raw.githubusercontent.com/motion-twin/WebGamesArchives/8b8e2f2/DinoRPG/gfx/dungeon/gfx/overground_creep_00.png"
+    },
+    {
+      "path": "copia/app/client/public/dungeon/mt/overground_creep_01.png",
+      "sha256": "b97fff8aab6372b5117df49d2decf3634e1394f33bb83f2e4317366588a4a95c",
+      "gitBlob": "04834ec96431f2a4b80ad12fbb20f69b2faa45b0",
+      "source": "https://raw.githubusercontent.com/motion-twin/WebGamesArchives/8b8e2f2/DinoRPG/gfx/dungeon/gfx/overground_creep_01.png"
+    },
+    {
+      "path": "copia/app/client/public/dungeon/mt/overground_creep_02.png",
+      "sha256": "519a2db7bd005e51157b8ad58465179fa262d3c007935db4095e54fc7a7913f1",
+      "gitBlob": "9f6add7cdc707cf594b3e4e18cf5037d325b0c5e",
+      "source": "https://raw.githubusercontent.com/motion-twin/WebGamesArchives/8b8e2f2/DinoRPG/gfx/dungeon/gfx/overground_creep_02.png"
+    },
+    {
+      "path": "copia/app/client/public/dungeon/mt/overground_creep_03.png",
+      "sha256": "2f0529c44b877ba938dd51cb3be0a9455e9d963779ccf6bf377f7fd996af6c97",
+      "gitBlob": "fc64c20e71c7dcb825e61e65ce875f9e01d36521",
+      "source": "https://raw.githubusercontent.com/motion-twin/WebGamesArchives/8b8e2f2/DinoRPG/gfx/dungeon/gfx/overground_creep_03.png"
+    },
+    {
+      "path": "copia/app/client/public/dungeon/mt/overground_creep_04.png",
+      "sha256": "fec3ac011cf0f936682c1d940d306b56ab94e9e699ecf0195d84caad137b2140",
+      "gitBlob": "374b120ba9cff830bcb29be8c5f027531d21beea",
+      "source": "https://raw.githubusercontent.com/motion-twin/WebGamesArchives/8b8e2f2/DinoRPG/gfx/dungeon/gfx/overground_creep_04.png"
+    },
+    {
+      "path": "copia/app/client/public/dungeon/mt/overground_creep_05.png",
+      "sha256": "84845c060b800f3dfabf290faa9e9d070de27541485437c454bf566c757797ab",
+      "gitBlob": "ae6c83e0b73b6a494a38f0d525ca966df129ff7d",
+      "source": "https://raw.githubusercontent.com/motion-twin/WebGamesArchives/8b8e2f2/DinoRPG/gfx/dungeon/gfx/overground_creep_05.png"
+    },
+    {
+      "path": "copia/app/client/public/dungeon/mt/overground_creep_06.png",
+      "sha256": "574424f03b21bc9afa1ea553f17bf55c45a7d04b1fb873578af0b61e2ce4a162",
+      "gitBlob": "4279bf06fd422de94ef3a262b01dde585894ab45",
+      "source": "https://raw.githubusercontent.com/motion-twin/WebGamesArchives/8b8e2f2/DinoRPG/gfx/dungeon/gfx/overground_creep_06.png"
+    },
+    {
+      "path": "copia/app/client/public/dungeon/mt/overground_creep_07.png",
+      "sha256": "7721ea4b8ae96c2fbf8c23cb91c4dd62ad08fac266ce253677f5ef760bdc5864",
+      "gitBlob": "2a2a7a3cd1a82004920156cf447ffc7e2d5798d0",
+      "source": "https://raw.githubusercontent.com/motion-twin/WebGamesArchives/8b8e2f2/DinoRPG/gfx/dungeon/gfx/overground_creep_07.png"
+    },
+    {
+      "path": "copia/app/client/public/dungeon/mt/overground_creep_08.png",
+      "sha256": "c28e034349755d0cb18a81ed21c4c4c87f4b960dc93cf90a4cb919e860e588ad",
+      "gitBlob": "77c89a3bb3526ba95867bd48ad53464a5a56c396",
+      "source": "https://raw.githubusercontent.com/motion-twin/WebGamesArchives/8b8e2f2/DinoRPG/gfx/dungeon/gfx/overground_creep_08.png"
+    },
+    {
+      "path": "copia/app/client/public/dungeon/mt/overground_creep_09.png",
+      "sha256": "5590402d868c111a4903c2060ca7f05633fe2bc7c8aaba717b07b921c1c47d0b",
+      "gitBlob": "8d68356f9837ef357d890b42a6d4d27044ef4487",
+      "source": "https://raw.githubusercontent.com/motion-twin/WebGamesArchives/8b8e2f2/DinoRPG/gfx/dungeon/gfx/overground_creep_09.png"
+    },
+    {
+      "path": "copia/app/client/public/dungeon/mt/overground_creep_10.png",
+      "sha256": "b7c1953cb47437e7910a5fae01c415e2cee9e11064b3ef50e8bbb98709539a10",
+      "gitBlob": "9d258ada49e30879a3cd59611f70c41406c3f322",
+      "source": "https://raw.githubusercontent.com/motion-twin/WebGamesArchives/8b8e2f2/DinoRPG/gfx/dungeon/gfx/overground_creep_10.png"
+    },
+    {
+      "path": "copia/app/client/public/dungeon/mt/overground_creep_11.png",
+      "sha256": "48db95e75f88a0fca0ceeeb5da4a43f045963a436876e1bc030375e816a4d90f",
+      "gitBlob": "00098bbde632770432d588e6619ed20cd089f3d1",
+      "source": "https://raw.githubusercontent.com/motion-twin/WebGamesArchives/8b8e2f2/DinoRPG/gfx/dungeon/gfx/overground_creep_11.png"
+    },
+    {
+      "path": "copia/app/client/public/dungeon/mt/overground_creep_12.png",
+      "sha256": "3eb5566ff812b9a52df9d7f50a165cf2fa717518322d89e65f62e9b7e024a75e",
+      "gitBlob": "c556dfdd574c7f50fee36a3f117baf1316131e94",
+      "source": "https://raw.githubusercontent.com/motion-twin/WebGamesArchives/8b8e2f2/DinoRPG/gfx/dungeon/gfx/overground_creep_12.png"
+    },
+    {
+      "path": "copia/app/client/public/dungeon/mt/overground_creep_13.png",
+      "sha256": "f304dfd0cf22ad4c1c206065be187c3fa2ff0d098cb08e845fd8551947a8e378",
+      "gitBlob": "84b1f17b07c3e14879896d7f3243048677b12158",
+      "source": "https://raw.githubusercontent.com/motion-twin/WebGamesArchives/8b8e2f2/DinoRPG/gfx/dungeon/gfx/overground_creep_13.png"
+    },
+    {
+      "path": "copia/app/client/public/dungeon/mt/overground_creep_14.png",
+      "sha256": "34154d2a4506787c04f4cdcc72cb28e33b66663740fcae5ad4a072470c8ae3a5",
+      "gitBlob": "cc44ed149a5e693c49d18648d2f73ff53e73f54c",
+      "source": "https://raw.githubusercontent.com/motion-twin/WebGamesArchives/8b8e2f2/DinoRPG/gfx/dungeon/gfx/overground_creep_14.png"
+    },
+    {
+      "path": "copia/app/client/public/dungeon/mt/overground_creep_15.png",
+      "sha256": "91acb56774dd081eb232ae2401386886f1e2e426da14eb442b6464655f956b52",
+      "gitBlob": "1977b7e00ebec74637c29eba507f4de14aaafab5",
+      "source": "https://raw.githubusercontent.com/motion-twin/WebGamesArchives/8b8e2f2/DinoRPG/gfx/dungeon/gfx/overground_creep_15.png"
+    },
+    {
+      "path": "copia/app/client/public/dungeon/mt/overground_grass_00.png",
+      "sha256": "74a0f8187d122421c0794c0a94adf98f6eb836540a8613d0d2656d50ad69b289",
+      "gitBlob": "bc2d8c978e16f7cc3a881497f71939f3a397ad31",
+      "source": "https://raw.githubusercontent.com/motion-twin/WebGamesArchives/8b8e2f2/DinoRPG/gfx/dungeon/gfx/overground_grass_00.png"
+    },
+    {
+      "path": "copia/app/client/public/dungeon/mt/overground_grass_01.png",
+      "sha256": "7964dd029e3f767518c457abf3879ff13bf6253c9d05de4b6ead4eadcfd10a47",
+      "gitBlob": "698e356b9cebe965c57c4641f9eb90e7c80d3cbf",
+      "source": "https://raw.githubusercontent.com/motion-twin/WebGamesArchives/8b8e2f2/DinoRPG/gfx/dungeon/gfx/overground_grass_01.png"
+    },
+    {
+      "path": "copia/app/client/public/dungeon/mt/overground_grass_02.png",
+      "sha256": "0fe5299187d01d4b791f3b98e9c73e7f0d73a8f28964d6c3a7433436643000f1",
+      "gitBlob": "2da6c7f484930041d5a002a59cc577a1f86460aa",
+      "source": "https://raw.githubusercontent.com/motion-twin/WebGamesArchives/8b8e2f2/DinoRPG/gfx/dungeon/gfx/overground_grass_02.png"
+    },
+    {
+      "path": "copia/app/client/public/dungeon/mt/overground_grass_03.png",
+      "sha256": "32aa2acdf793dc4a5aad6884930caa532a02a0c7e8643bf463b12808dd807c32",
+      "gitBlob": "2e54d3d1457b05c175670116ce26a9c25cf6a9a0",
+      "source": "https://raw.githubusercontent.com/motion-twin/WebGamesArchives/8b8e2f2/DinoRPG/gfx/dungeon/gfx/overground_grass_03.png"
+    },
+    {
+      "path": "copia/app/client/public/dungeon/mt/overground_grass_04.png",
+      "sha256": "7913975239f9de86944102781fbb3fd18c2352814b5bec3c298df86f778eed11",
+      "gitBlob": "1edb7e540e1d4dc13cdfd2347b66ac38be7847a9",
+      "source": "https://raw.githubusercontent.com/motion-twin/WebGamesArchives/8b8e2f2/DinoRPG/gfx/dungeon/gfx/overground_grass_04.png"
+    },
+    {
+      "path": "copia/app/client/public/dungeon/mt/overground_grass_05.png",
+      "sha256": "23739a1734f638b288dc131125dc492939632a61be1dc9b9a9cebd083c4799da",
+      "gitBlob": "5064d3bb8e859383feeaf856f63c68ee4cf4f6ac",
+      "source": "https://raw.githubusercontent.com/motion-twin/WebGamesArchives/8b8e2f2/DinoRPG/gfx/dungeon/gfx/overground_grass_05.png"
+    },
+    {
+      "path": "copia/app/client/public/dungeon/mt/overground_grass_06.png",
+      "sha256": "823e1877126531b4ac0f66d0917b6db064b8460a0d8b9942b7c6ed8c470d8a60",
+      "gitBlob": "cbd68072be7df6df00492af446ffbcbdf68f558b",
+      "source": "https://raw.githubusercontent.com/motion-twin/WebGamesArchives/8b8e2f2/DinoRPG/gfx/dungeon/gfx/overground_grass_06.png"
+    },
+    {
+      "path": "copia/app/client/public/dungeon/mt/overground_grass_07.png",
+      "sha256": "cb374d01d1879dd3d1844fea490e825bc4166d9b74c84002c5c4049113b5aee6",
+      "gitBlob": "62a378acf2d40f6232adf374027728f9717be805",
+      "source": "https://raw.githubusercontent.com/motion-twin/WebGamesArchives/8b8e2f2/DinoRPG/gfx/dungeon/gfx/overground_grass_07.png"
+    },
+    {
+      "path": "copia/app/client/public/dungeon/mt/overground_grass_08.png",
+      "sha256": "84d14c97cba04aa3ade7d84eb64e7fcd7bbdff6b26ffa1af71e1395d12e65ce2",
+      "gitBlob": "b7585c9e12cb7a9722b9344676c1045c53867212",
+      "source": "https://raw.githubusercontent.com/motion-twin/WebGamesArchives/8b8e2f2/DinoRPG/gfx/dungeon/gfx/overground_grass_08.png"
+    },
+    {
+      "path": "copia/app/client/public/dungeon/mt/overground_grass_09.png",
+      "sha256": "a41ff36bc9b1c785c94904932b4113af964ee64587617774c40a2f7b9fdca377",
+      "gitBlob": "b55c7361a7eb941c9b85bbfb6879bae72474eb1b",
+      "source": "https://raw.githubusercontent.com/motion-twin/WebGamesArchives/8b8e2f2/DinoRPG/gfx/dungeon/gfx/overground_grass_09.png"
+    },
+    {
+      "path": "copia/app/client/public/dungeon/mt/overground_grass_10.png",
+      "sha256": "81315febc6c193d1fa8d13bc178cdd3ff2a4671580f511740ca1e88850f7ee7d",
+      "gitBlob": "9e757466da5adbada67a15e09145e6d3950d0073",
+      "source": "https://raw.githubusercontent.com/motion-twin/WebGamesArchives/8b8e2f2/DinoRPG/gfx/dungeon/gfx/overground_grass_10.png"
+    },
+    {
+      "path": "copia/app/client/public/dungeon/mt/overground_grass_11.png",
+      "sha256": "38b1c1a272bbb11a6e0468d189b20bffcbcb5bf3b2f327bbd4780459a3cd03ec",
+      "gitBlob": "c4f808eee09a3fcaebdfb8b9feefb8b0114ad599",
+      "source": "https://raw.githubusercontent.com/motion-twin/WebGamesArchives/8b8e2f2/DinoRPG/gfx/dungeon/gfx/overground_grass_11.png"
+    },
+    {
+      "path": "copia/app/client/public/dungeon/mt/overground_grass_12.png",
+      "sha256": "44aaede42b9366d68f7ee4f2b692e1fb6eb61068fc7fbe218f11b7250dc52762",
+      "gitBlob": "0995691a320be713f87b607130611e8026b27f4c",
+      "source": "https://raw.githubusercontent.com/motion-twin/WebGamesArchives/8b8e2f2/DinoRPG/gfx/dungeon/gfx/overground_grass_12.png"
+    },
+    {
+      "path": "copia/app/client/public/dungeon/mt/overground_grass_13.png",
+      "sha256": "1ced16100e9613a6fe60840199ef0bc9e9a6ff5b371e23bf49c86aefb5251781",
+      "gitBlob": "e0e4145e41323dd71bd6dc193ec3be6b5c92df2a",
+      "source": "https://raw.githubusercontent.com/motion-twin/WebGamesArchives/8b8e2f2/DinoRPG/gfx/dungeon/gfx/overground_grass_13.png"
+    },
+    {
+      "path": "copia/app/client/public/dungeon/mt/overground_grass_14.png",
+      "sha256": "1bfa0896b34c0bb758878bf86ad7f3de9e06d0cdfe29ab78811012fece709ea9",
+      "gitBlob": "6f5559245fca90243df916c6bda4fa2c91f7bb3a",
+      "source": "https://raw.githubusercontent.com/motion-twin/WebGamesArchives/8b8e2f2/DinoRPG/gfx/dungeon/gfx/overground_grass_14.png"
+    },
+    {
+      "path": "copia/app/client/public/dungeon/mt/overground_grass_15.png",
+      "sha256": "3a3fd5d9c2894665bf16df0a84ac83d6f5a1f446ee8a7d1c32da83e113c61c83",
+      "gitBlob": "55bb77c1d87ed0a3e112f272909f246cf2fbda4e",
+      "source": "https://raw.githubusercontent.com/motion-twin/WebGamesArchives/8b8e2f2/DinoRPG/gfx/dungeon/gfx/overground_grass_15.png"
+    },
+    {
+      "path": "copia/app/client/public/dungeon/mt/overground_slab_00.png",
+      "sha256": "71d8f3c74718f88b02f1d4f0075e4bdafa4b6d22ac38756d97abaa885db33b6c",
+      "gitBlob": "f3a85865c598b6210fffa7bcf0e24a978ac6ceb2",
+      "source": "https://raw.githubusercontent.com/motion-twin/WebGamesArchives/8b8e2f2/DinoRPG/gfx/dungeon/gfx/overground_slab_00.png"
+    },
+    {
+      "path": "copia/app/client/public/dungeon/mt/overground_slab_01.png",
+      "sha256": "1f68c80bff56ee2aa5ff85142b4dae0d02c7198b512d6100bda05a43c9271ef7",
+      "gitBlob": "861e79d5015f1ebd8ec6ad9b1019a192fec22aac",
+      "source": "https://raw.githubusercontent.com/motion-twin/WebGamesArchives/8b8e2f2/DinoRPG/gfx/dungeon/gfx/overground_slab_01.png"
+    },
+    {
+      "path": "copia/app/client/public/dungeon/mt/overground_slab_02.png",
+      "sha256": "238fb1e1e3338bab0a7db724f2284f7d2bd599f9f2ecd1f68b2f803d172f9902",
+      "gitBlob": "fec03703ed0c40c590966efda785dd842878d5d4",
+      "source": "https://raw.githubusercontent.com/motion-twin/WebGamesArchives/8b8e2f2/DinoRPG/gfx/dungeon/gfx/overground_slab_02.png"
+    },
+    {
+      "path": "copia/app/client/public/dungeon/mt/overground_slab_03.png",
+      "sha256": "925aed1a9ee909c64b914ce91602670e3e4fd52604f335e0b39af5a35828daea",
+      "gitBlob": "2a985212e516c3b8b6ef11696eca91fb50109544",
+      "source": "https://raw.githubusercontent.com/motion-twin/WebGamesArchives/8b8e2f2/DinoRPG/gfx/dungeon/gfx/overground_slab_03.png"
+    },
+    {
+      "path": "copia/app/client/public/dungeon/mt/overground_slab_04.png",
+      "sha256": "5b8a2bcfb345efa77ccb80f15b29ef351124316ee5a421251c0bfa89a32a2903",
+      "gitBlob": "bd3228e9f39dfd915e0b96e4f2301cf1a898a111",
+      "source": "https://raw.githubusercontent.com/motion-twin/WebGamesArchives/8b8e2f2/DinoRPG/gfx/dungeon/gfx/overground_slab_04.png"
+    },
+    {
+      "path": "copia/app/client/public/dungeon/mt/overground_slab_05.png",
+      "sha256": "380f4f87cc95c0be107461a77ec20ff30a18c5e9a8006835e4d8f4aad3e71429",
+      "gitBlob": "a37c4402c2ca2331cf1228b0d12160e81d9dcdbc",
+      "source": "https://raw.githubusercontent.com/motion-twin/WebGamesArchives/8b8e2f2/DinoRPG/gfx/dungeon/gfx/overground_slab_05.png"
+    },
+    {
+      "path": "copia/app/client/public/dungeon/mt/overground_slab_06.png",
+      "sha256": "38385a3da1390c382041da9d010407c93266a5167eb4b2af9ebe277391c22cec",
+      "gitBlob": "90147164944e2c2ff48bfc5c8c3a2cadb189a9b0",
+      "source": "https://raw.githubusercontent.com/motion-twin/WebGamesArchives/8b8e2f2/DinoRPG/gfx/dungeon/gfx/overground_slab_06.png"
+    },
+    {
+      "path": "copia/app/client/public/dungeon/mt/overground_slab_07.png",
+      "sha256": "44d2467a2c571965ce41ea0c4990fc96c7a8fb66b3e70d483577333ffaefe44e",
+      "gitBlob": "0450321275dc82c200b996e05d5c314051e52cfb",
+      "source": "https://raw.githubusercontent.com/motion-twin/WebGamesArchives/8b8e2f2/DinoRPG/gfx/dungeon/gfx/overground_slab_07.png"
+    },
+    {
+      "path": "copia/app/client/public/dungeon/mt/overground_slab_08.png",
+      "sha256": "41f635e39ee9fb5dbb98c961d419421ba12d15e0144abef00c2620ff4e0e9db3",
+      "gitBlob": "432710ebd994b6f5f2a9777f8750f040e31e0d61",
+      "source": "https://raw.githubusercontent.com/motion-twin/WebGamesArchives/8b8e2f2/DinoRPG/gfx/dungeon/gfx/overground_slab_08.png"
+    },
+    {
+      "path": "copia/app/client/public/dungeon/mt/overground_slab_09.png",
+      "sha256": "a82bbc3cc16b0eb9e5fb798a4283830ab27f111a91f5b33fda6d82e46a650fd4",
+      "gitBlob": "5d097dbdf8166df3d6fc7210b299fee8b196c9ab",
+      "source": "https://raw.githubusercontent.com/motion-twin/WebGamesArchives/8b8e2f2/DinoRPG/gfx/dungeon/gfx/overground_slab_09.png"
+    },
+    {
+      "path": "copia/app/client/public/dungeon/mt/overground_slab_10.png",
+      "sha256": "743e2d83012789b2c4a0ac4e986ad0fff22a9a71ee1655d017cd31ab5272ce57",
+      "gitBlob": "0a17da95de09fbdd512a7019674cc5e2117f532d",
+      "source": "https://raw.githubusercontent.com/motion-twin/WebGamesArchives/8b8e2f2/DinoRPG/gfx/dungeon/gfx/overground_slab_10.png"
+    },
+    {
+      "path": "copia/app/client/public/dungeon/mt/overground_slab_11.png",
+      "sha256": "3974241e42b4825f333ed893185fdbb02c5b4d6ce0d9808bf90739ab83705b05",
+      "gitBlob": "58e3c029b10ce46b01c8baa2eaf0429360f3a3b8",
+      "source": "https://raw.githubusercontent.com/motion-twin/WebGamesArchives/8b8e2f2/DinoRPG/gfx/dungeon/gfx/overground_slab_11.png"
+    },
+    {
+      "path": "copia/app/client/public/dungeon/mt/overground_slab_12.png",
+      "sha256": "202d169a63059132ffbb0cf4d0d611482d73871b862cd8f2e53ed6ad84e47445",
+      "gitBlob": "14f900bce8c22bdfec07b901133711936ce4fef7",
+      "source": "https://raw.githubusercontent.com/motion-twin/WebGamesArchives/8b8e2f2/DinoRPG/gfx/dungeon/gfx/overground_slab_12.png"
+    },
+    {
+      "path": "copia/app/client/public/dungeon/mt/overground_slab_13.png",
+      "sha256": "42082a5661a25f55b9365cfbe9711cbf11f3633e16b81dca00cbd77cc68d518e",
+      "gitBlob": "22642e3a6bb7a1f2b4f4190ccbda39ad5255be62",
+      "source": "https://raw.githubusercontent.com/motion-twin/WebGamesArchives/8b8e2f2/DinoRPG/gfx/dungeon/gfx/overground_slab_13.png"
+    },
+    {
+      "path": "copia/app/client/public/dungeon/mt/overground_slab_14.png",
+      "sha256": "35448e466554d293dea90a80d0de21b705d631265acf38f195f2085998505cbb",
+      "gitBlob": "18a1fa264cf81b5ec041f37b5cff4d269969c592",
+      "source": "https://raw.githubusercontent.com/motion-twin/WebGamesArchives/8b8e2f2/DinoRPG/gfx/dungeon/gfx/overground_slab_14.png"
+    },
+    {
+      "path": "copia/app/client/public/dungeon/mt/overground_slab_15.png",
+      "sha256": "0cbd9e7a43e9192bf855ca9519cb529e9ecc042ec42fcaefec220abacfc15c2d",
+      "gitBlob": "770866adc8026f23aded91c2b6d1be95dfd4521d",
+      "source": "https://raw.githubusercontent.com/motion-twin/WebGamesArchives/8b8e2f2/DinoRPG/gfx/dungeon/gfx/overground_slab_15.png"
+    },
+    {
+      "path": "copia/app/client/public/dungeon/mt/overground_stone_00.png",
+      "sha256": "e32f8381d583f4606a88cc3630395cde9767554aa481a0335fe412eb91167789",
+      "gitBlob": "3299e087325599dda513591785170e977d009ffa",
+      "source": "https://raw.githubusercontent.com/motion-twin/WebGamesArchives/8b8e2f2/DinoRPG/gfx/dungeon/gfx/overground_stone_00.png"
+    },
+    {
+      "path": "copia/app/client/public/dungeon/mt/overground_stone_01.png",
+      "sha256": "fe99897c56d61d07fe5528a5bc8408fd77c21ca6efa7ea96569b2cefbe5314e9",
+      "gitBlob": "bfde74bd61912e0a817db004384f6173b86ebe16",
+      "source": "https://raw.githubusercontent.com/motion-twin/WebGamesArchives/8b8e2f2/DinoRPG/gfx/dungeon/gfx/overground_stone_01.png"
+    },
+    {
+      "path": "copia/app/client/public/dungeon/mt/overground_stone_02.png",
+      "sha256": "9500b1bb46d3c7c90d072189ac1182bdf9e3c0ff8a1e17fdfaad8ea8212a4ca0",
+      "gitBlob": "3bcc7f1a329a9250d0725d0c0fdd968611fa18a2",
+      "source": "https://raw.githubusercontent.com/motion-twin/WebGamesArchives/8b8e2f2/DinoRPG/gfx/dungeon/gfx/overground_stone_02.png"
+    },
+    {
+      "path": "copia/app/client/public/dungeon/mt/overground_stone_03.png",
+      "sha256": "f1cbd523ec4bd3523ba8637083416837a17248b159691a9dea83beb9f4255c31",
+      "gitBlob": "c17594520bfb52ae997eda98cfe6d4a5d425e6bb",
+      "source": "https://raw.githubusercontent.com/motion-twin/WebGamesArchives/8b8e2f2/DinoRPG/gfx/dungeon/gfx/overground_stone_03.png"
+    },
+    {
+      "path": "copia/app/client/public/dungeon/mt/overground_stone_04.png",
+      "sha256": "6689fcd8af74221be68aa0522c0e5bf901587826026339ea770b23508f0687a1",
+      "gitBlob": "912b3a3f5a2332cabdfc5bad0dd7a4b8adbb3a02",
+      "source": "https://raw.githubusercontent.com/motion-twin/WebGamesArchives/8b8e2f2/DinoRPG/gfx/dungeon/gfx/overground_stone_04.png"
+    },
+    {
+      "path": "copia/app/client/public/dungeon/mt/overground_stone_05.png",
+      "sha256": "dd29b9db2d46cfb1659a552b2fb0bd923bde08d31683ae4ee9603be8ca821c4b",
+      "gitBlob": "74fb0b2e2bed172b9efe5d3e7e5b03ac7fbb928a",
+      "source": "https://raw.githubusercontent.com/motion-twin/WebGamesArchives/8b8e2f2/DinoRPG/gfx/dungeon/gfx/overground_stone_05.png"
+    },
+    {
+      "path": "copia/app/client/public/dungeon/mt/overground_stone_06.png",
+      "sha256": "1a1e7a1927fdfbfe8c8d6f3f02ab7e9de62d8c8ae7314aca74613041424cede2",
+      "gitBlob": "3152a0d2e25e0b2562ac19f0ea882d30b7305d8f",
+      "source": "https://raw.githubusercontent.com/motion-twin/WebGamesArchives/8b8e2f2/DinoRPG/gfx/dungeon/gfx/overground_stone_06.png"
+    },
+    {
+      "path": "copia/app/client/public/dungeon/mt/overground_stone_07.png",
+      "sha256": "28bea24174b44580c3c6a7de2e62b154fbfb7d97f60c6cfc1c4970d7e90476a7",
+      "gitBlob": "c8651217148798be2b81ef171db9fd09f010c054",
+      "source": "https://raw.githubusercontent.com/motion-twin/WebGamesArchives/8b8e2f2/DinoRPG/gfx/dungeon/gfx/overground_stone_07.png"
+    },
+    {
+      "path": "copia/app/client/public/dungeon/mt/overground_stone_08.png",
+      "sha256": "0d408bfc602e3b9ba59f4bbdb7dae8b7ab1bdfb2107dc1fc8a881a7c54d83066",
+      "gitBlob": "cdcee39745e80de968189e21abc7bd32e2d5638a",
+      "source": "https://raw.githubusercontent.com/motion-twin/WebGamesArchives/8b8e2f2/DinoRPG/gfx/dungeon/gfx/overground_stone_08.png"
+    },
+    {
+      "path": "copia/app/client/public/dungeon/mt/overground_stone_09.png",
+      "sha256": "10b9680829ed66238bb3409b65769abf43af05ddbcad330de06e97d147f2cb62",
+      "gitBlob": "727d5ecb28a62f55e609ebbbe4d4f24384fa219d",
+      "source": "https://raw.githubusercontent.com/motion-twin/WebGamesArchives/8b8e2f2/DinoRPG/gfx/dungeon/gfx/overground_stone_09.png"
+    },
+    {
+      "path": "copia/app/client/public/dungeon/mt/overground_stone_10.png",
+      "sha256": "490215a538e8dfe2d4853f1adb42c75a75fd8c0a97dea4cf5e9568e6b4f464a9",
+      "gitBlob": "6c24058763b4fc769397f38513772268587f49fa",
+      "source": "https://raw.githubusercontent.com/motion-twin/WebGamesArchives/8b8e2f2/DinoRPG/gfx/dungeon/gfx/overground_stone_10.png"
+    },
+    {
+      "path": "copia/app/client/public/dungeon/mt/overground_stone_11.png",
+      "sha256": "9ac3da9c6a973f7fd38e538ad319578a546022c4be15f79fe33d5efd733fda66",
+      "gitBlob": "b6842ce9e778e6ee5157bf9a296e75c37e632d0b",
+      "source": "https://raw.githubusercontent.com/motion-twin/WebGamesArchives/8b8e2f2/DinoRPG/gfx/dungeon/gfx/overground_stone_11.png"
+    },
+    {
+      "path": "copia/app/client/public/dungeon/mt/overground_stone_12.png",
+      "sha256": "a325ba1b936d4018edac8242f4041b3cb6b9e3307992462e8fe4702b254355ea",
+      "gitBlob": "d7ffa283cc69dff3d53709b91a3b3a77f16f0970",
+      "source": "https://raw.githubusercontent.com/motion-twin/WebGamesArchives/8b8e2f2/DinoRPG/gfx/dungeon/gfx/overground_stone_12.png"
+    },
+    {
+      "path": "copia/app/client/public/dungeon/mt/overground_stone_13.png",
+      "sha256": "5dd27fa67e4e4388a329d00d556a8098d82d9109c15a8bc2814eac20fcecf5db",
+      "gitBlob": "8c55c0a377a5cdad44d32f1f5d447a1653e93c31",
+      "source": "https://raw.githubusercontent.com/motion-twin/WebGamesArchives/8b8e2f2/DinoRPG/gfx/dungeon/gfx/overground_stone_13.png"
+    },
+    {
+      "path": "copia/app/client/public/dungeon/mt/overground_stone_14.png",
+      "sha256": "6433161a680408b520bba50b93096643d07b6abf96c7216755bc0e6bde3d216f",
+      "gitBlob": "b314134ebdb398d366c4d38126c0137791636fe9",
+      "source": "https://raw.githubusercontent.com/motion-twin/WebGamesArchives/8b8e2f2/DinoRPG/gfx/dungeon/gfx/overground_stone_14.png"
+    },
+    {
+      "path": "copia/app/client/public/dungeon/mt/overground_stone_15.png",
+      "sha256": "e32f8381d583f4606a88cc3630395cde9767554aa481a0335fe412eb91167789",
+      "gitBlob": "3299e087325599dda513591785170e977d009ffa",
+      "source": "https://raw.githubusercontent.com/motion-twin/WebGamesArchives/8b8e2f2/DinoRPG/gfx/dungeon/gfx/overground_stone_15.png"
+    },
+    {
+      "path": "copia/app/client/public/dungeon/mt/side_cavern_01.png",
+      "sha256": "53ee9fd85939584a80aa7e3e9869256b743a34a46f3f9ccd9fea76e6262375e7",
+      "gitBlob": "045fc7276d05a15c10469a9b36696a1bacf3c38a",
+      "source": "https://raw.githubusercontent.com/motion-twin/WebGamesArchives/8b8e2f2/DinoRPG/gfx/dungeon/gfx/side_cavern_01.png"
+    },
+    {
+      "path": "copia/app/client/public/dungeon/mt/side_crypt_01.png",
+      "sha256": "fc29fd4c87399836c937e751ff317cef9317db132372e356521666c28f7ae797",
+      "gitBlob": "166887abe166c03236e18d8fe1e07888c147f966",
+      "source": "https://raw.githubusercontent.com/motion-twin/WebGamesArchives/8b8e2f2/DinoRPG/gfx/dungeon/gfx/side_crypt_01.png"
+    },
+    {
+      "path": "copia/app/client/public/dungeon/mt/side_egypt_01.png",
+      "sha256": "c4f01ebde5a4c76a39a2ad6782b9fdc08aeba17d4bc9ec79fb2a509385f50659",
+      "gitBlob": "bc5f3d14f5f6b0c9e9b6ce5953309b60ce70ee8e",
+      "source": "https://raw.githubusercontent.com/motion-twin/WebGamesArchives/8b8e2f2/DinoRPG/gfx/dungeon/gfx/side_egypt_01.png"
+    },
+    {
+      "path": "copia/app/client/public/dungeon/mt/side_forest_01.png",
+      "sha256": "ff00a3e87633990c16cc994eff841fa40be6d7d8c65d92d3ed1dd3e1dd35ceda",
+      "gitBlob": "3ca38153edd1fb715b11a8c8af73135ceeeb9a0a",
+      "source": "https://raw.githubusercontent.com/motion-twin/WebGamesArchives/8b8e2f2/DinoRPG/gfx/dungeon/gfx/side_forest_01.png"
+    },
+    {
+      "path": "copia/app/client/public/dungeon/mt/side_hell_01.png",
+      "sha256": "7e446fbe5eb23f609cb94973dbf27abfee63f88955d1f5c9b5211a4170c39406",
+      "gitBlob": "beda3bcea826851673d0f095a5d5f52009f52484",
+      "source": "https://raw.githubusercontent.com/motion-twin/WebGamesArchives/8b8e2f2/DinoRPG/gfx/dungeon/gfx/side_hell_01.png"
+    },
+    {
+      "path": "copia/app/client/public/dungeon/mt/side_ruin_01.png",
+      "sha256": "cbe5c448c9fef746ff3eddf3942daa49e92eabcfd9f401a87ec56cff23d20316",
+      "gitBlob": "74c02124a52b0a8953eeb2c8dc964a5f5a4b3c65",
+      "source": "https://raw.githubusercontent.com/motion-twin/WebGamesArchives/8b8e2f2/DinoRPG/gfx/dungeon/gfx/side_ruin_01.png"
+    },
+    {
+      "path": "copia/app/client/public/dungeon/mt/side_sewer_01.png",
+      "sha256": "7107ccca9412f8258d82a324e5a28aad9a8845b389b982a715cf0a7966f008f5",
+      "gitBlob": "55d98ec7227e82aa046ed40486c0cca90168f178",
+      "source": "https://raw.githubusercontent.com/motion-twin/WebGamesArchives/8b8e2f2/DinoRPG/gfx/dungeon/gfx/side_sewer_01.png"
+    },
+    {
+      "path": "copia/app/client/public/dungeon/mt/side_stone_01.png",
+      "sha256": "7b74604a40cb093235980f71b03cbb0b7910035d0bc3c53763eda0b72a2377cd",
+      "gitBlob": "f40700d46abccbd5565af198ea0fccde7776dd14",
+      "source": "https://raw.githubusercontent.com/motion-twin/WebGamesArchives/8b8e2f2/DinoRPG/gfx/dungeon/gfx/side_stone_01.png"
+    },
+    {
+      "path": "copia/app/client/public/dungeon/mt/side_wall_01.png",
+      "sha256": "08e6c0a88833e4c3afdf4145b901bc08482e3d1829c82aaeccf6e2860831a50e",
+      "gitBlob": "0914699c3b9f1b28126b29421d46a452b485c2d3",
+      "source": "https://raw.githubusercontent.com/motion-twin/WebGamesArchives/8b8e2f2/DinoRPG/gfx/dungeon/gfx/side_wall_01.png"
+    }
+  ]
+}

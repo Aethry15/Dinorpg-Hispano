@@ -13,6 +13,10 @@
 -->
 <template>
 	<TitleHeader :title="`${$t('pageTitle.news')}`" :header="$t('newsPage.title')"></TitleHeader>
+	<div v-if="!loading && batch.length === 0" class="news-status" role="status">
+		<p>{{ $t(loadFailed ? 'newsPage.loadError' : 'newsPage.empty') }}</p>
+		<DZButton v-if="loadFailed" class="button--wrap" @click="getFirstNews()">{{ $t('newsPage.retry') }}</DZButton>
+	</div>
 	<div v-for="news in batch" :key="news.id" :class="news.hide ? 'bloc hide' : 'bloc'" @click="toggleCollapse(news)">
 		<div class="news">
 			<div class="newsTitle">
@@ -22,10 +26,15 @@
 				<div class="newsContent">
 					<h1 v-if="news.title">{{ translateNewsContent(news.title) }}</h1>
 					<h1 v-else>{{ $t('newsPage.noTranslation') }}</h1>
-					<span>{{ formatCreatedDate(news.publishedAt ?? news.createdAt) }}</span>
+					<span v-if="!showQaPreview">{{ formatCreatedDate(news.publishedAt ?? news.createdAt) }}</span>
 				</div>
 			</div>
-			<div class="newsLike" :class="{ disabled: !isAuthenticated }" @click.stop="handleLike(news)">
+			<div
+				v-if="!showQaPreview"
+				class="newsLike"
+				:class="{ disabled: !isAuthenticated }"
+				@click.stop="handleLike(news)"
+			>
 				<div class="newsCounter">
 					<img :src="getImgURL('icons', news.likedByMe ? 'miniIcon_on' : 'miniIcon_off')" alt="icon" />
 					<span class="newsCounter">{{ news.likes }}</span>
@@ -46,7 +55,7 @@
 			{{ $t('newsPage.noTranslation') }}
 		</div>
 		<Poll v-if="news.poll" :poll="news.poll" @voted="refreshCurrentPage" />
-		<div class="newsFooter">
+		<div v-if="!showQaPreview" class="newsFooter">
 			<a class="counter" :class="{ disabled: !isAuthenticated }" @click.stop="handleLike(news)">
 				<img :src="getImgURL('icons', news.likedByMe ? 'miniIcon_on' : 'miniIcon_off')" alt="icon" />
 				<span class="newsCounter">{{ news.likes }}</span>
@@ -68,14 +77,17 @@ import Poll from '../components/common/Poll.vue';
 import MarkdownRenderer from '../components/common/MarkdownRenderer.vue';
 import Roadmap from '../components/common/Roadmap.vue';
 import TitleHeader from '../components/utils/TitleHeader.vue';
-import { localStore } from '../store/localStore';
+import DZButton from '../components/utils/DZButton.vue';
 import { userStore } from '../store/userStore';
 import { NewsService } from '../services/news.service';
 import { errorHandler } from '../utils/errorHandler';
 import { getImgURL } from '../utils/getImgURL';
-import { Language } from '@dinorpg/core/models/config/language.js';
+import type { Language } from '@dinorpg/core/models/config/language.js';
 import { formatDateTime } from '../utils/formatDate';
 import { RaceEnum } from '@dinorpg/core/models/enums/Race.js';
+
+type QaNewsPreview = Pick<PublicNewsListItem, 'id' | 'slug' | 'type' | 'title' | 'content'>;
+const qaPreview = (import.meta.env.VITE_QA_NEWS_PREVIEW ?? []) as QaNewsPreview[];
 
 export default defineComponent({
 	name: 'NewsPage',
@@ -83,15 +95,18 @@ export default defineComponent({
 		Poll,
 		Roadmap,
 		TitleHeader,
-		MarkdownRenderer
+		MarkdownRenderer,
+		DZButton
 	},
 	data() {
 		return {
 			userStore: userStore(),
-			localStore: localStore(),
 			batch: [] as NewsPageItem[],
 			page: 1,
-			loading: false,
+			newsRequest: 0,
+			loading: true,
+			loadFailed: false,
+			showQaPreview: false,
 			NewsService
 		};
 	},
@@ -164,26 +179,44 @@ export default defineComponent({
 		formatCreatedDate(dateValue: string | Date): string {
 			const date = new Date(dateValue);
 			const options = { year: 'numeric', month: 'long', day: 'numeric' } as const;
-			return date.toLocaleDateString(this.localStore.getLanguage || undefined, options);
+			return date.toLocaleDateString(this.currentLanguage, options);
 		},
 		async getFirstNews() {
+			const request = ++this.newsRequest;
+			this.loadFailed = false;
 			try {
 				this.loading = true;
-				const newsList = await NewsService.getNewsPage(1, this.localStore.getLanguage ?? Language.FR);
-				//console.log(newsList);
-				this.batch = this.mapNewsBatch(newsList);
+				const newsList = await NewsService.getNewsPage(1, this.currentLanguage);
+				if (request !== this.newsRequest) return;
+				this.showQaPreview = window.location.hostname === '127.0.0.1' && newsList.length === 0 && qaPreview.length > 0;
+				this.batch = this.showQaPreview
+					? qaPreview.map(news => ({
+							...news,
+							createdAt: new Date(),
+							publishedAt: null,
+							excerpt: null,
+							imageUrl: null,
+							likes: 0,
+							likedByMe: false,
+							poll: null,
+							hide: false
+						}))
+					: this.mapNewsBatch(newsList);
 				this.page = 1;
 			} catch (err) {
+				if (request !== this.newsRequest) return;
+				this.loadFailed = true;
 				errorHandler.handle(err, this.$toast);
-				return Promise.reject(err);
 			} finally {
-				this.loading = false;
+				if (request === this.newsRequest) this.loading = false;
 			}
 		},
 		async overload(page: number) {
+			const request = this.newsRequest;
 			try {
 				this.loading = true;
-				const newLoad = await NewsService.getNewsPage(page, this.localStore.getLanguage ?? Language.FR);
+				const newLoad = await NewsService.getNewsPage(page, this.currentLanguage);
+				if (request !== this.newsRequest) return;
 				this.batch.push(
 					...newLoad.map(news => ({
 						...news,
@@ -192,15 +225,18 @@ export default defineComponent({
 				);
 				this.page = page;
 			} catch (err) {
+				if (request !== this.newsRequest) return;
 				errorHandler.handle(err, this.$toast);
 				return Promise.reject(err);
 			} finally {
-				this.loading = false;
+				if (request === this.newsRequest) this.loading = false;
 			}
 		},
 		async refreshCurrentPage() {
+			const request = this.newsRequest;
 			try {
-				const refreshed = await NewsService.getNewsPage(this.page, this.localStore.getLanguage ?? Language.FR);
+				const refreshed = await NewsService.getNewsPage(this.page, this.currentLanguage);
+				if (request !== this.newsRequest) return;
 				this.batch = refreshed.map((news, index) => {
 					const previous = this.batch[index];
 					return {
@@ -209,6 +245,7 @@ export default defineComponent({
 					};
 				});
 			} catch (err) {
+				if (request !== this.newsRequest) return;
 				errorHandler.handle(err, this.$toast);
 				return Promise.reject(err);
 			}
@@ -249,6 +286,17 @@ export default defineComponent({
 </script>
 
 <style lang="scss" scoped>
+@use '../style/components/news-card';
+
+.news-status {
+	width: 90%;
+	max-width: 496px;
+	align-self: center;
+	text-align: center;
+	line-height: 1.4;
+	color: #92471f;
+	margin-bottom: 10px;
+}
 .hide {
 	max-height: 80px !important;
 	overflow: hidden;
@@ -264,20 +312,13 @@ export default defineComponent({
 	cursor: pointer;
 }
 .bloc {
+	@include news-card.frame;
 	background-image: url('../assets/background/bloc_news.webp');
-	width: 90%;
 	align-self: center;
-	max-width: 496px;
 	background-repeat: repeat-y;
 	cursor: pointer;
 	margin-bottom: 10px;
-	border: 1px solid #ffee92;
-	outline: 1px solid #92471f;
 	transition: max-height 0.9s ease-out;
-	padding: 10px;
-	display: flex;
-	flex-direction: column;
-	gap: 10px;
 	.newsLike.disabled,
 	.counter.disabled {
 		cursor: default;
@@ -296,10 +337,9 @@ export default defineComponent({
 		overflow: hidden;
 	}
 	.markdown {
-		color: #f4e4bc;
-		line-height: 1.6;
+		@include news-card.body-copy;
 		:deep(.markdown-body) {
-			padding: 13px;
+			padding: 5px 8px;
 			position: relative;
 			overflow: hidden;
 		}
@@ -310,15 +350,15 @@ export default defineComponent({
 		:deep(h5),
 		:deep(h6) {
 			color: #ffd700;
-			margin: 0 0 15px 0;
+			margin: 0 0 8px;
 			font-weight: bold;
 			text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.3);
 		}
 		:deep(h1) {
 			font-size: 1.6rem;
-			margin-bottom: 10px;
+			margin-bottom: 7px;
 			border-bottom: 2px solid rgba(255, 215, 0, 0.3);
-			padding-bottom: 10px;
+			padding-bottom: 6px;
 		}
 		:deep(h2) {
 			font-size: 1.2rem;
@@ -341,9 +381,9 @@ export default defineComponent({
 			margin-top: 10px;
 		}
 		:deep(p) {
-			margin: 15px 0;
+			margin: 7px 0;
 			color: #f4e4bc;
-			text-align: justify;
+			text-align: start;
 			font-size: 1rem;
 			font-weight: 500;
 		}
@@ -436,20 +476,18 @@ export default defineComponent({
 				}
 			}
 			.newsContent {
-				color: #ffee92;
+				color: news-card.$heading-ink;
 				display: flex;
 				flex-direction: column;
 				max-width: 280px;
 				min-width: 0;
 				h1 {
+					@include news-card.headline;
 					height: auto;
 					max-height: none;
 					text-align: left;
 					margin-top: 0;
 					margin-bottom: 8px;
-					font-size: 20pt;
-					font-weight: bold;
-					line-height: 1em;
 					background: transparent;
 					text-overflow: ellipsis;
 					overflow: hidden;

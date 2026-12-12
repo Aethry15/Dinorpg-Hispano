@@ -97,7 +97,7 @@ export const updateClanPageSchema = z.object({
 });
 
 export const clanHistoryPageSchema = z.object({
-	page: z.coerce.number().int().positive()
+	page: z.coerce.number().int().positive().max(2_147_483_647)
 });
 
 export const clanMemberIdSchema = z.object({

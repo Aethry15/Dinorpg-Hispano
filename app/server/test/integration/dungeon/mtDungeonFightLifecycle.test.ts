@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { getMtFlagIndex } from '@dinorpg/core/models/dungeon/dungeon.scene.js';
 import { createMtDungeonSession } from '@dinorpg/core/models/dungeon/dungeon.session.js';
 import { monsterByKey } from '@dinorpg/core/models/monster/monsterKeyMap.js';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { prismaMtDungeonRunRepository } from '../../../src/Dungeon/Repository/prismaMtDungeonRun.repository.js';
 import { prepareMtDungeonFight, resolveMtDungeonFight } from '../../../src/Dungeon/Service/mtDungeonFight.service.js';
@@ -12,6 +12,13 @@ import { prisma } from '../../../src/prisma.js';
 import { cleanDatabase } from '../../helpers/database.js';
 import { createTestDinoz } from '../../helpers/factories/dinoz.factory.js';
 import { createTestUser } from '../../helpers/factories/user.factory.js';
+
+vi.mock(import('../../../src/config/game.config.js'), async original => {
+	const { default: config } = await original();
+	return {
+		default: { ...config, world: { ...config.world, activeFeatures: [...config.world.activeFeatures, 'monisl'] } }
+	};
+});
 
 beforeEach(async () => cleanDatabase());
 

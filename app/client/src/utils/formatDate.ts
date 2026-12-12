@@ -8,8 +8,8 @@ function formatDateTime(date: string | Date) {
 	});
 }
 
-function formatDate(date: string | Date) {
-	return new Date(date).toLocaleDateString('fr-FR', {
+function formatDate(date: string | Date, locale = 'fr-FR') {
+	return new Date(date).toLocaleDateString(locale, {
 		day: '2-digit',
 		month: 'long',
 		year: 'numeric'

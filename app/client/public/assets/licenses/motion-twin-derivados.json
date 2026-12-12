@@ -1,0 +1,43 @@
+{
+  "creator": "Motion Twin",
+  "license": "CC BY-NC-SA 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
+  "files": [
+    {
+      "path": "copia/app/client/public/dungeon/mt/fog_mt_1_mask.png",
+      "source": "https://github.com/motion-twin/WebGamesArchives/blob/8b8e2f202e1fa8cdf1d96e4140dad0cba458054e/DinoRPG/gfx/dungeon/gfx.swf",
+      "changes": "Extracción de la máscara ráster del símbolo 404, fotograma 1.",
+      "sha256": "82d1353140b2718867b3c3a598b8442dbc5a286c3634e9f113bda5c43ab91add"
+    },
+    {
+      "path": "copia/app/client/public/dungeon/mt/fog_mt_2_mask.png",
+      "source": "https://github.com/motion-twin/WebGamesArchives/blob/8b8e2f202e1fa8cdf1d96e4140dad0cba458054e/DinoRPG/gfx/dungeon/gfx.swf",
+      "changes": "Extracción de la máscara ráster del símbolo 404, fotograma 2.",
+      "sha256": "cd44df036027651ee648f7306c6c8090e2c95509abc44763e9dcbb643deab189"
+    },
+    {
+      "path": "copia/app/client/public/dungeon/mt/fog_mt_3_mask.png",
+      "source": "https://github.com/motion-twin/WebGamesArchives/blob/8b8e2f202e1fa8cdf1d96e4140dad0cba458054e/DinoRPG/gfx/dungeon/gfx.swf",
+      "changes": "Extracción de la máscara ráster del símbolo 404, fotograma 3.",
+      "sha256": "138e3b40ef354031103fe686a140592d4172066a89f113a96ade1fe39ecd4c06"
+    },
+    {
+      "path": "copia/app/client/public/dungeon/mt/fog_mt_4_mask.png",
+      "source": "https://github.com/motion-twin/WebGamesArchives/blob/8b8e2f202e1fa8cdf1d96e4140dad0cba458054e/DinoRPG/gfx/dungeon/gfx.swf",
+      "changes": "Extracción de la máscara ráster del símbolo 404, fotograma 4.",
+      "sha256": "b4ba12bc6763b292c97887fc3c5790d983b5ab0142b0a0b20156883016ad54de"
+    },
+    {
+      "path": "copia/app/client/public/dungeon/mt/mask_mt_49.png",
+      "source": "https://github.com/motion-twin/WebGamesArchives/blob/8b8e2f202e1fa8cdf1d96e4140dad0cba458054e/DinoRPG/gfx/dungeon/gfx.swf",
+      "changes": "Ráster de alfa del símbolo exportado 49. Difuminado aproximado, documentado en mtDungeonMask.ts y CL-LICENCIA-02-B.",
+      "sha256": "4c26874f20c593e82d2fcc5b1cffed53e3a77285d94fe81c778be4e0606f1a06"
+    },
+    {
+      "path": "copia/app/client/public/img/pnj/filou.webp",
+      "source": "https://github.com/motion-twin/WebGamesArchives/blob/8b8e2f202e1fa8cdf1d96e4140dad0cba458054e/DinoRPG/gfx/pnj/filou.fla",
+      "changes": "Composición del fotograma bla, reducida y codificada en WebP. Véase la ficha de atribución adjunta.",
+      "sha256": "091fd75e29d9a503f4f5056fa16cfd9db69711f489b23d9ce85ee6ecdc94a143"
+    }
+  ]
+}

@@ -21,7 +21,19 @@
 		<div class="rewards">
 			<template v-for="reward in sortedEpicRewards" :key="rewardList[reward].id">
 				<Tippy theme="normal" v-if="rewardList[reward].displayed">
+					<picture v-if="reward === founderGem">
+						<source
+							media="(prefers-reduced-motion: reduce)"
+							:srcset="getImgURL('epicRewards', 'collec_founder_gem', true)"
+						/>
+						<img
+							class="epicRewards"
+							:src="getImgURL('epicRewards', 'collec_founder_gem')"
+							:alt="$t('rewards.name.founder_gem')"
+						/>
+					</picture>
 					<img
+						v-else
 						class="epicRewards"
 						:src="getImgURL('epicRewards', `collec_${rewardList[reward].name}`)"
 						:alt="rewardList[reward].name"
@@ -44,7 +56,8 @@ export default defineComponent({
 	name: 'EpicRewardsCard',
 	data() {
 		return {
-			rewardList: rewardList
+			rewardList: rewardList,
+			founderGem: Reward.FOUNDER_GEM
 		};
 	},
 	props: {

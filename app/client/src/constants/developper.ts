@@ -1,1 +1,1 @@
-export const developers = ['Aethry'];
+export const developers = ['Aethry', 'Elsa Broson'];

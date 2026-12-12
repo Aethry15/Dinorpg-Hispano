@@ -1,8 +1,13 @@
+import {
+	JOVEBOZE_ISLAND_DIALOG_ID,
+	jovebozeIslandCondition
+} from '@dinorpg/core/models/dialogs/data/joveboze.dialog.js';
 import { DialogEffect, DialogMoneyType } from '@dinorpg/core/models/dialogs/dialogEffect.js';
 import { DialogPhaseResponse } from '@dinorpg/core/models/dialogs/dialogResponse.js';
 import { RuntimeDialog, RuntimeDialogPhase } from '@dinorpg/core/models/dialogs/dialogRuntime.js';
 import { DialogSpecial } from '@dinorpg/core/models/dialogs/dialogSpecial.js';
 import { dinozStatusIdByKey } from '@dinorpg/core/models/dinoz/statusKeyMap.js';
+import { DinozStatusId } from '@dinorpg/core/models/dinoz/statusList.js';
 import { ItemType } from '@dinorpg/core/models/enums/ItemType.js';
 import { Item, itemList } from '@dinorpg/core/models/items/itemList.js';
 import { NotificationType } from '@dinorpg/core/models/notif/notifType.js';
@@ -35,8 +40,14 @@ import {
 	incrementUserScenarioProgression,
 	setUserScenarioProgression
 } from '../../Scenario/Controller/scenarioProgress.controller.js';
+import {
+	patchMonislScenarioStateTx,
+	readMonislScenarioState
+} from '../../Scenario/Service/monislScenarioState.service.js';
+import { assertGenericScenarioWriteAllowed } from '../../Scenario/Service/scenarioWritePolicy.js';
 import { incrementUserStat } from '../../Stats/stats.service.js';
 import { handleTutorialEventTx, refreshTutorialProgressTx } from '../../Tutorial/Controller/tutorial.controller.js';
+import { checkDialogCondition } from '../../utils/conditions/checkDialogCondition.js';
 import { DialogContext } from './dialog.context.js';
 
 type DialogTransaction = Prisma.TransactionClient;
@@ -551,6 +562,44 @@ async function removeUserTag(tx: DialogTransaction, context: DialogContext, tag:
 	context.user.tags.delete(tag);
 }
 
+async function applyJovebozeIslandAccess(
+	tx: DialogTransaction,
+	context: DialogContext,
+	dialogId: string,
+	action: 'check' | 'request' | 'grant'
+) {
+	if (dialogId !== JOVEBOZE_ISLAND_DIALOG_ID || !checkDialogCondition(jovebozeIslandCondition, context)) {
+		throw new ExpectedError('dialogNotAvailable');
+	}
+
+	// Jovébozé's entry points hold the account lock before loading the dialogue context.
+	const userId = context.user.id;
+	const scenario = await readMonislScenarioState(tx, userId);
+	// The opaque v1 account data cannot certify a shared delivery.
+	const account = scenario.kind === 'legacy-v1' ? undefined : scenario.state.account;
+	if (!account?.hotpanConsumedAt && context.user.allDinozStatusIds.has(DinozStatusId.MONISL)) {
+		console.warn('[monisl] Individual access without a recorded bread delivery', { userId });
+	}
+	if (!account) {
+		throw new ExpectedError('Monster Island account state requires review', { statusCode: 409 });
+	}
+	const { searchStartedAt, hotpanConsumedAt } = account;
+
+	if (action === 'check' || context.dinoz.statusIds.has(DinozStatusId.MONISL)) return;
+	if (action === 'request') {
+		if (!hotpanConsumedAt && !searchStartedAt) {
+			await patchMonislScenarioStateTx(tx, userId, { account: { searchStartedAt: context.now.toISOString() } });
+		}
+		return;
+	}
+	if (!hotpanConsumedAt) {
+		if (!searchStartedAt) throw new ExpectedError('Jovébozé must request the bread first', { statusCode: 409 });
+		await removeUserItem(tx, context, Item.HOT_BREAD, 1);
+		await patchMonislScenarioStateTx(tx, userId, { account: { hotpanConsumedAt: context.now.toISOString() } });
+	}
+	await addStatusToDinoz(context.dinoz.id, DinozStatusId.MONISL, tx);
+}
+
 async function applyDialogEffect(
 	tx: DialogTransaction,
 	context: DialogContext,
@@ -560,7 +609,11 @@ async function applyDialogEffect(
 	actions: DialogPhaseResponse['actions']
 ) {
 	switch (effect.type) {
+		case 'jovebozeIslandAccess':
+			await applyJovebozeIslandAccess(tx, context, dialogId, effect.action);
+			return;
 		case 'scenario':
+			assertGenericScenarioWriteAllowed(effect.scenario);
 			await setUserScenarioProgression(tx, {
 				userId: context.user.id,
 				scenarioKey: effect.scenario,
@@ -568,6 +621,7 @@ async function applyDialogEffect(
 			});
 			return;
 		case 'scenarioDelta':
+			assertGenericScenarioWriteAllowed(effect.scenario);
 			await incrementUserScenarioProgression(tx, {
 				userId: context.user.id,
 				scenarioKey: effect.scenario,

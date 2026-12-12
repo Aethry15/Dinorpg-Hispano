@@ -68,6 +68,7 @@ export const dinozStatusIdByKey: Partial<Record<string, DinozStatusId>> = {
 	monisl: DinozStatusId.MONISL,
 	cuzmal: DinozStatusId.CUSCOUZ_MALEDICTION,
 	mcapt: DinozStatusId.CATCHING_GLOVE,
+	msergt: DinozStatusId.PEPPER_INTRODUCED,
 	joze: DinozStatusId.JOVEBOZE,
 	sphere: DinozStatusId.SPHERE,
 	freturn: DinozStatusId.FRETURN,

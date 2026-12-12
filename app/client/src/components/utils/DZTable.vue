@@ -31,7 +31,7 @@ export default defineComponent({
 table {
 	width: 98%;
 	align-self: center;
-	margin-top: 10px;
+	margin-top: 6px;
 	margin-bottom: 5px;
 	background-color: #ecbd84;
 	border-collapse: separate;
@@ -40,23 +40,21 @@ table {
 		display: table-row;
 		cursor: help;
 		th {
-			font-size: 8pt;
+			font-size: 0.75rem;
 			text-shadow: 1px 1px 0px #356847;
-			height: 41px;
-			vertical-align: bottom;
+			vertical-align: middle;
 			color: #fffdba;
 			text-transform: uppercase;
 			font-weight: bold;
-			letter-spacing: 1pt;
+			letter-spacing: 0.04em;
 			text-align: left;
-			white-space: nowrap;
+			line-height: 1.15;
+			overflow-wrap: anywhere;
 			border: 1px solid #356847;
-			background-color: #c64e36;
+			background-color: #356847;
 			background-image: url('../../assets/background/table_header.webp');
 			background-position: left bottom;
-			padding-left: 4px;
-			padding-right: 4px;
-			padding-bottom: 14px;
+			padding: 5px 4px;
 		}
 		td {
 			font-size: 9pt;
@@ -66,7 +64,9 @@ table {
 			border: 1px solid #c88f44;
 			background-image: url('../../assets/background/table_cell.webp');
 			background-position: -10px 0px;
-			padding: 2px 4px;
+			padding: 3px 4px;
+			line-height: 1.25;
+			vertical-align: middle;
 		}
 		&.full td {
 			background-image: url('../../assets/background/table_cell_hover.webp') !important;

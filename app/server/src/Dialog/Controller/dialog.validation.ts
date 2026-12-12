@@ -1,5 +1,7 @@
 import { RuntimeDialog, RuntimeDialogLink, RuntimeDialogPhase } from '@dinorpg/core/models/dialogs/dialogRuntime.js';
 
+import { isServiceManagedScenarioKey } from '../../Scenario/Service/scenarioWritePolicy.js';
+
 function getDialogPhases(dialog: RuntimeDialog): RuntimeDialogPhase[] {
 	return Object.values(dialog.phases);
 }
@@ -92,6 +94,21 @@ function validatePnjOverrides(dialog: RuntimeDialog) {
 	}
 }
 
+function validateManagedScenarioEffects(dialog: RuntimeDialog) {
+	for (const phase of getDialogPhases(dialog)) {
+		for (const effect of phase.effects) {
+			if (
+				(effect.type === 'scenario' || effect.type === 'scenarioDelta') &&
+				isServiceManagedScenarioKey(effect.scenario)
+			) {
+				throw new Error(
+					`Generic scenario effects cannot write service-managed scenario "${effect.scenario}" in phase "${phase.id}" of dialog "${dialog.id}"`
+				);
+			}
+		}
+	}
+}
+
 function validateDangerousGivePatterns(dialog: RuntimeDialog) {
 	for (const phase of getDialogPhases(dialog)) {
 		if (phase.needCheck === false) {
@@ -140,6 +157,7 @@ function validateDialog(dialog: RuntimeDialog) {
 	validatePhaseIds(dialog);
 	validateLinkIds(dialog);
 	validateBeginOrInjection(dialog);
+	validateManagedScenarioEffects(dialog);
 	// Proche du comportement MT :
 	// les dialogues injecteurs sont ignorés pour les checks de graphe.
 	if (dialog.inject.length > 0) {

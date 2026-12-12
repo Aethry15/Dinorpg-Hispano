@@ -31,7 +31,8 @@ function createContext(): DialogContext {
 					'star',
 					{
 						progression: 6,
-						tracking: 2
+						tracking: 2,
+						updatedAt: new Date(2026, 8, 22, 6, 30)
 					}
 				]
 			]),
@@ -66,7 +67,8 @@ function createContext(): DialogContext {
 		},
 		world: {
 			activeFeatures: new Set(['starquest']),
-			activeEvents: new Set<string>()
+			activeEvents: new Set<string>(),
+			completedClanActionKeys: new Set<string>()
 		},
 		now: new Date(2026, 8, 22, 6, 30)
 	};

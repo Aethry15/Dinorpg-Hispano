@@ -8,6 +8,7 @@ import { hulotMissions } from './hulot.missions.js';
 import { infirmiereMissions } from './infirmiere.missions.js';
 import { madameXMissions } from './madameX.missions.js';
 import { papyJoeMissions } from './papyJoe.missions.js';
+import { pepperMissions } from './pepper.missions.js';
 import { requestOfficeMissions } from './requestOffice.missions.js';
 import { rodeurMissions } from './rodeur.missions.js';
 import { shamanMouMissions } from './shamanMou.missions.js';
@@ -26,5 +27,6 @@ export const missionList: MissionDefinition[] = [
 	...elementalMasterMissions,
 	...requestOfficeMissions,
 	...guideMichelMissions,
+	...pepperMissions,
 	...infirmiereMissions
 ];

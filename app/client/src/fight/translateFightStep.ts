@@ -22,7 +22,7 @@ import { skillList } from '@dinorpg/core/models/skills/skillList.js';
 
 import { sessionStore } from '../store/sessionStore';
 import { formatText } from '../utils/formatText';
-import { getSkillEnergy } from './transpileFight';
+import { getSkillEnergy, resolveMonsterName } from './transpileFight';
 
 export type TFunction = (key: string, data?: Record<string, string | number>) => string;
 
@@ -41,7 +41,7 @@ const getFighterName = (fighter: StepFighter | number, t: TFunction) => {
 		if (tempo.type === FighterType.DINOZ || tempo.type === FighterType.CLONE) {
 			name = tempo.name;
 		} else {
-			name = t(`fight.monster.${tempo.name}`);
+			name = resolveMonsterName(tempo.name, t);
 		}
 		attacker = tempo.attacker;
 	} else {
@@ -53,7 +53,7 @@ const getFighterName = (fighter: StepFighter | number, t: TFunction) => {
 				name = `${fighter.name} (${t('fight.clone')})`;
 				break;
 			default:
-				name = `${t(`fight.monster.${fighter.name}`)} (${fighter.id})`;
+				name = `${resolveMonsterName(fighter.name, t)} (${fighter.id})`;
 				break;
 		}
 		attacker = fighter.attacker;
@@ -283,8 +283,8 @@ const getTranslatedString = (fightStep: FightStep, t: TFunction) => {
 			];
 		case 'hypnotize':
 			return [
-				t(`fight.step.${fightStep.action}`, {
-					fighter: getFighterName(fightStep.fighter, t)
+				t('fight.step.capture', {
+					fighter: getFighterName(fightStep.target, t)
 				})
 			];
 		case 'gainEnergy':

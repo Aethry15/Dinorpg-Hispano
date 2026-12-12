@@ -3,6 +3,7 @@ import { getTutorialObjective } from '@dinorpg/core/models/tutorial/tutorial.dat
 import { TUTORIAL_SCENARIO_KEY, type TutorialObjectiveKey } from '@dinorpg/core/models/tutorial/tutorial.js';
 import { ExpectedError } from '@dinorpg/core/models/utils/expectedError.js';
 
+import type { Prisma } from '../../../../prisma/index.js';
 import { prisma } from '../../prisma.js';
 
 type TutorialMovementRule = {
@@ -41,8 +42,11 @@ type AssertTutorialMovementAllowedParams = {
 	toPlace: PlaceEnum;
 };
 
-export async function assertTutorialMovementAllowed(params: AssertTutorialMovementAllowedParams): Promise<void> {
-	const tutorial = await prisma.userScenario.findUnique({
+export async function assertTutorialMovementAllowed(
+	params: AssertTutorialMovementAllowedParams,
+	db: Pick<Prisma.TransactionClient, 'userScenario'> = prisma
+): Promise<void> {
+	const tutorial = await db.userScenario.findUnique({
 		where: {
 			scenarioKey_userId: {
 				scenarioKey: TUTORIAL_SCENARIO_KEY,

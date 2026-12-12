@@ -10,7 +10,9 @@ import {
 import { scenarioList } from '@dinorpg/core/models/scenarios/scenarioList.js';
 import bcrypt from 'bcrypt';
 
+import type { Prisma } from '../../../../prisma/index.js';
 import { prisma } from '../../prisma.js';
+import { assertGenericScenarioWriteAllowed } from '../../Scenario/Service/scenarioWritePolicy.js';
 import { SALT_ROUNDS } from '../../User/Controller/createUser.controller.js';
 
 export async function getAdminUserDetails(userId: string): Promise<AdminUserDetails | null> {
@@ -183,20 +185,29 @@ export async function updateAdminUserProfile(userId: string, payload: UpdateAdmi
 	});
 }
 
-export async function updateAdminUserWallet(userId: string, payload: UpdateAdminUserWalletPayload): Promise<void> {
-	const wallet = await prisma.userWallet.findUnique({
-		where: {
-			userId_type: {
-				userId,
-				type: payload.type
-			}
+/**
+ * Decision 326B: the caller passes its transaction client so the adjustment and its audit log
+ * commit or roll back together. The wallet row is locked (no-op update) before the new amount
+ * is computed, so a concurrent writer of the same wallet is never overwritten. The result is
+ * unchanged: add sums, remove floors the balance at 0, a missing wallet is created on add only.
+ */
+export async function updateAdminUserWallet(
+	userId: string,
+	payload: UpdateAdminUserWalletPayload,
+	tx: Pick<Prisma.TransactionClient, 'userWallet'>
+): Promise<void> {
+	const where = {
+		userId_type: {
+			userId,
+			type: payload.type
 		}
-	});
+	};
+	const wallet = await tx.userWallet.findUnique({ where });
 	if (!wallet) {
 		if (payload.operation === 'remove') {
 			throw new Error(`Wallet ${payload.type} not found`);
 		}
-		await prisma.userWallet.create({
+		await tx.userWallet.create({
 			data: {
 				userId,
 				type: payload.type,
@@ -205,15 +216,11 @@ export async function updateAdminUserWallet(userId: string, payload: UpdateAdmin
 		});
 		return;
 	}
+	const locked = await tx.userWallet.update({ where, data: { amount: { increment: 0 } } });
 	const nextAmount =
-		payload.operation === 'add' ? wallet.amount + payload.amount : Math.max(0, wallet.amount - payload.amount);
-	await prisma.userWallet.update({
-		where: {
-			userId_type: {
-				userId,
-				type: payload.type
-			}
-		},
+		payload.operation === 'add' ? locked.amount + payload.amount : Math.max(0, locked.amount - payload.amount);
+	await tx.userWallet.update({
+		where,
 		data: {
 			amount: nextAmount
 		}
@@ -368,7 +375,8 @@ export async function updateAdminUserPassword(userId: string, newPassword: strin
 }
 
 export async function updateAdminUserScenario(userId: string, payload: UpdateAdminUserScenarioPayload): Promise<void> {
-	const scenario = scenarioList[payload.scenarioKey];
+	assertGenericScenarioWriteAllowed(payload.scenarioKey);
+	const scenario = scenarioList[payload.scenarioKey as keyof typeof scenarioList];
 	if (!scenario) {
 		throw new Error(`Unknown scenario "${payload.scenarioKey}"`);
 	}

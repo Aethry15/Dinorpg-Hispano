@@ -9,5 +9,7 @@ export enum NotificationType {
 	DEVOURER_SEEDS_GATHERED = 'devourerSeedsGathered',
 	XMAS_REWARD = 'xmasReward',
 	ELEMENTAL_MASTER_SPHERE = 'elementalMasterSphere',
-	BASTILLE_DAY_REWARD = 'bastilleDayReward'
+	BASTILLE_DAY_REWARD = 'bastilleDayReward',
+	CLAN_CHAMPIONSHIP_REWARD = 'clanChampionshipReward',
+	NPC_MISSIONS_COMPLETED = 'npcMissionsCompleted'
 }

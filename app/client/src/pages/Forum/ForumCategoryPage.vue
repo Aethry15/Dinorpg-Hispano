@@ -43,7 +43,7 @@
 					</DZButton>
 				</div>
 			</div>
-			<p v-if="error" class="forum-error">
+			<p v-if="error" class="forum-error" role="alert">
 				{{ error }}
 			</p>
 			<ForumTopicTable :topics="result?.topics ?? []" />
@@ -69,7 +69,7 @@ import ForumTopicTable from '../../components/forum/ForumTopicTable.vue';
 import ForumHeader from '../../components/forum/ForumHeader.vue';
 import RichTextEditor from '../../components/richTextEditor/RichTextEditor.vue';
 import DZButton from '../../components/utils/DZButton.vue';
-import { ForumService } from '../../services/forum.services.ts';
+import { ForumService, isForumPostingSuspended } from '../../services/forum.services.ts';
 import { userStore } from '../../store/userStore';
 
 const { t } = useI18n();
@@ -187,7 +187,7 @@ async function createTopic(message: string): Promise<void> {
 			}
 		});
 	} catch (err) {
-		error.value = t('forum.errors.createTopic');
+		error.value = t(isForumPostingSuspended(err) ? 'forum.moderation.postingSuspended' : 'forum.errors.createTopic');
 	} finally {
 		submitting.value = false;
 	}

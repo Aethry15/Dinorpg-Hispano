@@ -1,4 +1,5 @@
 import { MapZone } from '@dinorpg/core/models/enums/MapZone.js';
+import { isPepperMission } from '@dinorpg/core/models/missions/data/pepper.missions.js';
 import type { MissionDefinition } from '@dinorpg/core/models/missions/mission.js';
 import type { MissionGoal, MissionKillGoal } from '@dinorpg/core/models/missions/missionGoal.js';
 import type { MonsterKey } from '@dinorpg/core/models/monster/monsterKey.js';
@@ -6,6 +7,7 @@ import type { MonsterKey } from '@dinorpg/core/models/monster/monsterKey.js';
 import type { Prisma } from '../../../../prisma/index.js';
 import { getMissionDefinitionByKey } from './mission.registry.js';
 import { applyMissionRewards } from './mission.rewards.js';
+import { readPepperAccess } from './pepperMission.access.js';
 
 type MissionTransaction = Prisma.TransactionClient;
 
@@ -60,6 +62,7 @@ async function finalizeMissionProgress(
 		nextProgression: number;
 		nextTracking: number;
 		definition: MissionDefinition;
+		transactionalLogs?: boolean;
 	}
 ): Promise<MissionProgressResult> {
 	const isCompleted = params.nextProgression >= params.definition.goals.length;
@@ -85,7 +88,8 @@ async function finalizeMissionProgress(
 	if (isCompleted) {
 		await applyMissionRewards(tx, {
 			dinozId: params.dinozId,
-			definition: params.definition
+			definition: params.definition,
+			transactionalLogs: params.transactionalLogs
 		});
 	}
 	/*console.log('[missions] progress', {
@@ -128,6 +132,12 @@ export async function advanceDinozMissionOnMove(
 	if (goal.place === null || goal.place !== params.place) {
 		return null;
 	}
+	if (isPepperMission(activeMission.savedMission.missionKey)) {
+		const owner = await tx.dinoz.findUnique({ where: { id: params.dinozId }, select: { userId: true } });
+		if (!owner?.userId) return null;
+		const access = await readPepperAccess(tx, owner.userId, params.dinozId);
+		if (!access?.presented || !access.available) return null;
+	}
 	return finalizeMissionProgress(tx, {
 		dinozId: params.dinozId,
 		missionKey: activeMission.savedMission.missionKey,
@@ -148,6 +158,7 @@ export async function advanceDinozMissionOnTalk(
 	if (!activeMission || !activeMission.currentGoal) {
 		return null;
 	}
+	if (isPepperMission(activeMission.savedMission.missionKey)) return null;
 	const goal = activeMission.currentGoal;
 	if (goal.type !== 'TALK') {
 		return null;
@@ -175,6 +186,7 @@ export async function advanceDinozMissionOnAction(
 	if (!activeMission || !activeMission.currentGoal) {
 		return null;
 	}
+	if (isPepperMission(activeMission.savedMission.missionKey)) return null;
 	const goal = activeMission.currentGoal;
 	if (goal.type !== 'ACTION') {
 		return null;
@@ -275,6 +287,7 @@ export async function advanceGroupDinozMissionsOnFightWon(
 		defeatedMonsterKeys: MonsterKey[];
 		place?: number | null;
 		zone?: MapZone | null;
+		transactionalLogs?: boolean;
 	}
 ): Promise<NonNullable<MissionProgressResult>[]> {
 	if (params.defeatedMonsterKeys.length === 0) {
@@ -336,7 +349,8 @@ export async function advanceGroupDinozMissionsOnFightWon(
 			missionKey: candidate.activeMission.savedMission.missionKey,
 			nextProgression: candidate.activeMission.savedMission.progression + (goalCompleted ? 1 : 0),
 			nextTracking: goalCompleted ? 0 : candidate.tracking,
-			definition: candidate.activeMission.definition
+			definition: candidate.activeMission.definition,
+			transactionalLogs: params.transactionalLogs
 		});
 		if (result) {
 			results.push(result);

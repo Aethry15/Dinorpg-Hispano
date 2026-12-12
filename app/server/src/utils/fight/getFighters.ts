@@ -24,7 +24,12 @@ import { Monster, monsterList } from '@dinorpg/core/models/monster/monsterList.j
 import { PlacesByMap } from '@dinorpg/core/models/place/placeListv2.js';
 import { AssaultElement, getAssaultStat } from '@dinorpg/core/models/skills/getAssaultStats.js';
 import { DefenseElement, getDefenseStat } from '@dinorpg/core/models/skills/getDefenseStats.js';
-import { BaseSpecialStats, getSpecialStat, SpecialStat } from '@dinorpg/core/models/skills/getSpecialStats.js';
+import {
+	BaseSpecialStats,
+	getEffectiveArmor,
+	getSpecialStat,
+	SpecialStat
+} from '@dinorpg/core/models/skills/getSpecialStats.js';
 import { Skill, skillList } from '@dinorpg/core/models/skills/skillList.js';
 import { TIME_BASE, TIME_FACTOR } from '@dinorpg/core/utils/fightConstants.js';
 
@@ -52,7 +57,7 @@ export const initializeDinoz = (
 	teamIndex: number,
 	dinoz: DinozToGetFighter,
 	place: PlaceEnum,
-	bossFight: boolean,
+	captureAllowed: boolean,
 	random: SeededRandom
 ) => {
 	// Build list of items with details
@@ -74,23 +79,20 @@ export const initializeDinoz = (
 	});
 
 	// Build list of skills with details
-	const skills = dinoz.skills.map(skill => {
-		const skillDetails = skillList[skill.skillId as Skill];
+	const skills = dinoz.skills
+		.filter(skill => captureAllowed || skill.skillId !== Skill.CATCH)
+		.map(skill => {
+			const skillDetails = skillList[skill.skillId as Skill];
 
-		if (!skillDetails) {
-			throw new Error(`Skill ${skill.skillId} not found`);
-		}
+			if (!skillDetails) {
+				throw new Error(`Skill ${skill.skillId} not found`);
+			}
 
-		return { ...skillDetails };
-	});
+			return { ...skillDetails };
+		});
 
 	// Statuses
 	const dinozStatus = dinoz.status.map(status => status.statusId as DinozStatusId);
-
-	// Ignore CATCHING_GLOVE if this is a boss fight
-	if (bossFight && dinozStatus.includes(DinozStatusId.CATCHING_GLOVE)) {
-		dinozStatus.splice(dinozStatus.indexOf(DinozStatusId.CATCHING_GLOVE), 1);
-	}
 
 	const dinozWithItems = {
 		...dinoz,
@@ -148,8 +150,12 @@ export const initializeDinoz = (
 					getSpecialStat(dinozWithItems, dinozStatus, skills, SpecialStat.ENERGY_RECOVERY)?.value ??
 					BaseSpecialStats[SpecialStat.ENERGY_RECOVERY],
 				[SpecialStat.ARMOR]:
-					getSpecialStat(dinozWithItems, dinozStatus, skills, SpecialStat.ARMOR)?.value ??
-					BaseSpecialStats[SpecialStat.ARMOR],
+					getSpecialStat(
+						dinozWithItems,
+						dinozStatus.filter(status => status !== DinozStatusId.CUSCOUZ_MALEDICTION),
+						skills,
+						SpecialStat.ARMOR
+					)?.value ?? BaseSpecialStats[SpecialStat.ARMOR],
 				[SpecialStat.ARMOR_BREAK]:
 					getSpecialStat(dinozWithItems, dinozStatus, skills, SpecialStat.ARMOR_BREAK)?.value ??
 					BaseSpecialStats[SpecialStat.ARMOR_BREAK],
@@ -244,6 +250,14 @@ export const initializeDinoz = (
 
 	handleSkills(random, team, fighter, place);
 	handleDinozStatuses(fighter, dinozStatus);
+	if (captureAllowed) {
+		let catchSkill = fighter.skills.find(skill => skill.id === Skill.CATCH);
+		if (!catchSkill && dinozStatus.includes(DinozStatusId.CATCHING_GLOVE)) {
+			catchSkill = { ...skillList[Skill.CATCH] };
+			fighter.skills.push(catchSkill);
+		}
+		if (catchSkill) catchSkill.probability = [5, 3, 1][dinoz.catches.filter(caught => caught.hp > 0).length] ?? 0;
+	}
 
 	// Order skills by priority, random if equal
 	fighter.skills.sort((a, b) => {
@@ -355,6 +369,7 @@ export const cloneDinoz = (dinoz: DetailedFighter, fightData: DetailedFight, pre
 		costume: undefined,
 		invocations: 0,
 		initiallyCursed: false,
+		hasCuscozMalediction: dinoz.hasCuscozMalediction,
 		permanentStatusGained: [],
 		// Copy also special passives from original dinoz
 		perception: dinoz.perception,
@@ -468,11 +483,12 @@ export const initializeMonster = (
 	const fighter: DetailedFighter = {
 		id: -memory.existingMonsters,
 		userId: null,
-		display: monster.display ?? '',
+	display: monster.display ?? '',
 		dark: monster.dark,
 		size: monster.size,
 		entrance: monster.entrance,
 		name: monster.name,
+		monsterId: monster.id,
 		level: monster.level,
 		type: is_reinforcement ? FighterType.REINFORCEMENT : monster.boss ? FighterType.BOSS : FighterType.MONSTER,
 		attacker: teamIndex === 0,
@@ -695,14 +711,11 @@ const handleDinozStatuses = (fighter: DetailedFighter, statuses: DinozStatusId[]
 	);
 
 	if (fighterHas[DinozStatusId.CUSCOUZ_MALEDICTION]) {
+		fighter.hasCuscozMalediction = true;
 		fighter.costume = {
 			skin: monsterList.FRUTOX_DEFENDER,
 			breakable: false
 		};
-	}
-
-	if (fighterHas[DinozStatusId.CATCHING_GLOVE]) {
-		fighter.skills.push({ ...skillList[Skill.CATCH] });
 	}
 };
 
@@ -955,7 +968,13 @@ const applyGlobalDefenseBonus = (fighter: DetailedFighter, element: ElementType,
 	fighter.stats.defense[elementWheel[(elementWheel.indexOf(element) + 4) % elementWheel.length]] += 0.5 * bonus;
 };
 
-const getFighters = (team1: Team, team2: Team, place: PlaceEnum, random: SeededRandom): DetailedFighter[] => {
+const getFighters = (
+	team1: Team,
+	team2: Team,
+	place: PlaceEnum,
+	random: SeededRandom,
+	canUseCapture: boolean
+): DetailedFighter[] => {
 	const fighters: DetailedFighter[] = [];
 
 	const memory = {
@@ -964,7 +983,7 @@ const getFighters = (team1: Team, team2: Team, place: PlaceEnum, random: SeededR
 		wormCalls: 0
 	};
 
-	const bossFight = team2.monsterList.some(monster => monster.boss);
+	const captureAllowed = canUseCapture && !(team1.dinozList.length && team2.dinozList.length);
 
 	[team1, team2].forEach((team, index) => {
 		const { dinozList, monsterList: monsters } = team;
@@ -972,23 +991,15 @@ const getFighters = (team1: Team, team2: Team, place: PlaceEnum, random: SeededR
 		// Dinoz
 		fighters.push(
 			...dinozList.map(dinoz => {
-				const fighter = initializeDinoz(team, index, dinoz, place, bossFight, random);
+				const fighter = initializeDinoz(team, index, dinoz, place, captureAllowed, random);
+				if (!captureAllowed) return fighter;
 
-				// Catches
-				for (let i = 0; i < dinoz.catches.length; i++) {
-					// Limit to 3 catches
-					if (i > 2) break;
-
-					const dinozCatch = dinoz.catches[i];
-					const probabilities = [3, 1, 1, 1];
-					const catchSkill = fighter.skills.find(skill => skill.id === Skill.CATCH);
-
-					if (!catchSkill) {
-						throw new Error(`Dinoz ${dinoz.id} has no catch skill`);
-					}
-
-					// Adjust catch probability
-					catchSkill.probability = probabilities[i];
+				// Select a partial shuffle of the persistent roster without changing its rows or order.
+				const pool = dinoz.catches.filter(caught => caught.hp > 0).sort((a, b) => a.id - b.id);
+				for (let i = 0; i < Math.min(pool.length, 3); i++) {
+					const selected = randomBetweenSeeded(random, i, pool.length - 1);
+					[pool[i], pool[selected]] = [pool[selected], pool[i]];
+					const dinozCatch = pool[i];
 
 					const monster = initializeMonster(
 						memory,
@@ -1113,7 +1124,7 @@ export const getFighterSuperEvasion = (fighter: DetailedFighter) => {
  * @returns {number} Returns the armor of the fighter between 0 an 0.9.
  */
 export const getFighterArmor = (fighter: DetailedFighter) => {
-	return Math.min(0.9, Math.max(0, fighter.stats.special.armor - 1));
+	return getEffectiveArmor(fighter.stats.special.armor, fighter.hasCuscozMalediction);
 };
 
 /**

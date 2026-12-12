@@ -1,8 +1,9 @@
 import type { MtSceneFeature } from '@dinorpg/core/models/dungeon/dungeon.scene.js';
-import type { MtDungeonSession } from '@dinorpg/core/models/dungeon/dungeon.session.js';
 
-type DungeonPosition = Pick<MtDungeonSession, 'mapId' | 'position'>;
-type DungeonState = Pick<MtDungeonSession, 'mapId' | 'position' | 'pending'>;
+import type { MtDungeonPublicSession } from '../../services/mtDungeon.service.js';
+
+type DungeonPosition = Pick<MtDungeonPublicSession, 'mapId' | 'position'>;
+type DungeonState = Pick<MtDungeonPublicSession, 'mapId' | 'position' | 'pending'>;
 
 export function shouldShowMtDungeonHealNotice(
 	previous: DungeonPosition,

@@ -51,16 +51,15 @@
 							}"
 							alt="leader"
 						/>
-						<template v-for="_ in dinoz.remaining" :key="_">
-							<img
-								:src="getImgURL('icons', `small_hourglass`)"
-								v-tippy="{
-									content: formatContent($t('dinoz.hud.remainingActions')),
-									theme: 'small'
-								}"
-								alt="actions"
-							/>
-						</template>
+						<img
+							v-if="dinoz.remaining > 0"
+							:src="getImgURL('icons', `small_hourglass`)"
+							v-tippy="{
+								content: formatContent($t('dinoz.hud.remainingActions')),
+								theme: 'small'
+							}"
+							alt="actions"
+						/>
 						<img
 							v-if="dinoz.experience >= dinoz.maxExperience && dinoz.maxExperience !== 0"
 							:src="getImgURL('icons', 'small_lup')"

@@ -4,7 +4,7 @@ Cuando un **combate** termina, tu Dino puede haber perdido **puntos de vida**. C
 
 Ve a la sección **Inventario** desde la ficha de tu Dino para ver la lista de objetos que posees y que puedes usar. Por ejemplo, una **Nube-Hamburguesa** le dará 10 puntos de vida a tu Dino.
 
-![Se Soigner](asset://guide/heal)
+![Curación](asset://guide/heal)
 
 ## Descansar
 

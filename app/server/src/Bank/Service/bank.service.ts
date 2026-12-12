@@ -1,34 +1,19 @@
 import type { FastifyReply, FastifyRequest } from 'fastify';
 
-import { convertTreasureTicketsToGold, getBankExchangeRate } from '../Controller/bank.controller.js';
+import { bankPrices, exchangeTreasureTickets } from '../Controller/bank.controller.js';
 
-type ConvertTreasureTicketsBody = {
-	quantity: number;
-};
+type ExchangeRequest = FastifyRequest<{ Body: { quantity: number; operationId: string } }>;
 
-export async function getBankExchangeRateController(_req: FastifyRequest, reply: FastifyReply) {
-	const rate = await getBankExchangeRate();
-	return reply.send(rate);
+export function getBankExchangeRateController(_req: FastifyRequest, reply: FastifyReply) {
+	return reply.send(bankPrices);
 }
 
-export async function convertTreasureTicketsController(
-	req: FastifyRequest<{ Body: ConvertTreasureTicketsBody }>,
-	reply: FastifyReply
-) {
-	const userId = req.user?.id;
-	if (!userId) {
-		return reply.status(401).send({ error: 'Unauthorized' });
-	}
-	const result = await convertTreasureTicketsToGold(userId, req.body.quantity);
-	req.log.info(
-		{
-			category: 'economy',
-			action: 'bank_tickets_converted',
-			userId,
-			quantity: req.body.quantity,
-			requestId: req.id
-		},
-		'Bank treasure tickets converted'
-	);
-	return reply.send(result);
+function exchange(direction: 'BUY' | 'REDEEM') {
+	return async (req: ExchangeRequest, reply: FastifyReply) => {
+		const result = await exchangeTreasureTickets(req.user.id, req.body.operationId, direction, req.body.quantity);
+		return reply.header('Cache-Control', 'private, no-store').send(result);
+	};
 }
+
+export const buyTreasureTicketsController = exchange('BUY');
+export const convertTreasureTicketsController = exchange('REDEEM');

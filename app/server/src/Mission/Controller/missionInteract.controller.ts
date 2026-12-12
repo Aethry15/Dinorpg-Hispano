@@ -1,6 +1,7 @@
 import { ingredientList } from '@dinorpg/core/models/ingredients/ingredientList.js';
 import { itemList } from '@dinorpg/core/models/items/itemList.js';
 import { missionList } from '@dinorpg/core/models/missions/data/index.js';
+import { isPepperMission } from '@dinorpg/core/models/missions/data/pepper.missions.js';
 import type { MissionDefinition } from '@dinorpg/core/models/missions/mission.js';
 import type {
 	MissionGoal,
@@ -11,15 +12,18 @@ import type {
 import type {
 	CompleteMissionInteractionInput,
 	MissionInteractionCompleteResponse,
-	MissionInteractionStartResponse
+	MissionInteractionStartResponse,
+	PepperMissionStep
 } from '@dinorpg/core/models/missions/missionInteraction.js';
 import { ExpectedError } from '@dinorpg/core/models/utils/expectedError.js';
 
 import type { Prisma } from '../../../../prisma/index.js';
 import { processMissionFight } from '../../Fight/Service/processMissionFight.service.js';
 import { prisma } from '../../prisma.js';
+import { recordMonislTrainingMilestoneTx } from '../../Scenario/Service/monislTrainingMilestone.service.js';
 import { removeMoneyTx, removeTreasureTicketTx } from '../../User/Controller/money.controller.js';
 import { applyMissionRewards } from './mission.rewards.js';
+import { assertPepperAccess, readPepperAccess } from './pepperMission.access.js';
 
 type MissionStateRow = {
 	id: number;
@@ -156,8 +160,12 @@ async function consumeMissionMoneyGoal(tx: Prisma.TransactionClient, userId: str
 	}
 }
 
-async function getActiveMissionState(userId: string, dinozId: number): Promise<ActiveMissionState | null> {
-	const missionState = await prisma.dinozMissions.findFirst({
+async function getActiveMissionState(
+	userId: string,
+	dinozId: number,
+	db: Prisma.TransactionClient = prisma
+): Promise<ActiveMissionState | null> {
+	const missionState = await db.dinozMissions.findFirst({
 		where: {
 			dinozId,
 			isCompleted: false,
@@ -225,10 +233,13 @@ function assertMissionGoalCanBeUsedAtPlace(goal: MissionGoal, placeId: number) {
 async function advanceMissionStateOnceTx(
 	tx: Prisma.TransactionClient,
 	currentMission: ActiveMissionState,
-	dinozId: number
+	dinozId: number,
+	pepperUserId?: string
 ): Promise<MissionInteractionCompleteResponse> {
 	const nextProgression = currentMission.state.progression + 1;
 	const isCompleted = nextProgression >= currentMission.definition.goals.length;
+	const completesPepperTraining =
+		pepperUserId !== undefined && isCompleted && currentMission.definition.key === 'mcapt5';
 	const updated = await tx.dinozMissions.updateMany({
 		where: {
 			id: currentMission.state.id,
@@ -238,7 +249,8 @@ async function advanceMissionStateOnceTx(
 		data: {
 			progression: nextProgression,
 			tracking: 0,
-			isCompleted
+			isCompleted,
+			...(completesPepperTraining ? { state: { pepperCompletedBy: pepperUserId } } : {})
 		}
 	});
 	if (updated.count !== 1) {
@@ -247,8 +259,10 @@ async function advanceMissionStateOnceTx(
 	if (isCompleted) {
 		await applyMissionRewards(tx, {
 			dinozId,
-			definition: currentMission.definition
+			definition: currentMission.definition,
+			transactionalLogs: pepperUserId !== undefined
 		});
+		if (completesPepperTraining) await recordMonislTrainingMilestoneTx(tx, pepperUserId, new Date());
 	}
 	return {
 		ok: true,
@@ -271,14 +285,66 @@ function advanceMissionStateOnce(currentMission: ActiveMissionState, dinozId: nu
 export async function startMissionInteraction(
 	userId: string,
 	dinozId: number,
-	autoReequip?: boolean
+	autoReequip?: boolean,
+	tx?: Prisma.TransactionClient,
+	operationId?: string
 ): Promise<MissionInteractionStartResponse> {
-	const currentMission = await getActiveMissionState(userId, dinozId);
+	const replay = tx && operationId && (await tx.pepperMissionReceipt.findUnique({ where: { operationId } }));
+	if (replay && tx) {
+		const access = await readPepperAccess(tx, userId, dinozId);
+		if (
+			!access?.presented ||
+			replay.userId !== userId ||
+			replay.dinozId !== dinozId ||
+			replay.action !== 'fight' ||
+			replay.autoReequip !== !!autoReequip
+		)
+			throw invalidPepperStep();
+		return replay.result as unknown as MissionInteractionStartResponse;
+	}
+	const currentMission = await getActiveMissionState(userId, dinozId, tx);
 	if (!currentMission) {
 		throw new ExpectedError('No active mission for this dinoz.');
 	}
 	const goal = currentMission.goal;
 	assertMissionGoalCanBeUsedAtPlace(goal, currentMission.state.dinozPlaceId);
+	if (isPepperMission(currentMission.definition.key)) {
+		if (!tx || !operationId) throw invalidPepperStep();
+		await assertPepperAccess(tx, userId, dinozId, { mission: currentMission.definition.key });
+		const { id: missionId, missionKey, progression } = currentMission.state;
+		const pepperStep = { operationId, missionId, missionKey, progression };
+		if (goal.type === 'FIGHT_ACTION') {
+			const fight = await processMissionFight(
+				{
+					userId,
+					dinozId,
+					goal,
+					autoReequip,
+					disableCapture: missionKey === 'mcapt4'
+				},
+				tx
+			);
+			const missionCompletion = fight.result
+				? await advanceMissionStateOnceTx(tx, currentMission, dinozId, userId)
+				: null;
+			const response = { mode: 'fight', goalType: 'FIGHT_ACTION', fight: { ...fight, missionCompletion } } as const;
+			await savePepperReceipt(tx, userId, dinozId, pepperStep, 'fight', !!autoReequip, response);
+			return response;
+		}
+		const response = await describeMissionInteraction(currentMission, userId, dinozId, autoReequip);
+		if (response.mode !== 'modal') throw invalidPepperStep();
+		return { ...response, pepperStep };
+	}
+	return describeMissionInteraction(currentMission, userId, dinozId, autoReequip);
+}
+
+async function describeMissionInteraction(
+	currentMission: ActiveMissionState,
+	userId: string,
+	dinozId: number,
+	autoReequip?: boolean
+): Promise<MissionInteractionStartResponse> {
+	const { goal } = currentMission;
 	switch (goal.type) {
 		case 'TALK': {
 			if (goal.display === 'dialog') {
@@ -380,14 +446,47 @@ export async function startMissionInteraction(
 }
 
 export async function completeMissionInteraction(
-	input: CompleteMissionInteractionInput
+	input: CompleteMissionInteractionInput,
+	gameplayTx?: Prisma.TransactionClient
 ): Promise<MissionInteractionCompleteResponse> {
-	return prisma.$transaction(async tx => {
-		const currentMission = await getActiveMissionState(input.userId, input.dinozId);
+	const complete = async (tx: Prisma.TransactionClient) => {
+		const { userId, dinozId, pepperStep } = input;
+		const replay =
+			pepperStep && (await tx.pepperMissionReceipt.findUnique({ where: { operationId: pepperStep.operationId } }));
+		if (replay) {
+			const access = await readPepperAccess(tx, userId, dinozId);
+			if (
+				!access?.presented ||
+				replay.userId !== userId ||
+				replay.dinozId !== dinozId ||
+				replay.action !== 'manual' ||
+				replay.missionKey !== pepperStep.missionKey ||
+				replay.progression !== pepperStep.progression ||
+				replay.missionId !== pepperStep.missionId ||
+				input.trigger !== 'manual'
+			)
+				throw invalidPepperStep();
+			return replay.result as unknown as MissionInteractionCompleteResponse;
+		}
+		const currentMission = await getActiveMissionState(userId, dinozId, tx);
 		if (!currentMission) {
 			throw new ExpectedError('No active mission for this dinoz.');
 		}
 		const goal = currentMission.goal;
+		const pepper = isPepperMission(currentMission.definition.key);
+		if (pepper) {
+			if (
+				!gameplayTx ||
+				!pepperStep ||
+				pepperStep.missionId !== currentMission.state.id ||
+				pepperStep.missionKey !== currentMission.state.missionKey ||
+				pepperStep.progression !== currentMission.state.progression
+			)
+				throw invalidPepperStep();
+			await assertPepperAccess(tx, userId, dinozId, { mission: currentMission.definition.key });
+		} else if (pepperStep) {
+			throw invalidPepperStep();
+		}
 		assertMissionGoalCanBeUsedAtPlace(goal, currentMission.state.dinozPlaceId);
 		switch (input.trigger) {
 			case 'manual':
@@ -414,6 +513,38 @@ export async function completeMissionInteraction(
 			case 'fight_victory':
 				throw new ExpectedError('fight_victory is deprecated. Fight goals are completed by the fight result.');
 		}
-		return advanceMissionStateOnceTx(tx, currentMission, input.dinozId);
+		const response = await advanceMissionStateOnceTx(tx, currentMission, dinozId, pepper ? userId : undefined);
+		if (pepperStep) await savePepperReceipt(tx, userId, dinozId, pepperStep, 'manual', false, response);
+		return response;
+	};
+	return gameplayTx ? complete(gameplayTx) : prisma.$transaction(complete);
+}
+
+function invalidPepperStep() {
+	return new ExpectedError('dialogNotAvailable', { statusCode: 409 });
+}
+
+async function savePepperReceipt(
+	tx: Prisma.TransactionClient,
+	userId: string,
+	dinozId: number,
+	step: PepperMissionStep,
+	action: 'fight' | 'manual',
+	autoReequip: boolean,
+	response: MissionInteractionStartResponse | MissionInteractionCompleteResponse
+) {
+	const saved = await tx.pepperMissionReceipt.createMany({
+		data: [
+			{
+				...step,
+				userId,
+				dinozId,
+				action,
+				autoReequip,
+				result: JSON.parse(JSON.stringify(response)) as Prisma.InputJsonObject
+			}
+		],
+		skipDuplicates: true
 	});
+	if (saved.count !== 1) throw invalidPepperStep();
 }

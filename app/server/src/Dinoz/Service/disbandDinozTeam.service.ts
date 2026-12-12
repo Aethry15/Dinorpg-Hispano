@@ -1,35 +1,30 @@
 import { ExpectedError } from '@dinorpg/core/models/utils/expectedError.js';
 import { FastifyReply, FastifyRequest } from 'fastify';
 
-import { ownsDinoz } from '../../User/Controller/ownsDinoz.controller.js';
-import { getFollowingDinoz } from '../Controller/getFollowingDinoz.controller.js';
-import { updateDinoz } from '../Controller/updateDinoz.controller.js';
+import { assertNoActiveMtDungeon } from '../../Dungeon/mtDungeonMembership.js';
+import { withDinozGroupGameplayLocks } from './groupGameplayLock.helper.js';
 
 type Params = {
 	id: string;
 };
 
 export async function disband(req: FastifyRequest<{ Params: Params }>, _reply: FastifyReply) {
-	const authed = req.user;
-	const dinozId = +req.params.id;
-	// Check if the player owns the dinoz
-	if (!(await ownsDinoz(authed.id, dinozId))) {
-		throw new ExpectedError('dinozDoesNotBelongToUser', {
-			params: {
-				dinozId,
-				userId: authed.id
-			}
+	const userId = req.user.id;
+	const dinozId = Number(req.params.id);
+	await withDinozGroupGameplayLocks(userId, dinozId, async tx => {
+		const dinoz = await tx.dinoz.findUnique({
+			where: { id: dinozId },
+			select: { id: true, userId: true, followers: { select: { id: true, userId: true } } }
 		});
-	}
-	const dinoz = await getFollowingDinoz(dinozId);
-	if (!dinoz) {
-		throw new ExpectedError('dinozNotFound', {
-			params: {
-				dinozId
-			}
+		if (!dinoz || dinoz.userId !== userId) {
+			throw new ExpectedError('dinozDoesNotBelongToUser', { params: { dinozId, userId } });
+		}
+		if (dinoz.followers.length === 0) return;
+		await assertNoActiveMtDungeon(userId, [dinozId], tx);
+		const detached = await tx.dinoz.updateMany({
+			where: { id: { in: dinoz.followers.map(follower => follower.id) }, leaderId: dinozId },
+			data: { leaderId: null }
 		});
-	}
-	for (const d of dinoz.followers) {
-		await updateDinoz(d.id, { leader: { disconnect: true } });
-	}
+		if (detached.count !== dinoz.followers.length) throw new ExpectedError('invalidDinozState');
+	});
 }

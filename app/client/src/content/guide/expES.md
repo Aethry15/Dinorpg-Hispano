@@ -4,7 +4,7 @@ Al final de cada combate, tu Dino ganará **puntos de experiencia** :xp:. Cuando
 
 Entonces, un **elemento** será elegido al azar y el valor de este elemento aumentará. A continuación se muestra un ejemplo:
 
-![L'Expérience](asset://guide/exp)
+![Experiencia](asset://guide/exp)
 
 ## Competencias
 

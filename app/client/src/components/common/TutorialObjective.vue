@@ -16,7 +16,7 @@
 						v-if="objective.id === 'end'"
 						type="button"
 						class="button tutorial-objective__finish"
-						:disabled="finishing"
+						:disabled="finishing || confirmSkip"
 						@click="finishTutorial"
 					>
 						{{ t('tutorial.finish') }}
@@ -32,6 +32,23 @@
 			<img :src="getImgURL('icons', 'small_delete')" alt="" />
 		</button>
 	</section>
+	<div v-if="tutorialStore.tutorial && !tutorialStore.tutorial.completed" class="tutorial-skip">
+		<template v-if="confirmSkip">
+			<p>{{ t('tutorial.skipConfirm') }}</p>
+			<div class="tutorial-skip__actions">
+				<button type="button" class="button" :disabled="skipping" @click="skipTutorial">
+					{{ t('tutorial.skip') }}
+				</button>
+				<button type="button" class="button" :disabled="skipping" @click="cancelSkip">
+					{{ t('tutorial.skipCancel') }}
+				</button>
+			</div>
+			<p v-if="skipFailed" role="alert">{{ t('tutorial.skipFailed') }}</p>
+		</template>
+		<button v-else type="button" class="tutorial-skip__link" :disabled="finishing" @click="confirmSkip = true">
+			{{ t('tutorial.skip') }}
+		</button>
+	</div>
 </template>
 
 <script setup lang="ts">
@@ -50,10 +67,32 @@ const uStore = userStore();
 const objective = computed(() => tutorialStore.currentObjective);
 
 const finishing = ref(false);
+const confirmSkip = ref(false);
+const skipping = ref(false);
+const skipFailed = ref(false);
 
 onMounted(() => {
 	void tutorialStore.load();
 });
+
+function cancelSkip() {
+	confirmSkip.value = false;
+	skipFailed.value = false;
+}
+
+async function skipTutorial() {
+	if (skipping.value) return;
+	skipping.value = true;
+	skipFailed.value = false;
+	try {
+		await tutorialStore.skip();
+		cancelSkip();
+	} catch {
+		skipFailed.value = true;
+	} finally {
+		skipping.value = false;
+	}
+}
 
 async function finishTutorial(): Promise<void> {
 	if (finishing.value || objective.value?.id !== 'end') {
@@ -144,5 +183,29 @@ async function finishTutorial(): Promise<void> {
 .tutorial-objective__close img {
 	width: 12px;
 	height: 12px;
+}
+.tutorial-skip {
+	align-self: flex-end;
+	max-width: 100%;
+	margin: 0 0.5rem 0.6rem;
+	color: #622914;
+	font-size: 0.875rem;
+}
+.tutorial-skip p {
+	margin: 0.25rem 0;
+}
+.tutorial-skip__actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.5rem;
+}
+.tutorial-skip__link {
+	padding: 0.3rem 0.45rem;
+	border: 0;
+	background: transparent;
+	color: inherit;
+	font: inherit;
+	text-decoration: underline;
+	cursor: pointer;
 }
 </style>

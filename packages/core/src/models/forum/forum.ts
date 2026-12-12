@@ -68,6 +68,8 @@ export interface ForumMessageView {
 export interface ForumTopicViewResponse {
 	topic: ForumTopicSummary;
 	messages: ForumMessageView[];
+	playerModeration?: boolean;
+	gameAdministratorAuthorIds?: string[];
 	isSubscribed: boolean;
 	page: number;
 	pageCount: number;

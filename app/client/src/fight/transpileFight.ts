@@ -16,10 +16,11 @@ import { GroundEnum } from '@dinorpg/core/models/enums/GroundEnum.js';
 import { SkillVisualEffect } from '@dinorpg/core/models/enums/SkillVisualEffect.js';
 import type { FightText } from '@dinorpg/core/models/fight/fightDialog.js';
 import { FighterType } from '@dinorpg/core/models/fight/fighterType.js';
-import type { FighterRecap } from '@dinorpg/core/models/fight/fightResult.js';
+import type { FighterRecap, PublicFightOutcome } from '@dinorpg/core/models/fight/fightResult.js';
 import { FightStatus } from '@dinorpg/core/models/fight/fightStatus.js';
 import { type FightStep, LeaveAnimation } from '@dinorpg/core/models/fight/fightStep.js';
 import {
+	AuraFxType,
 	DamagesEffect,
 	DinoAction,
 	EntranceEffect,
@@ -32,7 +33,7 @@ import { itemList } from '@dinorpg/core/models/items/itemList.js';
 import { Boss, bossList } from '@dinorpg/core/models/monster/bossList.js';
 import { Monster, monsterList } from '@dinorpg/core/models/monster/monsterList.js';
 import { placeListv2 } from '@dinorpg/core/models/place/placeListv2.js';
-import { skillList } from '@dinorpg/core/models/skills/skillList.js';
+import { Skill, skillList } from '@dinorpg/core/models/skills/skillList.js';
 import {
 	BASE_ASSAULT_ENERGY_COST,
 	BASE_ENERGY_COST,
@@ -42,6 +43,12 @@ import {
 import type { TFunction } from './translateFightStep';
 
 const DINOZ_PREFIX = 'dinoz:';
+const legacyMonsterDisplays = new Map(
+	[Monster.VEGETOX_GUARD_2, Monster.DEMYOM_2].map(id => {
+		const monster = monsterList[id];
+		return [monster.name, monster.display] as const;
+	})
+);
 
 export function resolveFightingPlace(placeId: number, background?: string) {
 	const place = Object.values(placeListv2).find(p => p.placeId === placeId);
@@ -116,16 +123,19 @@ export function setFighterEnergy(fighter: FighterRecap, newEnergy: number) {
 }
 
 export function resolveMonsterName(monster: string, t: TFunction) {
-	return t(`fight.monster.${monster}`);
+	const key = `fight.monster.${monster}`;
+	const name = t(key);
+	return name && name !== key ? name : t('fight.monster.unknown');
 }
 
 export function resolveFighterSize(fighter: FighterRecap) {
+	// The renderer applies the historical exponent 0.65 to this normalized size.
 	if (fighter.costume) {
 		return fighter.costume.size ? fighter.costume.size / 100 : 1;
 	} else if (fighter.type === FighterType.DINOZ || fighter.type === FighterType.CLONE) {
 		return fighter.maxHp / 100;
 	} else {
-		return fighter.size ? fighter.size / 100 : 1;
+		return fighter.size ? fighter.size / 100 : isMinimouk(fighter.name) ? 0.5 : 1;
 	}
 }
 
@@ -141,15 +151,23 @@ function cleanDinozDisplay(displayValue: string): string {
 	return displayValue;
 }
 
-export function resolveFighterDisplay(fighter: FighterRecap): string {
-	let rawDisplay: string;
+function isMinimouk(name: string): boolean {
+	return name === 'minimo' || name === 'minim2';
+}
 
-	if (fighter.costume) {
-		rawDisplay = fighter.costume.display ?? fighter.costume.name;
-	} else {
-		rawDisplay = fighter.display ?? fighter.name;
+export function resolveMonsterDisplay(name: string, display?: string): string {
+	// Both original Minimouk definitions use the Mouktiz animation at half input size.
+	if (isMinimouk(name) && (!display || display === name || display === 'minimo')) {
+		return 'mosqui';
 	}
-	return cleanDinozDisplay(rawDisplay);
+	// Older receipts can carry an empty display or a species key that has a different animation.
+	const historicalDisplay = legacyMonsterDisplays.get(name);
+	return historicalDisplay && (!display || display === name) ? historicalDisplay : display || name;
+}
+
+export function resolveFighterDisplay(fighter: FighterRecap): string {
+	const appearance = fighter.costume ?? fighter;
+	return cleanDinozDisplay(resolveMonsterDisplay(appearance.name, appearance.display));
 }
 
 export function isFighterADinoz(fighter: FighterRecap) {
@@ -211,6 +229,117 @@ export function resolveStatus(status: FightStatus) {
 	}
 }
 
+const frutoxCostume = monsterList[Monster.FRUTOX_DEFENDER];
+const equippedCostumeDisplays = [Monster.VEGETOX_GUARD, Monster.GOBLIN].map(id => {
+	const costume = monsterList[id];
+	return resolveMonsterDisplay(costume.name, costume.display);
+});
+
+type VisualFighter = Extract<transpiled, { action: DinoAction.ADD }>['fighter'];
+
+// Skill targets carry values even when the installed renderer only animates an effect.
+const damagingSkillEffects = new Set([
+	SkillVisualEffect.FIREBALL,
+	SkillVisualEffect.BLOW,
+	SkillVisualEffect.LAVA,
+	SkillVisualEffect.METEOR,
+	SkillVisualEffect.VIGNE,
+	SkillVisualEffect.WATERCANON,
+	SkillVisualEffect.SHOWER,
+	SkillVisualEffect.LEVITRAY,
+	SkillVisualEffect.LIGHTNING,
+	SkillVisualEffect.CREPUSCULE,
+	SkillVisualEffect.MISTRAL,
+	SkillVisualEffect.TORNADE,
+	SkillVisualEffect.DISC,
+	SkillVisualEffect.ICE,
+	SkillVisualEffect.PROJECTILE,
+	SkillVisualEffect.TREMOR,
+	SkillVisualEffect.JUMPATTACK,
+	SkillVisualEffect.CHAINLIGHTNING,
+	SkillVisualEffect.CHARGE,
+	SkillVisualEffect.INVOC,
+	SkillVisualEffect.RAFALE,
+	SkillVisualEffect.DELUGE,
+	SkillVisualEffect.CORRUPTION,
+	SkillVisualEffect.DIVINE_LIGHT
+]);
+
+function skillLifeChange(step: Extract<transpiled, { action: DinoAction.SKILL }>, fid: number): number {
+	const amount = step.details.targets?.find(target => target.id === fid)?.life ?? 0;
+	if (step.skill === SkillVisualEffect.HEAL) return amount;
+	return damagingSkillEffects.has(step.skill) ? -amount : 0;
+}
+
+/** Restore the displayed values when the existing Escape + Add transition replaces a model. */
+function visibleFighterState(history: readonly transpiled[], fid: number) {
+	let fighter: VisualFighter | undefined;
+	let life = 0;
+	let dead = false;
+	let energy: number | undefined;
+	let maxEnergy: number | undefined;
+	const statuses = new Set<number>();
+
+	for (const action of history) {
+		if (action.action === DinoAction.ADD && action.fighter.fid === fid) {
+			fighter = action.fighter;
+			life = fighter.life;
+			dead = false;
+			energy = maxEnergy = undefined;
+			statuses.clear();
+		} else if (fighter) {
+			switch (action.action) {
+				case DinoAction.ESCAPE:
+					if (action.fid === fid) fighter = undefined;
+					break;
+				case DinoAction.DEAD:
+					if (action.fid === fid) {
+						dead = true;
+						statuses.clear();
+					}
+					break;
+				case DinoAction.DAMAGES:
+					if (action.tid === fid) life = Math.max(0, life - (action.damages ?? 0));
+					break;
+				case DinoAction.LOST:
+					if (action.fid === fid) life = Math.max(0, life - action.amount);
+					break;
+				case DinoAction.REGEN:
+					if (action.fid === fid) {
+						life += action.amount;
+						dead = false;
+					}
+					break;
+				case DinoAction.SKILL:
+					life = Math.max(0, life + skillLifeChange(action, fid));
+					break;
+				case DinoAction.STATUS:
+					if (action.fid === fid) statuses.add(action.status);
+					break;
+				case DinoAction.NOSTATUS:
+					if (action.fid === fid) statuses.delete(action.status);
+					break;
+				case DinoAction.ENERGY:
+					energy = action.fighters.find(target => target.fid === fid)?.energy ?? energy;
+					break;
+				case DinoAction.MAXENERGY:
+					maxEnergy = action.fighters.find(target => target.fid === fid)?.energy ?? maxEnergy;
+					break;
+			}
+		}
+	}
+	return fighter && !dead && life > 0 ? { fighter, life, energy, maxEnergy, statuses } : undefined;
+}
+
+function isFrutoxCostume(step: FightStep | undefined, fid: number) {
+	return (
+		step?.action === 'setCostume' &&
+		step.fighter.id === fid &&
+		step.fighter.type === FighterType.DINOZ &&
+		step.costume === frutoxCostume.name
+	);
+}
+
 function pushFightText(history: transpiled[], fightText: FightText | undefined, t: TFunction) {
 	if (!fightText) {
 		return;
@@ -236,11 +365,27 @@ export function transpileFight(
 	victory: boolean,
 	startText?: FightText,
 	endText?: FightText,
-	bothStand?: boolean
+	bothStand?: boolean,
+	outcome?: PublicFightOutcome
 ) {
 	const history: transpiled[] = [];
 	// Basic tracking of active fighters, this may not cover all cases.
 	const activeFighters: FighterRecap[] = [];
+	const withdrawnFighterIds = new Set<number>();
+	// The old CATCH step had the target in both fields and stored its final side in the fighter recap.
+	const legacyCaptureSides = new Map<number, boolean>();
+	for (const [i, step] of fight.entries()) {
+		const previous = fight[i - 1];
+		if (
+			step.action === 'hypnotize' &&
+			step.fighter.id === step.target.id &&
+			previous?.action === 'skillAnnounce' &&
+			previous.skill === Skill.CATCH &&
+			!legacyCaptureSides.has(step.target.id)
+		) {
+			legacyCaptureSides.set(step.target.id, !step.target.attacker);
+		}
+	}
 	// ID of the previous fighter that played a turn
 	let lastFighterId: number | undefined = undefined;
 	// ID of the fighter whose turn it is
@@ -297,7 +442,7 @@ export function transpileFight(
 								myFighter.type === FighterType.DINOZ || myFighter.type === FighterType.CLONE
 									? myFighter.name
 									: resolveMonsterName(myFighter.name, t),
-							side: myFighter.attacker,
+							side: legacyCaptureSides.get(myFighter.id) ?? myFighter.attacker,
 							scale: resolveFighterSize(myFighter),
 							fid: myFighter.id,
 							gfx: resolveFighterDisplay(myFighter),
@@ -353,7 +498,7 @@ export function transpileFight(
 								myFighter.type === FighterType.DINOZ || myFighter.type === FighterType.CLONE
 									? myFighter.name
 									: resolveMonsterName(myFighter.name, t),
-							side: myFighter.attacker,
+							side: legacyCaptureSides.get(myFighter.id) ?? myFighter.attacker,
 							scale: resolveFighterSize(myFighter),
 							fid: myFighter.id,
 							gfx: resolveFighterDisplay(myFighter),
@@ -390,6 +535,7 @@ export function transpileFight(
 					console.warn(`Cannot find fighter ${step.fid}`);
 					return;
 				}
+				withdrawnFighterIds.delete(step.fid);
 				activeFighters.push(myFighter);
 				history.push({
 					action: DinoAction.ADD,
@@ -402,13 +548,8 @@ export function transpileFight(
 							myFighter.type === FighterType.DINOZ || myFighter.type === FighterType.CLONE
 								? myFighter.name
 								: resolveMonsterName(myFighter.name, t),
-						side: myFighter.attacker,
-						scale:
-							myFighter.type === FighterType.DINOZ || myFighter.type === FighterType.CLONE
-								? myFighter.maxHp / 100
-								: myFighter.size
-									? myFighter.size / 100
-									: 1,
+						side: legacyCaptureSides.get(myFighter.id) ?? myFighter.attacker,
+						scale: resolveFighterSize(myFighter),
 						fid: myFighter.id,
 						gfx: resolveFighterDisplay(myFighter),
 						entrance: EntranceEffect.JUMP // Actual default is stand, but it's way less classy
@@ -451,6 +592,18 @@ export function transpileFight(
 				}
 				break;
 			case 'cursed':
+				if (
+					victory &&
+					isFrutoxCostume(fight[i + 1], step.fighter.id) &&
+					visibleFighterState(history, step.fighter.id)
+				) {
+					// Motion Twin's Demyom defeat uses _SFAura(fid, 0, 1): black lines.
+					history.push({
+						action: DinoAction.SKILL,
+						skill: SkillVisualEffect.AURA,
+						details: { fid: step.fighter.id, type: AuraFxType.Line, color: '0x000000' }
+					});
+				}
 				break;
 			case 'death':
 				myFighter = activeFighters.find(f => f.id === step.fighter.id);
@@ -497,17 +650,25 @@ export function transpileFight(
 				});
 				myFighter = undefined;
 				break;
-			case 'hypnotize':
+			case 'hypnotize': {
+				const previous = fight[i - 1];
+				const capturerId =
+					step.fighter.id === step.target.id && previous?.action === 'skillAnnounce' && previous.skill === Skill.CATCH
+						? previous.fid
+						: step.fighter.id;
 				history.push({
 					action: DinoAction.SKILL,
 					skill: SkillVisualEffect.HYPNOSE,
 					details: {
-						fid: step.fighter.id,
+						fid: capturerId,
 						targets: [{ id: step.target.id }]
 					}
 				});
 				break;
+			}
 			case 'heal':
+				// Post-fight healing is persisted, but a withdrawn fighter has no sprite to animate.
+				if (withdrawnFighterIds.has(step.fighter.id)) break;
 				history.push({
 					action: DinoAction.REGEN,
 					fid: step.fighter.id,
@@ -601,6 +762,7 @@ export function transpileFight(
 					action: DinoAction.ESCAPE,
 					fid: step.fighter.id
 				});
+				withdrawnFighterIds.add(step.fighter.id);
 				const fighterIndex = activeFighters.findIndex(fighter => fighter.id === step.fighter.id);
 				if (fighterIndex !== -1) {
 					activeFighters.splice(fighterIndex, 1);
@@ -716,8 +878,44 @@ export function transpileFight(
 					}
 				});
 				break;
-			case 'setCostume':
+			case 'setCostume': {
+				const fid = step.fighter.id;
+				if (!isFrutoxCostume(step, fid)) break;
+				const state = visibleFighterState(history, fid);
+				if (!state) break;
+				const previous = fight[i - 1];
+				if (previous?.action === 'cursed' && previous.fighter.id === fid && !victory) break;
+				const justLostCostume = previous?.action === 'loseCostume' && previous.fid === fid;
+				if (!justLostCostume && !state.fighter.dino && equippedCostumeDisplays.includes(state.fighter.gfx ?? '')) break;
+
+				const gfx = resolveMonsterDisplay(frutoxCostume.name, frutoxCostume.display);
+				if (state.fighter.gfx === gfx) break;
+				const life = justLostCostume ? previous.currentHp : state.life;
+				if (life <= 0) break;
+
+				history.push({ action: DinoAction.ESCAPE, fid });
+				history.push({
+					action: DinoAction.ADD,
+					fighter: {
+						...state.fighter,
+						dino: false,
+						life,
+						gfx,
+						scale: (frutoxCostume.size ?? 100) / 100,
+						entrance: EntranceEffect.STAND
+					}
+				});
+				if (state.maxEnergy !== undefined) {
+					history.push({ action: DinoAction.MAXENERGY, fighters: [{ fid, energy: state.maxEnergy }] });
+				}
+				if (state.energy !== undefined) {
+					history.push({ action: DinoAction.ENERGY, fighters: [{ fid, energy: state.energy }] });
+				}
+				for (const status of state.statuses) {
+					history.push({ action: DinoAction.STATUS, fid, status });
+				}
 				break;
+			}
 			case 'skillAnnounce':
 				myFighter = activeFighters.find(f => f.id === step.fid);
 				if (!myFighter) {
@@ -902,6 +1100,8 @@ export function transpileFight(
 				break;
 			}
 			case 'loseCostume':
+				// Consecutive costume instructions from a real break need only one replacement.
+				if (isFrutoxCostume(fight[i + 1], step.fid)) break;
 				myFighter = activeFighters.find(f => f.id === step.fid);
 				if (!myFighter) {
 					console.warn(`Cannot find fighter ${step.fid}`);
@@ -926,7 +1126,7 @@ export function transpileFight(
 						side: myFighter.attacker,
 						scale: resolveFighterSize(myFighter),
 						fid: myFighter.id,
-						gfx: myFighter.display,
+						gfx: resolveFighterDisplay(myFighter),
 						entrance: myFighter.entrance ?? EntranceEffect.RUN // Default to RUN for any post-start arrivals
 					}
 				});
@@ -939,6 +1139,8 @@ export function transpileFight(
 	}
 	if (endText && victory) {
 		pushFightText(history, endText, t);
+	} else if (outcome === 'tie' || outcome === 'timeout') {
+		history.push({ action: DinoAction.TEXT, message: t(`fight.outcome.${outcome}`) });
 	}
 	if (bothStand) {
 		history.push({

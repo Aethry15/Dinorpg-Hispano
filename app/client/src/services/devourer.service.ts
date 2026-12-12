@@ -1,25 +1,20 @@
 import { api } from '../utils/http';
 
-export interface DevourerDefenderDinoz {
+interface OwnedDevourerDefender {
 	id: number;
 	name: string;
 	level: number;
-	type: number;
-	apparence: string;
+	display: string;
 }
 
-export interface DevourerDefendersResponse {
-	defenders: {
-		userId: string;
-		username: string;
-		clanName: string | null;
-		dinozs: DevourerDefenderDinoz[];
-	} | null;
+export interface DevourerTerritoryResponse {
+	ownerName: string | null;
 	attacksLeft: number;
+	myDefenders?: OwnedDevourerDefender[];
 }
 
 export interface DevourerHistoryEntry {
-	id: string;
+	id?: string;
 	createdDate: string;
 	result: boolean;
 	leftUser: { id: string; name: string } | null;
@@ -32,8 +27,8 @@ export interface DevourerHistoryResponse {
 }
 
 export const DevourerService = {
-	getDefenders(placeId: number): Promise<DevourerDefendersResponse> {
-		return api.get<DevourerDefendersResponse>(`/devourer/${placeId}`);
+	getTerritory(placeId: number): Promise<DevourerTerritoryResponse> {
+		return api.get<DevourerTerritoryResponse>(`/devourer/${placeId}`);
 	},
 	getHistory(placeId: number, page: number = 1): Promise<DevourerHistoryResponse> {
 		return api.get<DevourerHistoryResponse>(`/devourer/${placeId}/history?page=${page}`);

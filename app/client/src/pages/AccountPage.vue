@@ -3,6 +3,11 @@
 	<div id="account_page" class="wrapper" v-if="dataLoaded && profile">
 		<div class="profile">
 			<ProfileCard :profile="profile" :isOwner="isOwner" @updated="onProfileUpdated" />
+			<div v-if="isOwner" class="settings-link">
+				<RouterLink :to="{ name: 'AccountSettings' }" class="button button--normal">
+					<span class="content">{{ $t('accountIdentity.settings') }}</span>
+				</RouterLink>
+			</div>
 		</div>
 		<div class="cards">
 			<GoalsCard :profileStats="profile.stats" :isOwner="isOwner" />
@@ -84,15 +89,15 @@ export default defineComponent({
 			this.dataLoaded = false;
 			const routeId = this.$route.params.id as string | undefined;
 			let profile: UserProfile;
-			if (routeId) {
-				profile = await UserService.getPublicProfile(routeId as string);
+			if (routeId && routeId !== this.uStore.id) {
+				profile = await UserService.getPublicProfile(routeId);
 			} else {
 				profile = await UserService.getMyProfile();
 			}
 			this.profile = profile;
 			//console.log(profile);
 			this.isOwner = this.profile.id === this.uStore.id;
-			userStore().setRewards(this.profile.rewards);
+			if (this.isOwner) this.uStore.setRewards(this.profile.rewards);
 			//console.log(this.profile.id);
 			//console.log(this.uStore.id);
 			//console.log(this.isOwner);
@@ -142,6 +147,11 @@ export default defineComponent({
 	max-height: max-content;
 	.profile {
 		margin-bottom: 10px;
+	}
+	.settings-link {
+		margin-top: 10px;
+		width: fit-content;
+		max-width: 100%;
 	}
 	.cards {
 		display: flex;

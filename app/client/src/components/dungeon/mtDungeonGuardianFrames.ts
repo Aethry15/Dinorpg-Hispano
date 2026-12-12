@@ -2,12 +2,12 @@
  * Original MT smonster stand frames rasterized by the legacy animation package,
  * then cropped consistently before being loaded into PixiJS 8.
  *
- * Every frame of a monster shares ONE alpha bounding box: animation registration
- * remains stable and the transparent 160x160 export margin no longer determines
- * the on-screen scale.
+ * Uncalibrated graphics share a single alpha crop across all frames. Calibrated
+ * graphics use the Flash registration point of the untrimmed export.
  */
-import { smonster } from '@eternaltwin/dinorpg_animations';
 import { Assets, type Texture } from 'pixi.js';
+
+import { loadAnimations } from '../../utils/animations';
 
 interface LegacyMonster {
 	collider: { width: number; height: number };
@@ -22,14 +22,58 @@ const PADDING = 2;
 const ALPHA_THRESHOLD = 8;
 const cache = new Map<string, Promise<readonly Texture[]>>();
 
-function rawStandFrames(gfx: string): Promise<readonly string[]> {
+// Motion Twin miniMonstres.fla, _p0 frames 242 and 258. Each box is gabari
+// transformed into that monster's own registration coordinates.
+const FLASH_BOXES = {
+	mosqui: { left: -23.822433, right: 19.217557, top: -39.008752, bottom: 4.435072 },
+	singmu: { left: -19.034662, right: 14.353912, top: -30.365979, bottom: 7.917909 }
+};
+type RegisteredGraphic = keyof typeof FLASH_BOXES;
+const TILE_SIZE = 40;
+// For these two exports 1.0.10 shifts the artwork and the shadow up by 7.7 units.
+const FLASH_ORIGIN_Y = FRAME_SIZE / 2 - 7.7;
+
+export function mtRegisteredGuardianGraphic(gfx: string, mapId?: string): RegisteredGraphic | undefined {
+	if (gfx === 'mosqui') return gfx;
+	if (gfx === 'singmu' && mapId === 'mquetz_0') return gfx;
+	// cuzbos references the singmu frame. View.hx fits the frame's box in
+	// exploration; the 500% size in monsters.xml belongs to combat.
+	if (gfx === 'cuzbos' && mapId === 'mcuzco_2') return 'singmu';
+	return undefined;
+}
+
+export function mtRegisteredGuardianPlacement(
+	gfx: RegisteredGraphic,
+	guardian: { x: number; y: number },
+	viewport: { ix: number; iy: number },
+	leaderX: number | undefined,
+	facingRight: boolean
+) {
+	const { left, right, top, bottom } = FLASH_BOXES[gfx];
+	// View.hx weights the upper Y bound by 0.8 when fitting the box.
+	const scale = Math.min(1, TILE_SIZE / 2 / Math.max(-left, right, -top * 0.8, bottom));
+	const flipped = guardian.x === leaderX ? !facingRight : leaderX !== undefined && guardian.x < leaderX;
+	return {
+		x: (guardian.x - viewport.ix + 0.5) * TILE_SIZE,
+		y: (guardian.y - viewport.iy + 0.6) * TILE_SIZE,
+		anchorX: 0.5,
+		anchorY: FLASH_ORIGIN_Y / FRAME_SIZE,
+		scaleX: flipped ? -scale : scale,
+		scaleY: scale,
+		// miniMonstres.fla plays the nested stand timeline at 40 fps.
+		animationSpeed: 40 / 60
+	};
+}
+
+async function rawStandFrames(gfx: string, registered: boolean): Promise<readonly string[]> {
+	const { smonster } = await loadAnimations();
 	return new Promise((resolve, reject) => {
 		let monster: LegacyMonster | undefined;
 		try {
 			monster = new smonster({ type: gfx, pflag: false, autoUpdate: false }) as unknown as LegacyMonster;
 			const width = Math.max(1, monster.collider.width);
 			const height = Math.max(1, monster.collider.height);
-			monster.scale.set(Math.min(1, 52 / width, 52 / height));
+			monster.scale.set(registered ? 1 : Math.min(1, 52 / width, 52 / height));
 			monster.toRawAnimation(
 				frames => {
 					try {
@@ -124,16 +168,18 @@ async function cropStandFrames(sources: readonly string[]): Promise<readonly str
 	});
 }
 
-export function loadMtDungeonGuardianFrames(gfx: string): Promise<readonly Texture[]> {
+export function loadMtDungeonGuardianFrames(gfx: string, mapId?: string): Promise<readonly Texture[]> {
 	if (!/^[a-z][a-z0-9]*$/.test(gfx)) return Promise.reject(new Error('Identifiant graphique MT invalide'));
-	const prior = cache.get(gfx);
+	const registered = mtRegisteredGuardianGraphic(gfx, mapId);
+	const key = registered ? `${registered}:registered` : gfx;
+	const prior = cache.get(key);
 	if (prior) return prior;
-	const pending = rawStandFrames(gfx)
-		.then(sources => cropStandFrames(sources))
+	const pending = rawStandFrames(registered ?? gfx, registered !== undefined)
+		.then(sources => (registered ? sources : cropStandFrames(sources)))
 		.then(sources => Promise.all(sources.map(src => Assets.load<Texture>(src))));
-	cache.set(gfx, pending);
+	cache.set(key, pending);
 	void pending.catch(() => {
-		if (cache.get(gfx) === pending) cache.delete(gfx);
+		if (cache.get(key) === pending) cache.delete(key);
 	});
 	return pending;
 }

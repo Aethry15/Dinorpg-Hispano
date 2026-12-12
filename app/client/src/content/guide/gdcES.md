@@ -6,7 +6,7 @@
 
 Cada Clan tiene un Tesoro que corresponde al valor de los ingredientes disponibles en el Clan.
 
-Para llenar el Tesoro del Clan, cada miembro puede donar todo o parte de sus ingredientes recolectados durante sus acciones de recolección. Desde la página de Ingredientes en el menú de la derecha, tendrás acceso a un botón para \"Donar al clan\".
+Para llenar el Tesoro del Clan, cada miembro puede donar todo o parte de sus ingredientes recolectados durante sus acciones de recolección. Desde la página de Ingredientes en el menú de la derecha, tendrás acceso a un botón para "Donar al clan".
 
 El tesoro tiene diferentes usos, aquí los tienes:
 
@@ -24,7 +24,7 @@ Si todos los defensores mueren durante una pelea o no hay más defensores, el ca
 
 Aquí hay un ejemplo de la pestaña Castillo:
 
-![La Guerre des Clans](asset://guide/castle)
+![Guerra de Clanes](asset://guide/castle)
 
 La página del Castillo resume lo siguiente:
 
@@ -47,7 +47,7 @@ Al destruir el castillo enemigo ganarás la guerra, mientras que, si tu castillo
 
 Aquí hay un ejemplo de un ataque a un castillo:
 
-![La Guerre des Clans](asset://guide/attack_castle)
+![Guerra de Clanes](asset://guide/attack_castle)
 
 ## La Defensa
 
@@ -57,7 +57,7 @@ El líder del Clan, así como los miembros con los derechos necesarios, podrán 
 
 Aquí hay un ejemplo de la defensa de un castillo:
 
-![La Guerre des Clans](asset://guide/def_castle)
+![Guerra de Clanes](asset://guide/def_castle)
 
 ## El Recaudador
 

@@ -133,25 +133,26 @@ export default defineComponent({
 
 <style lang="scss" scoped>
 .container {
-	width: 50%;
-	height: 100%;
-	display: flex;
-	justify-content: center;
-	align-items: center;
-	flex-wrap: wrap;
-	cursor: pointer;
+	--cell-size: clamp(23px, 8vw, 32px);
+	display: grid;
+	grid-template-columns: repeat(4, var(--cell-size));
+	place-content: center;
+	gap: 5px;
+	padding: 7px;
 }
 .box {
 	position: relative;
-	width: 30px;
-	height: 30px;
-	margin: 0.15em;
+	box-sizing: border-box;
+	display: grid;
+	place-items: center;
+	width: var(--cell-size);
+	height: var(--cell-size);
 	border: 2px solid #cb8354;
 	border-radius: 4px;
 	background: linear-gradient(180deg, #4f250d 0%, #a75532 10%, #cb8354 100%);
 	box-shadow: 1px 3px 1px #622c0d;
 	img {
-		margin-top: 5px;
+		max-width: 80%;
 	}
 }
 .active {
@@ -163,10 +164,7 @@ export default defineComponent({
 		display: block;
 		opacity: 1;
 		position: absolute;
-		top: -2px;
-		left: -2px;
-		width: 30px;
-		height: 30px;
+		inset: -2px;
 		border: 2px solid white;
 		border-radius: 4px;
 		box-shadow:

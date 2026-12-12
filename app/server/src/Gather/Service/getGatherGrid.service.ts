@@ -1,9 +1,11 @@
 import { defaultConditionKeyMaps } from '@dinorpg/core/models/conditions/defaultConditionKeyMaps.js';
+import { GatherType } from '@dinorpg/core/models/enums/GatherType.js';
 import { GatherPublicGrid } from '@dinorpg/core/models/gather/gatherPublicGrid.js';
 import { ExpectedError } from '@dinorpg/core/models/utils/expectedError.js';
 import { actualPlace } from '@dinorpg/core/utils/dinozUtils.js';
 import { FastifyReply, FastifyRequest } from 'fastify';
 
+import { isAnniversaryMonth } from '../../Events/Service/anniversaryCandles.service.js';
 import { buildConditionContext } from '../../utils/conditions/buildConditionContext.js';
 import { checkCondition } from '../../utils/conditions/checkCondition.js';
 import { getNumberOfGatheringTries } from '../../utils/dinoz/getNumberOfGatheringTries.js';
@@ -45,6 +47,9 @@ export async function getGatherGridHandler(
 		.find(entry => {
 			return String(entry.action).toLowerCase() === requestedGatherAction;
 		});
+	if (gather?.type === GatherType.ANNIV && !isAnniversaryMonth(new Date())) {
+		throw new ExpectedError('eventUnavailable');
+	}
 
 	if (!gather) {
 		throw new ExpectedError(`This type of grid doesn't exist`);

@@ -40,6 +40,9 @@ export const TutorialService = {
 	getCurrent(): Promise<TutorialResponse | null> {
 		return api.get('/tutorial/current');
 	},
+	skip(): Promise<TutorialResponse | null> {
+		return api.post('/tutorial/skip');
+	},
 	sendEvent(event: TutorialClientEvent): Promise<TutorialResponse | null> {
 		return api.post('/tutorial/event', {
 			event

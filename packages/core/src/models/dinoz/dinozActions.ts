@@ -42,6 +42,8 @@ export enum Action {
 	TICTAC = 'tictac',
 	IRMA = 'irma',
 	IRMAS = 'irmas',
+	IRMA5 = 'irma5',
+	IRMAS5 = 'irmas5',
 	ACTION = 'action',
 	CONGEL = 'congel',
 	STOP_CONGEL = 'stop_congel',
@@ -57,8 +59,14 @@ export enum Action {
 	BUILD_DOJO = 'build_dojo',
 	DUNGEON_ENTER = 'dungeon_enter',
 	DUNGEON = 'dungeon',
-	CLAN_ACTION = 'clan_action'
+	CLAN_ACTION = 'clan_action',
+	/** Chest of an NPC's mission list completed by the account: `prop` is the group, `label` the NPC's name. */
+	NPC_MISSION_CHEST = 'npc_mission_chest',
+	DEMON_SHOP = 'demon_shop'
 }
+
+/** Potions of the Bruja Lola used at once by the x5 option, per Dinoz. */
+export const IRMA_BATCH = 5;
 
 export interface ActionFiche {
 	name: Action | GatherType;
@@ -204,6 +212,14 @@ export const actionList: Readonly<Record<Action, ActionFiche>> = {
 		name: Action.IRMAS,
 		imgName: 'act_irmas'
 	},
+	[Action.IRMA5]: {
+		name: Action.IRMA5,
+		imgName: 'act_irma'
+	},
+	[Action.IRMAS5]: {
+		name: Action.IRMAS5,
+		imgName: 'act_irmas'
+	},
 	[Action.ACTION]: {
 		name: Action.ACTION,
 		imgName: 'act_action'
@@ -237,6 +253,14 @@ export const actionList: Readonly<Record<Action, ActionFiche>> = {
 	[Action.CEF]: {
 		name: Action.CEF,
 		imgName: 'act_train'
+	},
+	[Action.DEMON_SHOP]: {
+		name: Action.DEMON_SHOP,
+		imgName: 'act_treasure'
+	},
+	[Action.NPC_MISSION_CHEST]: {
+		name: Action.NPC_MISSION_CHEST,
+		imgName: 'act_treasure'
 	},
 	[Action.TOWER_ATTACK]: {
 		name: Action.TOWER_ATTACK,

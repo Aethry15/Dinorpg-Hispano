@@ -2,6 +2,8 @@ import { FightResult } from '../fight/fightResult.js';
 import type { MissionAvatarKey, MissionDialectKey, MissionKey, MissionNpcKey } from './missionKey.js';
 import type { MissionReward } from './missionReward.js';
 
+export type PepperMissionStep = { operationId: string; missionId: number; missionKey: string; progression: number };
+
 export type MissionInteractionStartResponse =
 	| {
 			mode: 'modal';
@@ -11,6 +13,7 @@ export type MissionInteractionStartResponse =
 			textKey?: string;
 			avatar?: MissionAvatarKey | null;
 			dialect?: MissionDialectKey | null;
+			pepperStep?: PepperMissionStep;
 	  }
 	| {
 			mode: 'dialog';
@@ -47,4 +50,5 @@ export type CompleteMissionInteractionInput = {
 	userId: string;
 	dinozId: number;
 	trigger: 'manual' | 'fight_victory';
+	pepperStep?: PepperMissionStep;
 };

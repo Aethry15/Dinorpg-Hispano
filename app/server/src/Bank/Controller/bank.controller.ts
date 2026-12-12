@@ -1,121 +1,108 @@
-import {
-	BANK_EXCHANGE_RATE_SECRET_KEY,
-	generateBankExchangeRateBps,
-	getBankExchangeRateFromBps,
-	getTreasureTicketGoldValue
-} from '@dinorpg/core/models/bank/constants.js';
+import { BANK_BUY_GOLD, BANK_REDEEM_GOLD } from '@dinorpg/core/models/bank/constants.js';
 import { ExpectedError } from '@dinorpg/core/models/utils/expectedError.js';
 
-import { MoneyType } from '../../../../prisma/index.js';
-import { prisma } from '../../prisma.js';
+import { MoneyType, type Prisma } from '../../../../prisma/index.js';
+import { withUserGameplayTransaction } from '../../utils/database/userGameplayLock.js';
 
-function formatRate(rateBps: number) {
+const WEEKLY_LIMIT = 50;
+const MAX_WALLET_AMOUNT = 2_147_483_647;
+type Direction = 'BUY' | 'REDEEM';
+
+export const bankPrices = { buyGold: BANK_BUY_GOLD, redeemGold: BANK_REDEEM_GOLD };
+
+export function getBankWeekStartUtc(at: Date) {
+	const monday = new Date(at);
+	monday.setUTCHours(0, 0, 0, 0);
+	monday.setUTCDate(monday.getUTCDate() - ((monday.getUTCDay() + 6) % 7));
+	return monday;
+}
+
+async function currentBankWallets(tx: Prisma.TransactionClient, userId: string) {
+	const wallets = await tx.userWallet.findMany({
+		where: { userId, type: { in: [MoneyType.GOLD, MoneyType.TREASURE_TICKET] } },
+		select: { type: true, amount: true }
+	});
 	return {
-		rateBps,
-		rate: getBankExchangeRateFromBps(rateBps),
-		goldPerTreasureTicket: getTreasureTicketGoldValue(1, rateBps)
+		gold: wallets.find(wallet => wallet.type === MoneyType.GOLD)?.amount ?? 0,
+		treasureTicket: wallets.find(wallet => wallet.type === MoneyType.TREASURE_TICKET)?.amount ?? 0
 	};
 }
 
-export async function refreshBankExchangeRate() {
-	const rateBps = generateBankExchangeRateBps();
-	await prisma.secret.upsert({
-		where: {
-			key: BANK_EXCHANGE_RATE_SECRET_KEY
-		},
-		create: {
-			key: BANK_EXCHANGE_RATE_SECRET_KEY,
-			value: String(rateBps)
-		},
-		update: {
-			value: String(rateBps)
-		}
-	});
-	return formatRate(rateBps);
-}
-
-export async function getBankExchangeRate() {
-	const secret = await prisma.secret.findUnique({
-		where: {
-			key: BANK_EXCHANGE_RATE_SECRET_KEY
-		}
-	});
-	if (!secret) {
-		return refreshBankExchangeRate();
-	}
-	const rateBps = Number(secret.value);
-	if (!Number.isInteger(rateBps)) {
-		return refreshBankExchangeRate();
-	}
-	return formatRate(rateBps);
-}
-
-export async function convertTreasureTicketsToGold(userId: string, quantity: number) {
-	if (!Number.isInteger(quantity) || quantity <= 0) {
+export async function exchangeTreasureTickets(
+	accountId: string,
+	operationId: string,
+	direction: Direction,
+	quantity: number
+) {
+	if (!Number.isSafeInteger(quantity) || quantity <= 0 || quantity > MAX_WALLET_AMOUNT) {
 		throw new ExpectedError('wrongQuantity');
 	}
-	const rate = await getBankExchangeRate();
-	const goldToAdd = getTreasureTicketGoldValue(quantity, rate.rateBps);
-	return prisma.$transaction(async tx => {
-		const removedTickets = await tx.userWallet.updateMany({
-			where: {
-				userId,
-				type: MoneyType.TREASURE_TICKET,
-				amount: {
-					gte: quantity
-				}
-			},
-			data: {
-				amount: {
-					decrement: quantity
-				}
-			}
+	return withUserGameplayTransaction(accountId, async tx => {
+		const previous = await tx.bankExchangeReceipt.findUnique({
+			where: { accountId_operationId: { accountId, operationId } }
 		});
-		if (removedTickets.count !== 1) {
-			throw new ExpectedError('notEnoughTreasureTicket');
+		if (!(await tx.user.findUnique({ where: { id: accountId }, select: { id: true } }))) {
+			throw new ExpectedError('userNotFound');
 		}
-		const goldWallet = await tx.userWallet.upsert({
-			where: {
-				userId_type: {
-					userId,
-					type: MoneyType.GOLD
-				}
-			},
-			create: {
-				userId,
-				type: MoneyType.GOLD,
-				amount: goldToAdd
-			},
-			update: {
-				amount: {
-					increment: goldToAdd
-				}
-			},
-			select: {
-				amount: true
+		if (previous) {
+			if (previous.direction !== direction || previous.quantity !== quantity) {
+				throw new ExpectedError('bankExchangeConflict', { statusCode: 409 });
 			}
+			return { wallets: await currentBankWallets(tx, accountId) };
+		}
+
+		const [{ now: confirmedAt }] = await tx.$queryRaw<{ now: Date }[]>`
+			SELECT date_trunc('milliseconds', clock_timestamp()) AS now
+		`;
+		const buying = direction === 'BUY';
+		const weekStartUtc = buying ? getBankWeekStartUtc(confirmedAt) : null;
+		if (weekStartUtc) {
+			const [{ used }] = await tx.$queryRaw<{ used: number }[]>`
+				SELECT COALESCE(SUM("quantity"), 0)::int AS used
+				FROM "BankExchangeReceipt"
+				WHERE "accountId" = ${accountId}::uuid AND "direction" = 'BUY'
+					AND "weekStartUtc" = ${weekStartUtc.toISOString()}::timestamptz
+			`;
+			if (used + quantity > WEEKLY_LIMIT) {
+				throw new ExpectedError('bankWeeklyPurchaseLimit');
+			}
+		}
+
+		const unitGold = buying ? BANK_BUY_GOLD : BANK_REDEEM_GOLD;
+		const gold = quantity * unitGold;
+		if (gold > MAX_WALLET_AMOUNT) throw new ExpectedError('wrongQuantity');
+		const debitType = buying ? MoneyType.GOLD : MoneyType.TREASURE_TICKET;
+		const creditType = buying ? MoneyType.TREASURE_TICKET : MoneyType.GOLD;
+		const debit = buying ? gold : quantity;
+		const credit = buying ? quantity : gold;
+
+		const removed = await tx.userWallet.updateMany({
+			where: { userId: accountId, type: debitType, amount: { gte: debit } },
+			data: { amount: { decrement: debit } }
 		});
-		const treasureTicketWallet = await tx.userWallet.findUnique({
-			where: {
-				userId_type: {
-					userId,
-					type: MoneyType.TREASURE_TICKET
-				}
-			},
-			select: {
-				amount: true
-			}
+		if (removed.count !== 1) throw new ExpectedError(buying ? 'notEnoughGold' : 'notEnoughTreasureTicket');
+		await tx.userWallet.createMany({
+			data: [{ userId: accountId, type: creditType, amount: 0 }],
+			skipDuplicates: true
 		});
-		return {
-			quantity,
-			rate: rate.rate,
-			rateBps: rate.rateBps,
-			goldPerTreasureTicket: rate.goldPerTreasureTicket,
-			goldAdded: goldToAdd,
-			wallets: {
-				gold: goldWallet.amount,
-				treasureTicket: treasureTicketWallet?.amount ?? 0
-			}
-		};
+		const added = await tx.userWallet.updateMany({
+			where: { userId: accountId, type: creditType, amount: { lte: MAX_WALLET_AMOUNT - credit } },
+			data: { amount: { increment: credit } }
+		});
+		if (added.count !== 1) throw new ExpectedError('bankWalletLimit');
+
+		// The adapter can encode Date parameters without an offset. Keep the UTC boundary
+		// explicit for timestamptz in every database session timezone.
+		await tx.$executeRaw`
+			INSERT INTO "BankExchangeReceipt" (
+				"accountId", "operationId", "direction", "quantity", "weekStartUtc",
+				"confirmedAt", "unitGold", "goldDelta", "ticketDelta"
+			) VALUES (
+				${accountId}::uuid, ${operationId}::uuid, ${direction}, ${quantity},
+				${weekStartUtc?.toISOString() ?? null}::timestamptz, ${confirmedAt.toISOString()}::timestamptz,
+				${unitGold}, ${buying ? -gold : gold}, ${buying ? quantity : -quantity}
+			)
+		`;
+		return { wallets: await currentBankWallets(tx, accountId) };
 	});
 }

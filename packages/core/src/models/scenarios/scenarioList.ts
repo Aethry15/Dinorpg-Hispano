@@ -4,6 +4,7 @@ import { introScenario } from './data/introScenario.js';
 import { jeromeTraderScenario } from './data/jeromeTraderScenario.js';
 import { kabukiEggScenario, kabukiScenario } from './data/kabukiScenario.js';
 import { magnetiteScenario } from './data/magnetiteScenario.js';
+import { mbeginScenario } from './data/mbeginScenario.js';
 import { merguezScenario } from './data/merguezScenario.js';
 import { pacScenario } from './data/pacScenario.js';
 import { starScenario } from './data/starScenario.js';
@@ -18,6 +19,7 @@ export const scenarioList = {
 	intro: introScenario,
 	kabuki: kabukiScenario,
 	kabegg: kabukiEggScenario,
+	mbegin: mbeginScenario,
 	clinik: clinicScenario
 } as const;
 

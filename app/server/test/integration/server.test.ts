@@ -5,7 +5,6 @@ let server: FastifyInstance;
 
 beforeAll(async () => {
 	process.env.NODE_ENV = 'test';
-	process.env.DATABASE_URL = 'postgresql://postgres:postgres@127.0.0.1:5432/dinorpg_test';
 	process.env.API_URL = 'http://127.0.0.1:8081';
 	process.env.SELF_URL = 'http://127.0.0.1:8080';
 	process.env.DEVICE_COOKIE = 'dz_device';

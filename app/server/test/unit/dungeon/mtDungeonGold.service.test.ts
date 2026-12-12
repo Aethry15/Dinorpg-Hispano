@@ -119,6 +119,23 @@ describe('MT dungeon finite shared gold (one DB transaction)', () => {
 		expect(tx.mtDungeonGoldPool.upsert).not.toHaveBeenCalled();
 		expect(tx.userWallet.updateMany).not.toHaveBeenCalled();
 	});
+	it('settles a pickup after a movement batch with the original revision compare-and-swap', async () => {
+		const batchCfg = { ...cfg, map: { ...cfg.map, start: { x: 0, y: 1, l: 0 } } };
+		const result = applyMtDungeonCommandBatch(batchCfg, createMtDungeonSession(batchCfg), [
+			{ x: 0, y: 1, l: 0, dx: 1, dy: 0, dl: 0 },
+			{ x: 1, y: 1, l: 0, dx: 1, dy: 0, dl: 0 }
+		]);
+		if (!result.ok) throw new Error(result.reason);
+		await expect(settleMtDungeonGoldArrival(identity, 0, result.session, batchCfg)).rejects.toMatchObject({
+			code: 'invalid-gold'
+		});
+		const settled = await settleMtDungeonGoldArrival(identity, 0, result.session, batchCfg, 2);
+		expect(settled.goldAwarded).toBe(FIRST_AWARD);
+		expect(settled.session.position).toEqual({ x: 2, y: 1, l: 0 });
+		expect(tx.mtDungeonRun.updateMany).toHaveBeenCalledWith(
+			expect.objectContaining({ where: expect.objectContaining({ revision: 0 }) })
+		);
+	});
 	it('rejects forged item values and already claimed flags', async () => {
 		const forged = pending();
 		forged.pending!.itemValue = 255;

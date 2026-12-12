@@ -5,6 +5,7 @@ import { NotificationType } from '@dinorpg/core/models/notif/notifType.js';
 import { Reward } from '@dinorpg/core/models/rewards/rewardList.js';
 
 import { GameLogType, MoneyType } from '../../../prisma/index.js';
+import { deliverDojoItem } from '../Dojo/Service/pendingDojoPrize.service.js';
 import { createGameLog } from '../Gamelog/Controller/gamelog.controller.js';
 import { prisma } from '../prisma.js';
 import { incrementUserStat } from '../Stats/stats.service.js';
@@ -18,7 +19,7 @@ type TournamentPrize = {
 export function getTournamentPrize(rank: number, cashPrice: number): TournamentPrize {
 	if (rank === 1)
 		return {
-			gold: Math.floor(cashPrice * 0.15),
+			gold: Math.floor((cashPrice * 3) / 20),
 			items: [
 				{ itemId: Item.TOUFUFU_BABY, quantity: 1 },
 				{ itemId: Item.TOUFUFU_BABY_RARE, quantity: 1 },
@@ -28,7 +29,7 @@ export function getTournamentPrize(rank: number, cashPrice: number): TournamentP
 		};
 	if (rank === 2)
 		return {
-			gold: Math.floor(cashPrice * 0.1),
+			gold: Math.floor(cashPrice / 10),
 			items: [
 				{ itemId: Item.TOUFUFU_BABY, quantity: 1 },
 				{ itemId: Item.TOUFUFU_BABY_RARE, quantity: 1 },
@@ -37,7 +38,7 @@ export function getTournamentPrize(rank: number, cashPrice: number): TournamentP
 		};
 	if (rank <= 4)
 		return {
-			gold: Math.floor(cashPrice * 0.075),
+			gold: Math.floor((cashPrice * 3) / 40),
 			items: [
 				{ itemId: Item.TOUFUFU_BABY, quantity: 1 },
 				{ itemId: Item.GOLDEN_NAPODINO, quantity: 1 }
@@ -45,16 +46,16 @@ export function getTournamentPrize(rank: number, cashPrice: number): TournamentP
 		};
 	if (rank <= 8)
 		return {
-			gold: Math.floor(cashPrice * 0.04),
+			gold: Math.floor(cashPrice / 25),
 			items: [
 				{ itemId: Item.TOUFUFU_BABY, quantity: 1 },
 				{ itemId: Item.GOLDEN_NAPODINO, quantity: 1 }
 			]
 		};
-	if (rank <= 16) return { gold: Math.floor(cashPrice * 0.02), items: [{ itemId: Item.TOUFUFU_BABY, quantity: 1 }] };
-	if (rank <= 32) return { gold: Math.floor(cashPrice * 0.01), items: [{ itemId: Item.TOUFUFU_BABY, quantity: 1 }] };
-	if (rank <= 48) return { gold: Math.floor(cashPrice * 0.0075), items: [{ itemId: Item.TOUFUFU_BABY, quantity: 1 }] };
-	return { gold: Math.floor(cashPrice * 0.00625), items: [{ itemId: Item.TOUFUFU_BABY, quantity: 1 }] };
+	if (rank <= 16) return { gold: Math.floor(cashPrice / 50), items: [{ itemId: Item.TOUFUFU_BABY, quantity: 1 }] };
+	if (rank <= 32) return { gold: Math.floor(cashPrice / 100), items: [] };
+	if (rank <= 48) return { gold: Math.floor((cashPrice * 3) / 400), items: [] };
+	return { gold: Math.floor(cashPrice / 160), items: [] };
 }
 
 type GrantTournamentPrizeInput = {
@@ -76,6 +77,23 @@ export async function grantTournamentPrize(
 	const prize = getTournamentPrize(rank, cashPrice);
 
 	return prismaClient.$transaction(async tx => {
+		const recorded = await tx.tournamentRewardPayment.findUnique({
+			where: { tournamentId_userId: { tournamentId, userId } },
+			select: { rank: true }
+		});
+		if (recorded) return false;
+
+		// Retained receipts outlive their parents. Only new payouts need live rows.
+		// Acquire these in a fixed order and hold them until all effects commit.
+		const tournament = await tx.$queryRaw<{ present: number }[]>`
+			SELECT 1 AS present FROM "Tournament" WHERE id = ${tournamentId}::uuid FOR KEY SHARE
+		`;
+		if (!tournament.length) throw new Error('Tournament prize requires an existing tournament');
+		const user = await tx.$queryRaw<{ present: number }[]>`
+			SELECT 1 AS present FROM "User" WHERE id = ${userId}::uuid FOR NO KEY UPDATE
+		`;
+		if (!user.length) throw new Error('Tournament prize requires an existing account');
+
 		const marker = await tx.tournamentRewardPayment.createMany({
 			data: [{ tournamentId, userId, rank }],
 			skipDuplicates: true
@@ -101,12 +119,9 @@ export async function grantTournamentPrize(
 		notificationRewards.push({ rewardType: RewardEnum.GOLD, value: prize.gold });
 
 		for (const { itemId, quantity } of prize.items) {
-			await tx.userItems.upsert({
-				where: { itemId_userId: { userId, itemId } },
-				create: { userId, itemId, quantity },
-				update: { quantity: { increment: quantity } }
-			});
-			notificationRewards.push({ rewardType: RewardEnum.ITEM, value: itemId, quantity });
+			if (await deliverDojoItem(tx, tournamentId, userId, 'final', itemId, quantity)) {
+				notificationRewards.push({ rewardType: RewardEnum.ITEM, value: itemId, quantity });
+			}
 		}
 
 		if (prize.gold !== 0) {

@@ -14,5 +14,6 @@ export const dialogLinkParamsSchema = z.object({
 });
 
 export const dialogPhaseBodySchema = z.object({
-	phaseId: z.string().min(1)
+	phaseId: z.string().min(1),
+	sequenceProof: z.string().max(80).optional()
 });

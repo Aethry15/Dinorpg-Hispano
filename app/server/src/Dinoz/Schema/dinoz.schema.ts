@@ -3,7 +3,11 @@ import { z } from 'zod';
 export const moveDinozSchema = z.object({
 	dinozId: z.coerce.number().int().positive(),
 	placeId: z.coerce.number().int().positive(),
-	autoReequip: z.boolean().optional()
+	autoReequip: z.boolean().optional(),
+	operationId: z
+		.uuidv4()
+		.transform(value => value.toLowerCase())
+		.optional()
 });
 
 export type MoveDinozInput = z.infer<typeof moveDinozSchema>;

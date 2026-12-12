@@ -16,8 +16,17 @@ import type {
 	UpdateForumMessageInput,
 	UpdateForumMessageModerationInput
 } from '@dinorpg/core/models/forum/forum.js';
+import axios from 'axios';
 
 import { api } from '../utils/http';
+
+export function isForumPostingSuspended(error: unknown): boolean {
+	return (
+		axios.isAxiosError<{ code?: string }>(error) &&
+		error.response?.status === 403 &&
+		error.response.data?.code === 'forum.moderation.postingSuspended'
+	);
+}
 
 export const ForumService = {
 	listTopics(category: ForumCategory, page = 1): Promise<ForumTopicListResponse> {
@@ -68,6 +77,12 @@ export const ForumService = {
 		return api.patch<{ success: true }, { isClosed: boolean }>(`/forum/topics/${topicId}/closed`, {
 			isClosed
 		});
+	},
+	closeAsPlayerModerator(topicId: number): Promise<{ success: true }> {
+		return api.post<{ success: true }>(`/forum/topics/${topicId}/player-moderation/close`);
+	},
+	deleteAsPlayerModerator(topicId: number, messageId: number): Promise<{ success: true }> {
+		return api.post<{ success: true }>(`/forum/topics/${topicId}/messages/${messageId}/player-moderation/delete`);
 	},
 	searchTopics(query: string, page = 1): Promise<ForumTopicListResponse> {
 		return api.get<ForumTopicListResponse>('/forum/search', {

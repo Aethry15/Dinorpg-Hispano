@@ -85,7 +85,7 @@ function submit() {
 <style scoped lang="scss">
 @use 'sass:color';
 .modal-background {
-	position: absolute;
+	position: fixed;
 	background: color.adjust(#09092d, $alpha: -0.4);
 	top: 0;
 	right: 0;
@@ -97,12 +97,18 @@ function submit() {
 	justify-content: center;
 	align-items: center;
 	flex-direction: column;
+	box-sizing: border-box;
+	padding: 12px;
 }
 .password-modal {
-	width: min(420px, calc(100% - 32px));
+	box-sizing: border-box;
+	width: min(420px, 100%);
+	max-height: 100%;
+	overflow-y: auto;
 	background-color: #ecbd84;
 	border: 2px solid #bc683c;
-	padding: 20px;
+	padding: 12px;
+	overflow-wrap: anywhere;
 	color: #7b3f22;
 	h3 {
 		margin-top: 0;
@@ -126,7 +132,7 @@ function submit() {
 	}
 }
 .description {
-	margin-bottom: 20px;
+	margin-bottom: 10px;
 	font-size: 14px;
 	color: #7b3f22;
 }
@@ -136,8 +142,10 @@ function submit() {
 }
 .buttonLand {
 	display: flex;
+	flex-wrap: wrap;
 	justify-content: space-around;
-	margin-top: 15px;
+	gap: 6px;
+	margin-top: 8px;
 }
 .no-first-letter {
 	&::first-letter {

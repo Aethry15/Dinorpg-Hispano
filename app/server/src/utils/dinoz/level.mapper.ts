@@ -159,10 +159,14 @@ export const reincarnateDinoz = (
 	race: DinozRace,
 	display: string,
 	keepSeed: boolean,
-	seed: string
+	seed: string,
+	/** Life a rank egg gave the Dinoz: it stays after the reincarnation. */
+	lifeBonus = 0,
+	/** A Dinoz of rank S or above stays a demon, with its own palette. */
+	keepDemon = false
 ): Prisma.DinozUpdateInput => {
 	const fullDisplay = [...display];
-	fullDisplay[1] = '0';
+	fullDisplay[1] = keepDemon ? race.swfLetter[1] : '0';
 
 	let fire = 0;
 	let water = 0;
@@ -204,7 +208,7 @@ export const reincarnateDinoz = (
 			nbrUpLightning: race.nbrLightning + lightning,
 			nbrUpAir: race.nbrAir + air,
 			display: fullDisplay.toString().replaceAll(',', ''),
-			maxLife: 100,
+			maxLife: 100 + lifeBonus,
 			placeId: PlaceEnum.DINOVILLE,
 			life: 1,
 			seed: seed,
@@ -225,7 +229,7 @@ export const reincarnateDinoz = (
 			nbrUpLightning: race.nbrLightning + lightning,
 			nbrUpAir: race.nbrAir + air,
 			display: fullDisplay.toString().replaceAll(',', ''),
-			maxLife: 100,
+			maxLife: 100 + lifeBonus,
 			placeId: PlaceEnum.DINOVILLE,
 			life: 1,
 			seed: newSeed,

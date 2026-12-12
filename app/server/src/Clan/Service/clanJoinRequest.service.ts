@@ -8,6 +8,7 @@ import { FastifyReply, FastifyRequest } from 'fastify';
 import { isEventEndingInDays } from '../../GameEvent/Service/gameEvent.service.js';
 import { newNotif } from '../../Notification/Service/notification.service.js';
 import { prisma } from '../../prisma.js';
+import { assertClanMembershipOpen } from './clanChampionship.service.js';
 import { removeMoney } from '../../User/Controller/money.controller.js';
 import { memberHasRight } from '../Controller/memberHasRight.controller.js';
 import { clanIdParamSchema, joinRequestIdParamSchema } from '../Schema/clan.schema.js';
@@ -74,6 +75,7 @@ export async function acceptJoinClanRequest(req: FastifyRequest, reply: FastifyR
 	if (clanRequest.clan._count.members >= CLAN_MAX_MEMBERS_AMOUNT) {
 		throw new ExpectedError('clan.join.clanIsFull');
 	}
+	await assertClanMembershipOpen([clanRequest.clanId]);
 
 	const newMember = await prisma.$transaction(async tx => {
 		const member = await tx.clanMember.create({
@@ -192,6 +194,7 @@ export async function joinClan(req: FastifyRequest, reply: FastifyReply) {
 	if (existingMember) {
 		throw new ExpectedError('clan.join.alreadyInClan');
 	}
+	await assertClanMembershipOpen([params.clanId]);
 
 	const existingRequest = await prisma.clanJoinRequest.findUnique({
 		where: { userId }

@@ -15,6 +15,7 @@ import {
 	updateForumPinnedBodySchema
 } from '../Schema/forum.schema.js';
 import {
+	closeTopicAsPlayerHandler,
 	createForumMessageHandler,
 	createForumTopicHandler,
 	deleteForumMessageHandler,
@@ -24,6 +25,7 @@ import {
 	listForumFavoritesHandler,
 	listForumTopicsHandler,
 	markForumTopicReadHandler,
+	moderateMessageAsPlayerHandler,
 	searchForumTopicsHandler,
 	toggleForumFavoriteHandler,
 	toggleForumSubscriptionHandler,
@@ -33,7 +35,19 @@ import {
 	updateForumPinnedHandler
 } from '../Service/forumHandler.service.js';
 
-export async function forumRoutes(app: FastifyInstance) {
+export async function forumRoutes(app: FastifyInstance, { playerModeration }: { playerModeration?: boolean }) {
+	if (playerModeration) {
+		app.post(
+			'/topics/:topicId/player-moderation/close',
+			{ preHandler: [app.authenticate], schema: { params: forumTopicParamSchema } },
+			closeTopicAsPlayerHandler
+		);
+		app.post(
+			'/topics/:topicId/messages/:messageId/player-moderation/delete',
+			{ preHandler: [app.authenticate], schema: { params: forumMessageParamSchema } },
+			moderateMessageAsPlayerHandler
+		);
+	}
 	app.get(
 		'/categories/:category/topics',
 		{
@@ -67,7 +81,7 @@ export async function forumRoutes(app: FastifyInstance) {
 				querystring: forumPageQuerySchema
 			}
 		},
-		getForumTopicHandler
+		(req, reply) => getForumTopicHandler(req, reply, playerModeration)
 	);
 	app.post(
 		'/categories/:category/topics',

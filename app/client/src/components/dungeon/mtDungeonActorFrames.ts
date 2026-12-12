@@ -1,55 +1,57 @@
 /**
  * Legacy sdino uses an older PixiJS scene graph than Remastered's PixiJS 8.
- * This module asks the existing, independently working `toAnimation()` API
- * to rasterize the original frames, then loads only their image URLs into
+ * This module asks the existing raw image APIs to rasterize the original
+ * frames, then loads only their image URLs into
  * PixiJS 8 textures. NO legacy Container/Sprite is shared between renderers.
  */
-import { sdino } from '@eternaltwin/dinorpg_animations';
 import { Assets, type Texture } from 'pixi.js';
 
+import { loadAnimations } from '../../utils/animations';
+
 interface LegacyDinozAnimation {
-	toAnimation(callback: (element: HTMLElement) => void, width: number, height: number): void;
+	toRawImage(callback: (source: string) => void, width: number, height: number): void;
+	toRawAnimation(callback: (sources: string[]) => void, width: number, height: number): void;
+	destroy(options: { children: boolean }): void;
 }
 
 const cache = new Map<string, Promise<readonly Texture[]>>();
 
-function renderFrameSources(code: string): Promise<string[]> {
+async function renderFrameSources(code: string, animated: boolean): Promise<readonly string[]> {
+	const { sdino } = await loadAnimations();
 	return new Promise((resolve, reject) => {
+		let legacy: LegacyDinozAnimation | undefined;
 		try {
-			const legacy = new sdino({ data: code, flip: 1, pflag: true }) as unknown as LegacyDinozAnimation;
-			legacy.toAnimation(
-				element => {
-					try {
-						const sources = [...element.querySelectorAll('img')]
-							.map(image => image.currentSrc || image.src)
-							.filter(
-								source => source.startsWith('data:image/') || source.startsWith('blob:') || /^https?:\/\//.test(source)
-							);
-						if (!sources.length) throw new Error('Aucune frame image produite par sdino.toAnimation');
-						resolve(sources);
-					} catch (error) {
-						reject(error);
-					}
-				},
-				70,
-				70
-			);
+			legacy = new sdino({
+				data: code,
+				flip: true,
+				pflag: false,
+				autoUpdate: false
+			}) as unknown as LegacyDinozAnimation;
+			const receive = (sources: readonly string[]) => {
+				legacy?.destroy({ children: true });
+				if (sources.length && sources.every(source => source.startsWith('data:image/'))) resolve(sources);
+				else reject(new Error('Aucune frame image produite par sdino'));
+			};
+			if (animated) legacy.toRawAnimation(receive, 70, 70);
+			else legacy.toRawImage(source => receive([source]), 70, 70);
 		} catch (error) {
+			legacy?.destroy({ children: true });
 			reject(error);
 		}
 	});
 }
 
-export function loadMtDungeonActorFrames(code: string): Promise<readonly Texture[]> {
+export function loadMtDungeonActorFrames(code: string, animated: boolean): Promise<readonly Texture[]> {
 	if (!code) return Promise.reject(new Error('Code graphique du Dinoz manquant'));
-	const existing = cache.get(code);
+	const key = `${animated ? 'walk' : 'stand'}:${code}`;
+	const existing = cache.get(key);
 	if (existing) return existing;
-	const pending = renderFrameSources(code).then(sources =>
+	const pending = renderFrameSources(code, animated).then(sources =>
 		Promise.all(sources.map(source => Assets.load<Texture>(source)))
 	);
-	cache.set(code, pending);
+	cache.set(key, pending);
 	void pending.catch(() => {
-		if (cache.get(code) === pending) cache.delete(code);
+		if (cache.get(key) === pending) cache.delete(key);
 	});
 	return pending;
 }

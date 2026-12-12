@@ -4,7 +4,7 @@ En su ficha tu Dino dispone de un cierto número de emplazamientos disponibles p
 
 Para equipar un objeto de combate, pincha en la pestaña **Inventario**. La acción **equipar** está disponible en función del objeto. Una vez que un objeto está equipado, puedes quitarlo cuando quieras. A continuación se muestra un ejemplo:
 
-![Equipements](asset://guide/equipment)
+![Equipamiento](asset://guide/equipment)
 
 La mayoría de los objetos de combate solo se pueden usar una vez.
 

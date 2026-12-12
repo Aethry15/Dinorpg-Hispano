@@ -15,8 +15,8 @@
 <template>
 	<div id="shareFight">
 		<TitleHeader :title="$t('scenarios.devourer.shareFight.title')" />
-		<FightersHeader :leftPlayer="leftPlayer" :rightPlayer="rightPlayer" />
-		<template v-if="fightTransformed">
+		<FightersHeader v-if="loadedContext === archiveContext" :leftPlayer="leftPlayer" :rightPlayer="rightPlayer" />
+		<template v-if="fightTransformed && loadedContext === archiveContext">
 			<div v-show="loaded" class="content">
 				<Suspense>
 					<FullFightAnimation :fight="fightTransformed" />
@@ -32,6 +32,7 @@ import { defineAsyncComponent, defineComponent, toRaw } from 'vue';
 import TitleHeader from '../utils/TitleHeader.vue';
 import { errorHandler } from '../../utils/errorHandler.js';
 import { DojoService } from '../../services/dojo.service.js';
+import { userStore } from '../../store/userStore.js';
 import { resolveFightingPlace, transpileFight } from '../../fight/transpileFight.js';
 import FightersHeader from '../fight/FightHeader.vue';
 import type { preFightLoader } from '@dinorpg/core/models/fight/transpiler.js';
@@ -47,48 +48,71 @@ export default defineComponent({
 		FightersHeader,
 		FullFightAnimation: defineAsyncComponent(() => import('../fight/FightAnimation.vue'))
 	},
+	setup() {
+		return { viewer: userStore() };
+	},
 	data() {
 		return {
 			fightTransformed: undefined as undefined | preFightLoader,
 			loaded: false,
+			loadedContext: null as string | null,
+			archiveRequest: 0,
 			leftPlayer: null as null | { id: string; name: string },
 			rightPlayer: null as null | { id: string; name: string }
 		};
 	},
-	methods: {},
-	async mounted() {
-		const archiveId = this.$route.params.archive.toString();
-
-		try {
-			const fightResult = await DojoService.getSharedFight(archiveId);
-			const fightSteps = fightResult.fight.history as FightStep[];
-			const fighters = fightResult.fight.fighters as FighterRecap[];
-			if (!fightSteps || !fighters) return;
-
-			const nexFight = transpileFight(
-				structuredClone(toRaw(fighters)),
-				fightSteps,
-				this.$t,
-				fightResult.fight.result,
-				undefined,
-				undefined,
-				true
-			);
-			if (!nexFight) {
-				return;
+	computed: {
+		archiveContext(): string | null {
+			const archive = this.$route.params.archive;
+			return this.viewer.id && typeof archive === 'string' ? `${this.viewer.id}:${archive}` : null;
+		}
+	},
+	watch: {
+		archiveContext: {
+			immediate: true,
+			handler() {
+				this.loadArchive();
 			}
-			const placeId = fightResult.fight.place ?? PlaceEnum.DOJO;
-			const initPlace = resolveFightingPlace(placeId, fightResult.fight.background);
-			this.fightTransformed = {
-				...initPlace,
-				history: nexFight.filter(n => n != undefined)
-				// lang: this.lang
-			};
-			this.leftPlayer = fightResult.fight.leftPlayer;
-			this.rightPlayer = fightResult.fight.rightPlayer;
-			this.loaded = true;
-		} catch (e) {
-			errorHandler.handle(e, this.$toast);
+		}
+	},
+	methods: {
+		async loadArchive() {
+			const request = ++this.archiveRequest;
+			const context = this.archiveContext;
+			const archiveId = this.$route.params.archive;
+			this.fightTransformed = undefined;
+			this.loaded = false;
+			this.loadedContext = null;
+			this.leftPlayer = null;
+			this.rightPlayer = null;
+			if (!context || typeof archiveId !== 'string') return;
+			try {
+				const fightResult = await DojoService.getSharedFight(archiveId);
+				if (request !== this.archiveRequest || context !== this.archiveContext) return;
+				const fightSteps = fightResult.fight.history as FightStep[];
+				const fighters = fightResult.fight.fighters as FighterRecap[];
+				if (!fightSteps || !fighters) return;
+
+				const nexFight = transpileFight(
+					structuredClone(toRaw(fighters)),
+					fightSteps,
+					this.$t,
+					fightResult.fight.result,
+					undefined,
+					undefined,
+					true
+				);
+				if (!nexFight) return;
+				const placeId = fightResult.fight.place ?? PlaceEnum.DOJO;
+				const initPlace = resolveFightingPlace(placeId, fightResult.fight.background);
+				this.fightTransformed = { ...initPlace, history: nexFight.filter(n => n != undefined) };
+				this.leftPlayer = fightResult.fight.leftPlayer;
+				this.rightPlayer = fightResult.fight.rightPlayer;
+				this.loadedContext = context;
+				this.loaded = true;
+			} catch (e) {
+				if (request === this.archiveRequest) errorHandler.handle(e, this.$toast);
+			}
 		}
 	}
 });

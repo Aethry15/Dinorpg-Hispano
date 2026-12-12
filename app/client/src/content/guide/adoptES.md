@@ -6,7 +6,7 @@ Haz clic en **Comprar un Dino** en el Menú de la izquierda y podrás acceder a 
 
 Cada Dino es presentado de la siguiente manera:
 
-![Adopter un Dinoz](asset://guide/adopt)
+![Adoptar un Dino](asset://guide/adopt)
 
 Puedes ver en la imagen el Dino, la **Raza** y su precio. Hay diferentes razas de Dinos y cada una tiene sus características propias.
 

@@ -144,7 +144,10 @@ export function buildConditionContext(
 			activePromo: options.activePromo,
 			activeWar: options.activeWar,
 			activeConfigs: new Set((options.activeConfigs ?? []).map(value => value.toLowerCase())),
-			completedDungeonKeys: new Set(options.completedDungeonKeys ?? []),
+			completedDungeonKeys: new Set([
+				...(options.completedDungeonKeys ?? []),
+				...(player.monislDungeonCompletions ?? []).map(completion => completion.dungeonId)
+			]),
 			completedClanActionKeys: new Set(options.completedClanActionKeys ?? []),
 			canFightMonsterKeys: new Set(options.canFightMonsterKeys ?? []),
 			rockDirectionIndex: options.rockDirectionIndex

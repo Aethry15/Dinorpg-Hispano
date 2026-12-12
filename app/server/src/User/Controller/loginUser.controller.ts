@@ -5,6 +5,7 @@ import { FastifyReply, FastifyRequest } from 'fastify';
 import { ACCESS_TOKEN_COOKIE, authCookieOptions } from '../../config/cookie.js';
 import { prisma } from '../../prisma.js';
 import { LoginUserInput } from '../Schema/user.schema.js';
+import { loginAccountSession } from '../Service/accountSession.service.js';
 
 const DUMMY_PASSWORD_HASH = '$2b$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy';
 
@@ -32,13 +33,8 @@ export async function loginUser(
 			}
 		});
 	}
-	const payload = {
-		id: user.id,
-		name: user.name,
-		role: user.role,
-		gameRulesAcceptedVersion: user.gameRulesAcceptedVersion
-	};
-	const token = req.jwt.sign(payload, { expiresIn: '7d' });
+	const token = await loginAccountSession(user.id, user.password);
+	if (!token) throw new ExpectedError('Invalid_credentials', { statusCode: 401 });
 	reply.setCookie(ACCESS_TOKEN_COOKIE, token, {
 		...authCookieOptions
 	});

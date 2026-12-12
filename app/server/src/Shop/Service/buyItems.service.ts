@@ -137,7 +137,8 @@ export async function buyItemHandler(
 				itemId: itemReference.itemId,
 				quantity: quantityBought,
 				unitPrice: itemReference.price,
-				maxQuantity: itemReference.maxQuantity
+				maxQuantity: itemReference.maxQuantity,
+				shop: theShop
 			});
 		}
 		await incrementUserStat(StatTracking.S_BUYER, userId, quantityBought);

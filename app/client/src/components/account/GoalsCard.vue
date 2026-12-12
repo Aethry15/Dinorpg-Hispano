@@ -144,7 +144,6 @@
 <script lang="ts">
 import { type UserStats } from '@dinorpg/core/models/user/userStats.js';
 import { type PropType, defineComponent } from 'vue';
-import { localStore } from '../../store/localStore';
 import { type Unlock } from '@dinorpg/core/models/goals/goalsType.js';
 import { getGoal, getUnlockedGoals } from '@dinorpg/core/utils/goals.js';
 import type { Language } from '@dinorpg/core/models/config/language.js';
@@ -154,7 +153,6 @@ export default defineComponent({
 	data() {
 		return {
 			topStats: [] as UserStats[],
-			language: (localStore().getLanguage ?? 'FR') as Language,
 			achievementsPoints: 0 as number,
 			tab: 1 as number,
 			wonRewards: [] as { stat: string; unlock: Unlock }[]
@@ -168,6 +166,9 @@ export default defineComponent({
 		}
 	},
 	computed: {
+		language(): Language {
+			return this.$i18n.locale as Language;
+		},
 		sortedProfileStats(): UserStats[] {
 			return [...this.profileStats].sort((a, b) => b.quantity - a.quantity);
 		}
@@ -300,7 +301,7 @@ export default defineComponent({
 			margin-bottom: 15px;
 			.top_goals {
 				position: relative;
-				height: 92px;
+				min-height: 92px;
 				width: 85px;
 				z-index: 0;
 				.top_countWrapper {
@@ -322,6 +323,10 @@ export default defineComponent({
 					flex-direction: column;
 					text-align: center;
 					padding-top: 18px;
+					overflow-wrap: anywhere;
+					p {
+						margin: 0.5rem 0.2rem;
+					}
 				}
 			}
 		}

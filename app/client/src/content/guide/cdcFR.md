@@ -10,7 +10,7 @@ Il n'est pas possible d'avoir un match nul en phase finale : ci cela devait arri
 
 ## Bataille
 
-Une Bataille est lancée lorsque deux clans s'affrontent. Une bataille a une durée de _3 jours_ et à la fin le Clan ayant le meilleur **score** l'emporte.
+Une Bataille est lancée lorsque deux clans s'affrontent. Une bataille a une durée de _48 heures_ et à la fin le Clan ayant le meilleur **score** l'emporte.
 
 Une Bataille se déroule dans un lieu donné. Vous devrez déplacer vos Dinoz à ce lieu pour qu'ils puissent y participer. Un joueur peut avoir jusqu'à _3 Dinoz_ dans une Bataille, et dans tous les cas un Clan ne peut avoir plus de _45 Dinoz_ dans une Bataille.
 
@@ -32,13 +32,13 @@ Une bonne organisation entre les membres du Clan est donc nécessaire pour rempo
 
 Comme vous pouvez le voir sur l'affichage de la bataille, chaque Clan dispose d'une **ligne de score**, bleue pour le Clan de gauche et rouge pour le Clan de droite.
 
-Toutes les _15 minutes_, chaque Clan marque autant de points que l'avancement de sa ligne de score. Ainsi, dans l'exemple ci-dessus, le Clan de gauche (ligne bleue) va remporter 2 points et le Clan de droite (ligne rouge) 4 points.
+Toutes les _10 minutes_, chaque Clan marque autant de points que l'avancement de sa ligne de score. Ainsi, dans l'exemple ci-dessus, le Clan de gauche (ligne bleue) va remporter 2 points et le Clan de droite (ligne rouge) 4 points.
 
 La ligne de score est positionnée de la façon suivante : elle indique la position du premier Dinoz du Clan qui n'a pas été dépassé par un Dinoz du Clan adverse.
 
 **Attention !** Un Dinoz adverse peut ainsi effectuer une percée qui va repousser votre ligne de score, ce qui vous empêchera de marquer des points lors du prochain calcul.
 
-Rappel : une Bataille a une durée de _3 jours_ et à la fin le Clan ayant le meilleur **score** l'emporte.
+Rappel : une Bataille a une durée de _48 heures_ et à la fin le Clan ayant le meilleur **score** l'emporte.
 
 ## Combats
 

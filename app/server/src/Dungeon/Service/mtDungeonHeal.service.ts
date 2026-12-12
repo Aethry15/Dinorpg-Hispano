@@ -11,6 +11,7 @@ import {
 
 import { Prisma } from '../../../../prisma/index.js';
 import { prisma } from '../../prisma.js';
+import { assertMtDungeonAvailable } from '../mtDungeonSuspension.js';
 import type { MtSessionIdentity } from './mtDungeonSession.service.js';
 
 export class MtDungeonHealError extends Error {
@@ -25,6 +26,7 @@ export async function settleMtDungeonHealArrival(
 	pendingSession: MtDungeonSession,
 	cfg: MtSessionConfiguration
 ): Promise<MtDungeonSession> {
+	assertMtDungeonAvailable(pendingSession.mapId);
 	const event = pendingSession.pending;
 	if (
 		event?.kind !== 'heal' ||

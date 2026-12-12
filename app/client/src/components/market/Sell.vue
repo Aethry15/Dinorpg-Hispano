@@ -20,12 +20,13 @@
 				<td>{{ $t('common.dinoz') }}</td>
 				<td>
 					<div class="df aic">
-						<DZCheckbox id="sell-dinoz" v-model="sellDinoz" @change="toggleSellDinoz" />
+						<DZCheckbox id="sell-dinoz" v-model="sellDinoz" :disabled="isCursed" @change="toggleSellDinoz" />
 						<label v-if="dinoz" for="sell-dinoz">
 							{{ $t('market.sellView.sellYourDinoz') }}
 							{{ dinoz.name }}
 						</label>
 					</div>
+					<p v-if="isCursed" role="status">{{ $t('toast.demyomRestriction.sell') }}</p>
 				</td>
 			</tr>
 			<tr>
@@ -118,6 +119,7 @@ import type { IngredientFiche } from '@dinorpg/core/models/ingredients/ingredien
 import { itemList } from '@dinorpg/core/models/items/itemList.js';
 import type { ItemFiche } from '@dinorpg/core/models/items/itemFiche.js';
 import type { DinozFiche } from '@dinorpg/core/models/dinoz/dinozFiche.js';
+import { DinozStatusId } from '@dinorpg/core/models/dinoz/statusList.js';
 import { defineComponent } from 'vue';
 import { Tippy } from 'vue-tippy';
 
@@ -155,6 +157,11 @@ export default defineComponent({
 			selectedItems: {} as Record<string, { type: 'ingredient' | 'item'; count: number }>,
 			totalValue: 0
 		};
+	},
+	computed: {
+		isCursed(): boolean {
+			return this.dinoz?.status.some(status => status.statusId === DinozStatusId.CUSCOUZ_MALEDICTION) ?? false;
+		}
 	},
 	methods: {
 		toggleSellDinoz() {
@@ -205,6 +212,10 @@ export default defineComponent({
 			return dinozValue + contentValue;
 		},
 		async createOffer() {
+			if (this.sellDinoz && this.isCursed) {
+				errorHandler.handle('demyomRestriction.sell', this.$toast);
+				return;
+			}
 			const calculatedValue = this.getTotalValue();
 			if (this.totalValue < calculatedValue || calculatedValue < MARKET_MIN_VALUE) {
 				this.$toast.open({

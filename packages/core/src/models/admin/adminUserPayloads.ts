@@ -40,7 +40,7 @@ export interface UpdateAdminUserPasswordPayload {
 }
 
 export interface UpdateAdminUserScenarioPayload {
-	scenarioKey: ScenarioKey;
+	scenarioKey: ScenarioKey | 'monisl';
 	progression: number;
 	tracking: number;
 }

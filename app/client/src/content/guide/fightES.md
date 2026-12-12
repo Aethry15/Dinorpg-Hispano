@@ -2,7 +2,7 @@
 
 Tu Dino combate contra sus adversarios por sí mismo. Así es, él enfrentará a sus adversarios con sus propias habilidades y tú verás como se desenvuelve. Te corresponde a ti darle lo necesario para que se haga más fuerte cada día:
 
-![Les Combats](asset://guide/fight)
+![Los Combates](asset://guide/fight)
 
 Los monstruos y tu Dino atacan por turnos, en función de su **iniciativa**, su **velocidad** y su **energía**. En cada golpe, el adversario pierde **puntos de vida**, y esto se mostrará sobre él. Tu Dino debe matar a todos los monstruos para ganar el combate.
 
@@ -25,7 +25,7 @@ Un Dino posee 5 tipos de **elementos** que son indicados en su ficha:
 
 Estos elementos son organizados según el **Gran Círculo de los Elementos**:
 
-![Les Combats](asset://guide/elements)
+![Los Combates](asset://guide/elements)
 
 Un elemento es fuerte contra los dos que le siguen y débil contra los dos que lo preceden. Por ejemplo, el Fuego es muy fuerte contra la Madera y ligeramente fuerte contra el Agua, pero es muy débil contra el Aire y ligeramente débil contra el Rayo.
 
@@ -33,7 +33,7 @@ Un elemento es fuerte contra los dos que le siguen y débil contra los dos que l
 
 Puede haber excepciones en función del enemigo; pero, por norma general, los asaltos se desarrollan en un orden preciso, y es determinado en función de los valores de los elementos, junto a un factor aleatorio en caso de igualdad.
 
-![Les Combats](asset://guide/assault)
+![Los Combates](asset://guide/assault)
 
 Por ejemplo, un Dino que tenga los siguientes elementos efectuará sus asaltos en el siguiente orden:
 
@@ -58,7 +58,7 @@ Al final de cada combate cada Dino gana **monedas** y **Puntos de Experiencia**.
 
 ## La Energía:
 
-![Les Combats](asset://guide/energy)
+![Los Combates](asset://guide/energy)
 
 Cada Dino posee una barra de energía azul, junto a su barra de vida. Esta barra es llenada hasta la **mitad** al inicio del combate. Similar a la barra de vida, el máximo valor depende de la **resistencia** del Dino. La resistencia del Dino puede variar según las competencias haya aprendido. Algunos bonus pueden aumentar esta resistencia.
 

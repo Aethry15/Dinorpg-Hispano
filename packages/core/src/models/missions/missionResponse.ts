@@ -3,6 +3,54 @@ import type { MissionGroupKey, MissionKey } from './missionKey.js';
 
 export type DinozMissionStatus = 'LOCKED' | 'AVAILABLE' | 'IN_PROGRESS' | 'COMPLETED';
 
+export type PmiMissionReward =
+	| { type: 'XP' | 'GOLD'; value: number }
+	| { type: 'ITEM'; itemKey: string; quantity: number }
+	| { type: 'INGREDIENT'; ingredientKey: string; quantity: number }
+	| { type: 'COLLECTION'; collectionKey: string }
+	| { type: 'EFFECT' | 'REMOVE_EFFECT'; effectKey: string };
+
+export type PmiMissionRewards = {
+	nominal: PmiMissionReward[];
+	received: PmiMissionReward[] | null;
+};
+
+export type PmiMissionCounts = {
+	completed: number;
+	inProgress: number;
+	available: number;
+	total: number;
+};
+
+export type PmiMissionDinozSummary = {
+	id: number;
+	name: string;
+	display: string;
+	frozen: boolean;
+	counts: PmiMissionCounts;
+};
+
+export type PmiMissionAccountOverview = {
+	counts: PmiMissionCounts;
+	dinoz: PmiMissionDinozSummary[];
+};
+
+export type PmiMission = {
+	key: string;
+	nameKey: string;
+} & (
+	| { status: 'COMPLETED'; currentStep: null; rewards: PmiMissionRewards }
+	| { status: 'IN_PROGRESS'; currentStep: number; rewards?: never }
+	| { status: 'AVAILABLE'; currentStep: null; rewards?: never }
+);
+
+export type PmiMissionGroup = {
+	group: string;
+	npcNameKey: string;
+	placeId: number;
+	missions: PmiMission[];
+};
+
 export type DinozMissionGroupItem = {
 	key: MissionKey;
 	group: MissionGroupKey;

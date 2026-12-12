@@ -1427,7 +1427,7 @@ export const MT_DUNGEON_DEFINITIONS: Readonly<Record<MtDungeonLanguage, readonly
 		},
 		{
 			id: 'katak',
-			name: 'Las Katatumbas',
+			name: 'Katakumbas',
 			gold: 200000,
 			condition: 'active(katatombs)',
 			monsters: ['goupi', 'wolf', 'gluon', 'gvert', 'coq', 'piraos'],
@@ -1495,7 +1495,7 @@ export const MT_DUNGEON_DEFINITIONS: Readonly<Record<MtDungeonLanguage, readonly
 		},
 		{
 			id: 'mbegin',
-			name: 'Las cloacas del Puerto Monstruoso',
+			name: 'Cloacas',
 			gold: 80000,
 			condition: 'mission(mbegin)',
 			monsters: ['minimo', 'mosqui'],

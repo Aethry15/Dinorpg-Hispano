@@ -6,7 +6,7 @@ import { FightOutcome } from '@dinorpg/core/models/fight/fightResult.js';
 import { Item, itemList } from '@dinorpg/core/models/items/itemList.js';
 import { Skill } from '@dinorpg/core/models/skills/skillList.js';
 import { ExpectedError } from '@dinorpg/core/models/utils/expectedError.js';
-import { getMaxXp } from '@dinorpg/core/utils/dinozUtils.js';
+import { GENERAL_COMBAT_XP_MULTIPLIER, getMaxXp } from '@dinorpg/core/utils/dinozUtils.js';
 import type { FastifyReply, FastifyRequest } from 'fastify';
 
 import { Prisma } from '../../../../prisma/index.js';
@@ -44,7 +44,10 @@ function calculateForcebrutXp(opponentLevel: number, dinozLevel: number) {
 	const levelRatio = opponentLevel / Math.max(dinozLevel, 1);
 	const baseXp = opponentLevel * 3 + 10;
 	const forcebrutBonus = 1.15;
-	return Math.max(1, Math.round(baseXp * Math.max(0.35, levelRatio) * forcebrutBonus));
+	return Math.max(
+		1,
+		Math.round(baseXp * Math.max(0.35, levelRatio) * forcebrutBonus * GENERAL_COMBAT_XP_MULTIPLIER)
+	);
 }
 
 async function consumeIrmaPotionTx(tx: Prisma.TransactionClient, userId: string) {
@@ -207,6 +210,7 @@ export async function fightForcebrutOpponent(req: FastifyRequest<{ Params: Force
 			level: true,
 			life: true,
 			maxLife: true,
+			clanEggRank: true,
 			experience: true,
 			placeId: true,
 			state: true,

@@ -17,21 +17,29 @@ export const useTutorialStore = defineStore('tutorial', {
 	},
 	actions: {
 		async load() {
-			this.tutorial = await TutorialService.getCurrent();
+			const tutorial = await TutorialService.getCurrent();
+			this.updateProgress(tutorial);
+		},
+		async skip() {
+			this.updateProgress(await TutorialService.skip());
 		},
 		async sendEvent(event: TutorialClientEvent) {
 			const previousProgression = this.tutorial?.progression ?? null;
 			const tutorial = await TutorialService.sendEvent(event);
-			this.tutorial = tutorial;
+			this.updateProgress(tutorial);
 			/*
 			 * Si un nouvel objectif vient d'être débloqué,
 			 * on réaffiche son bandeau même si le joueur avait
 			 * fermé manuellement l'objectif précédent.
 			 */
-			if (tutorial && tutorial.progression !== previousProgression) {
+			if (this.tutorial && this.tutorial.progression !== previousProgression) {
 				this.hidden = false;
 			}
-			return tutorial;
+			return this.tutorial;
+		},
+		updateProgress(tutorial: TutorialResponse | null) {
+			if (this.tutorial?.completed && tutorial && !tutorial.completed) return;
+			this.tutorial = tutorial;
 		},
 		hide() {
 			this.hidden = true;

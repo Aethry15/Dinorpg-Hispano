@@ -35,7 +35,7 @@ const TOURNAMENT_ALL_KEYS = [
 
 export async function getPendingStep(): Promise<string | null> {
 	const tournament = await TournamentManager.getCurrentTournament(prisma);
-	if (!tournament) return TOURNAMENT_INIT_JOB_KEY;
+	if (!tournament) return TournamentManager.canCreateEdition() ? TOURNAMENT_INIT_JOB_KEY : null;
 
 	const lastFight = await prisma.fightArchive.findFirst({
 		where: { tournamentId: tournament.id },
@@ -67,10 +67,10 @@ export async function getPendingStep(): Promise<string | null> {
 		if (finalsStep === 2) return TOURNAMENT_FINALS_R3_JOB_KEY;
 		if (finalsStep === 3) return TOURNAMENT_FINALS_R4_JOB_KEY;
 		// Finals already played
-		return TOURNAMENT_INIT_JOB_KEY;
+		return TournamentManager.canCreateEdition() ? TOURNAMENT_INIT_JOB_KEY : null;
 	}
 
-	return TOURNAMENT_INIT_JOB_KEY;
+	return TournamentManager.canCreateEdition() ? TOURNAMENT_INIT_JOB_KEY : null;
 }
 
 async function executeTournamentStep(key: string, options?: AdminCreateTournamentPayload): Promise<string> {

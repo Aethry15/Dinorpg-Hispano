@@ -1,5 +1,4 @@
 import type { GameRulesAcceptance } from '@dinorpg/core/models/game/gameRules.js';
-import type { CheckNameResponse } from '@dinorpg/core/models/user/checkNameResponse.js';
 import type { UserData } from '@dinorpg/core/models/user/userData.js';
 import type { UserProfile } from '@dinorpg/core/models/user/userProfile.js';
 import type { UserToolTip } from '@dinorpg/core/models/user/userToolTip.js';
@@ -8,13 +7,11 @@ import type { AxiosRequestConfig } from 'axios';
 
 import { api } from '../utils/http';
 
+type AdmissionStatus = { open: boolean; capacity?: number | null; admitted?: number; available?: number };
+
 export const UserService = {
-	register(name: string, password: string, gameRulesVersion: string): Promise<{ id: string; name: string }> {
-		return api.post<{ id: string; name: string }>('/users/register', {
-			name,
-			password,
-			gameRulesVersion
-		});
+	getAdmissionStatus(): Promise<AdmissionStatus> {
+		return api.get<AdmissionStatus>('/users/registration-status', { silent: true });
 	},
 	login(name: string, password: string): Promise<{ success: true }> {
 		return api.post<{ success: true }>('/users/login', {
@@ -27,11 +24,6 @@ export const UserService = {
 	},
 	me(config?: AxiosRequestConfig): Promise<UserData> {
 		return api.get<UserData>('/users/me', config);
-	},
-	checkName(name: string): Promise<CheckNameResponse> {
-		return api.get<CheckNameResponse>(`/users/check-name/${encodeURIComponent(name)}`, {
-			silent: true
-		});
 	},
 	search(name: string): Promise<EntitySearch[]> {
 		return api.get<EntitySearch[]>(`/users/search/${encodeURIComponent(name)}`);

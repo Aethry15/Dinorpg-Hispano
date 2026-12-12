@@ -2,11 +2,24 @@ import type { DigResponse } from '@dinorpg/core/models/dinoz/digTreasure.js';
 import type { DinozFiche } from '@dinorpg/core/models/dinoz/dinozFiche.js';
 import type { UnfreezeDinozResponse } from '@dinorpg/core/models/dinoz/dinozRest.js';
 import type { ManageDinozPageData } from '@dinorpg/core/models/dinoz/manageDinoz.js';
+import { PlaceEnum } from '@dinorpg/core/models/enums/PlaceEnum.js';
 import type { FightResult } from '@dinorpg/core/models/fight/fightResult.js';
 import type { ItemFeedBack } from '@dinorpg/core/models/items/itemFeedback.js';
 import type { AxiosRequestConfig } from 'axios';
+import axios from 'axios';
 
+import { userStore } from '../store/userStore';
+import {
+	acknowledgeDirectFightOperation,
+	newDirectFightOperationId,
+	readDirectFightOperation,
+	startDirectFightOperation
+} from '../utils/fightOperation';
 import { api } from '../utils/http';
+
+function towerKey(dinozId: number) {
+	return `tower-guardian:v1:${userStore().id}:${dinozId}`;
+}
 
 export const DinozService = {
 	setDinozName(id: number, newName: string): Promise<void> {
@@ -29,12 +42,38 @@ export const DinozService = {
 	useIrma(dinozId: number): Promise<ItemFeedBack> {
 		return api.post<ItemFeedBack>(`/dinoz/${dinozId}/irma`);
 	},
-	move(dinozId: number, placeId: number, autoReequip?: boolean): Promise<FightResult> {
-		return api.put<FightResult>('/dinoz/move', {
-			placeId,
-			dinozId,
-			autoReequip
-		});
+	useIrmaBatch(dinozId: number): Promise<ItemFeedBack> {
+		return api.post<ItemFeedBack>(`/dinoz/${dinozId}/irma5`);
+	},
+	pendingTowerFight(dinozId: number) {
+		return readDirectFightOperation(localStorage, towerKey(dinozId), dinozId);
+	},
+	async move(
+		dinozId: number,
+		placeId: number,
+		autoReequip = false
+	): Promise<{ fight: FightResult; operationId?: string }> {
+		if (placeId !== PlaceEnum.TOUR_SOMBRE_ENTREE) {
+			const fight = await api.put<FightResult>('/dinoz/move', { placeId, dinozId, autoReequip });
+			return { fight };
+		}
+		const key = towerKey(dinozId);
+		const reserve = () => startDirectFightOperation(localStorage, key, dinozId, autoReequip, newDirectFightOperationId);
+		const operation = navigator.locks ? await navigator.locks.request(key, reserve) : reserve();
+		try {
+			const fight = await api.put<FightResult>('/dinoz/move', { ...operation, placeId });
+			return { fight, operationId: operation.operationId };
+		} catch (error) {
+			if (axios.isAxiosError(error) && [400, 422].includes(error.response?.status ?? 0)) {
+				acknowledgeDirectFightOperation(localStorage, key, operation);
+			}
+			throw error;
+		}
+	},
+	acknowledgeTowerFight(dinozId: number, operationId: string): void {
+		const key = towerKey(dinozId);
+		const operation = readDirectFightOperation(localStorage, key, dinozId);
+		if (operation?.operationId === operationId) acknowledgeDirectFightOperation(localStorage, key, operation);
 	},
 	resurrectDinoz(dinozId: number): Promise<void | ItemFeedBack> {
 		return api.put<void | ItemFeedBack>(`/dinoz/resurrect/${dinozId}`);

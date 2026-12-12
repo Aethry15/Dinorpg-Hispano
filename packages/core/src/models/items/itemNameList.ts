@@ -141,6 +141,15 @@ export const itemNameList: Record<number, string> = {
 	130: 'christmas_egg',
 	143: 'void_sphere',
 	145: 'scale_discharged',
+	150: 'clan_egg_f', // x
+	151: 'clan_egg_e', // x
+	152: 'clan_egg_d', // x
+	153: 'clan_egg_c', // x
+	154: 'clan_egg_b', // x
+	155: 'clan_egg_a', // x
+	156: 'clan_egg_s', // x
+	157: 'clan_egg_ss', // x
+	158: 'clan_egg_sss', // x
 	993: 'box_common',
 	994: 'box_rare',
 	995: 'box_epic',

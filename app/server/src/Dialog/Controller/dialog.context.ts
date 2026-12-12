@@ -1,3 +1,7 @@
+import {
+	JOVEBOZE_ISLAND_DIALOG_ID,
+	MONISL_HOTPAN_PAID_VAR
+} from '@dinorpg/core/models/dialogs/data/joveboze.dialog.js';
 import { RuntimeDialog } from '@dinorpg/core/models/dialogs/dialogRuntime.js';
 import { rewardKeyById } from '@dinorpg/core/models/rewards/rewardsKeyMap.js';
 import { ExpectedError } from '@dinorpg/core/models/utils/expectedError.js';
@@ -7,6 +11,7 @@ import { getCompletedClanActionKeys } from '../../Clan/Service/completedClanActi
 import gameConfig from '../../config/game.config.js';
 import { getUrmaEdition, getUrmaTrackingKey } from '../../Events/Service/easterUrma.service.js';
 import { getActiveGameEvents } from '../../GameEvent/Service/gameEvent.service.js';
+import { readMonislScenarioState } from '../../Scenario/Service/monislScenarioState.service.js';
 
 type DialogTransaction = Prisma.TransactionClient;
 
@@ -67,6 +72,18 @@ type BuildDialogContextParams = {
 	dialog: Pick<RuntimeDialog, 'id' | 'place'>;
 	now?: Date;
 };
+
+export const dialogContextDinozSelect = {
+	id: true,
+	userId: true,
+	placeId: true,
+	level: true,
+	life: true,
+	maxLife: true,
+	status: { select: { statusId: true } },
+	skills: { select: { skillId: true } },
+	items: { select: { itemId: true } }
+} satisfies Prisma.DinozSelect;
 
 function buildQuantityMap<T>(
 	entries: T[],
@@ -195,10 +212,10 @@ function buildStringSet(entries: Array<{ tag: string }>): Set<string> {
 	return new Set(entries.map(entry => entry.tag));
 }
 
-export async function buildDialogContext(
+export async function buildDialogAccountContext(
 	tx: DialogTransaction,
-	params: BuildDialogContextParams
-): Promise<DialogContext> {
+	params: Omit<BuildDialogContextParams, 'dinozId'>
+): Promise<Omit<DialogContext, 'dinoz'>> {
 	const user = await tx.user.findUnique({
 		where: { id: params.userId },
 		select: {
@@ -221,6 +238,9 @@ export async function buildDialogContext(
 			}
 		}
 	});
+	if (!user) {
+		throw new ExpectedError('userNotFound', { params: { userId: params.userId } });
+	}
 	const userItems = await tx.userItems.findMany({
 		where: { userId: params.userId },
 		select: {
@@ -276,62 +296,6 @@ export async function buildDialogContext(
 			tag: true
 		}
 	});
-	const dinoz = await tx.dinoz.findUnique({
-		where: { id: params.dinozId },
-		select: {
-			id: true,
-			userId: true,
-			placeId: true,
-			level: true,
-			life: true,
-			maxLife: true,
-			status: {
-				select: {
-					statusId: true
-				}
-			},
-			skills: {
-				select: {
-					skillId: true
-				}
-			},
-			items: {
-				select: {
-					itemId: true
-				}
-			}
-		}
-	});
-	const dinozMissions = await tx.dinozMissions.findMany({
-		where: { dinozId: params.dinozId },
-		select: {
-			missionKey: true,
-			progression: true,
-			isCompleted: true
-		}
-	});
-	const currentMission = dinozMissions.find(mission => !mission.isCompleted) ?? null;
-	const completedMissionKeys = new Set(
-		dinozMissions.filter(mission => mission.isCompleted).map(mission => mission.missionKey)
-	);
-	if (!user) {
-		throw new ExpectedError('userNotFound', { params: { userId: params.userId } });
-	}
-	if (!dinoz) {
-		throw new ExpectedError('dinozNotFound', {
-			params: {
-				dinozId: params.dinozId
-			}
-		});
-	}
-	if (dinoz.userId !== params.userId) {
-		throw new ExpectedError('dinozDoesNotBelongToUser', {
-			params: {
-				dinozId: params.dinozId,
-				userId: params.userId
-			}
-		});
-	}
 	const completedClanActionKeys = await getCompletedClanActionKeys(tx, params.userId);
 	const now = params.now ?? new Date();
 	const urmaEdition = getUrmaEdition(now);
@@ -347,6 +311,11 @@ export async function buildDialogContext(
 			total: true
 		}
 	});
+	const userVars = new Map([...buildStringNumberMap(userStats), ['paques', urmaTracking?.total ?? 0]]);
+	if (params.dialog.id === JOVEBOZE_ISLAND_DIALOG_ID) {
+		const scenario = await readMonislScenarioState(tx, params.userId);
+		userVars.set(MONISL_HOTPAN_PAID_VAR, scenario.kind === 'v2' && scenario.state.account.hotpanConsumedAt ? 1 : 0);
+	}
 	return {
 		user: {
 			id: user.id,
@@ -371,22 +340,8 @@ export async function buildDialogContext(
 			effects: buildEmptyStringSet(),
 			tags: buildStringSet(userTags),
 			collections: buildRewardKeySet(userRewards),
-			userVars: new Map([...buildStringNumberMap(userStats), ['paques', urmaTracking?.total ?? 0]]),
+			userVars,
 			dinozCount: allUserDinoz.length
-		},
-		dinoz: {
-			id: dinoz.id,
-			userId: dinoz.userId,
-			placeId: dinoz.placeId,
-			level: dinoz.level,
-			life: dinoz.life,
-			maxLife: dinoz.maxLife,
-			statusIds: buildNumberSet(dinoz.status, entry => entry.statusId),
-			skillIds: buildNumberSet(dinoz.skills, entry => entry.skillId),
-			itemIds: buildNumberSet(dinoz.items, entry => entry.itemId),
-			currentMissionKey: currentMission?.missionKey ?? null,
-			currentMissionProgression: currentMission?.progression ?? null,
-			completedMissionKeys
 		},
 		dialog: {
 			id: params.dialog.id,
@@ -394,9 +349,57 @@ export async function buildDialogContext(
 		},
 		world: {
 			activeFeatures: new Set(gameConfig.world.activeFeatures),
-			activeEvents: new Set(getActiveGameEvents(params.now ?? new Date()).map(event => event.event)),
+			activeEvents: new Set(getActiveGameEvents(now).map(event => event.event)),
 			completedClanActionKeys: new Set(completedClanActionKeys)
 		},
 		now: now
 	};
+}
+
+export function buildDialogDinozContext(
+	dinoz: Prisma.DinozGetPayload<{ select: typeof dialogContextDinozSelect }>,
+	missions: Array<{ missionKey: string; progression: number; isCompleted: boolean }>
+): DialogContext['dinoz'] {
+	const currentMission = missions.find(mission => !mission.isCompleted);
+	const completedMissionKeys = new Set(
+		missions.filter(mission => mission.isCompleted).map(mission => mission.missionKey)
+	);
+	return {
+		id: dinoz.id,
+		userId: dinoz.userId,
+		placeId: dinoz.placeId,
+		level: dinoz.level,
+		life: dinoz.life,
+		maxLife: dinoz.maxLife,
+		statusIds: buildNumberSet(dinoz.status, entry => entry.statusId),
+		skillIds: buildNumberSet(dinoz.skills, entry => entry.skillId),
+		itemIds: buildNumberSet(dinoz.items, entry => entry.itemId),
+		currentMissionKey: currentMission?.missionKey ?? null,
+		currentMissionProgression: currentMission?.progression ?? null,
+		completedMissionKeys
+	};
+}
+
+export async function buildDialogContext(
+	tx: DialogTransaction,
+	params: BuildDialogContextParams
+): Promise<DialogContext> {
+	const dinoz = await tx.dinoz.findUnique({
+		where: { id: params.dinozId },
+		select: dialogContextDinozSelect
+	});
+	if (!dinoz) {
+		throw new ExpectedError('dinozNotFound', { params: { dinozId: params.dinozId } });
+	}
+	if (dinoz.userId !== params.userId) {
+		throw new ExpectedError('dinozDoesNotBelongToUser', {
+			params: { dinozId: params.dinozId, userId: params.userId }
+		});
+	}
+	const account = await buildDialogAccountContext(tx, params);
+	const missions = await tx.dinozMissions.findMany({
+		where: { dinozId: params.dinozId },
+		select: { missionKey: true, progression: true, isCompleted: true }
+	});
+	return { ...account, dinoz: buildDialogDinozContext(dinoz, missions) };
 }

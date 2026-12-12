@@ -200,6 +200,10 @@ export const MonsterBonus: Partial<Record<Monster | Boss, (monster: DetailedFigh
 		monster.stats.speed.global *= 0.6;
 		monster.stats.special.evasion *= 1.2;
 	},
+	[Monster.MANTOOZE]: monster => {
+		// MT: _mantoo -> noPoison(f)
+		monster.status.push(createStatus(FightStatus.NO_POISON));
+	},
 	[Monster.FRUTOX_DEFENDER]: monster => {
 		monster.time -= 20 * TIME_FACTOR;
 	},

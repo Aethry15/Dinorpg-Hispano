@@ -167,11 +167,15 @@ async function checkSingleMissionStartCondition(
 	params: {
 		dinoz: OwnedDinozForMissionStart;
 		condition: ParsedMissionStartCondition;
+		completedMissionKeys?: ReadonlySet<string>;
 	}
 ): Promise<boolean> {
 	switch (params.condition.type) {
 		case 'MISSION_COMPLETED':
-			return checkMissionCompletedCondition(tx, params.dinoz.id, params.condition.missionKey);
+			return (
+				params.completedMissionKeys?.has(params.condition.missionKey) ??
+				checkMissionCompletedCondition(tx, params.dinoz.id, params.condition.missionKey)
+			);
 		case 'CAN_FIGHT':
 			return checkCanFightCondition(params.dinoz, params.condition.monsterKey, params.condition.requiredLevel);
 		case 'HAS_EFFECT':
@@ -186,6 +190,7 @@ export async function checkMissionStartCondition(
 	params: {
 		dinoz: OwnedDinozForMissionStart;
 		condition?: MissionConditionSource | null;
+		completedMissionKeys?: ReadonlySet<string>;
 	}
 ): Promise<boolean> {
 	if (!params.condition) {
@@ -197,7 +202,8 @@ export async function checkMissionStartCondition(
 		for (const parsedCondition of group) {
 			const result = await checkSingleMissionStartCondition(tx, {
 				dinoz: params.dinoz,
-				condition: parsedCondition.condition
+				condition: parsedCondition.condition,
+				completedMissionKeys: params.completedMissionKeys
 			});
 			const finalResult = parsedCondition.negated ? !result : result;
 			if (!finalResult) {

@@ -28,8 +28,10 @@
 				</tr>
 				<tr v-for="(item, index) in allItemsData" :class="index % 2 === 1 ? 'even' : ''" :key="item.itemId">
 					<Tippy class="name" tag="td" theme="normal">
-						<img :src="getImgURL('item', `item_${getItemIconName(item.itemId)}`)" :alt="itemNameList[item.itemId]" />
-						<p v-html="$t(`items.name.${itemNameList[item.itemId]}`)" />
+						<div class="item-name">
+							<img :src="getImgURL('item', `item_${getItemIconName(item.itemId)}`)" :alt="itemNameList[item.itemId]" />
+							<p v-html="$t(`items.name.${itemNameList[item.itemId]}`)" />
+						</div>
 						<template #content>
 							<h1 v-html="formatContent($t(`items.name.${itemNameList[item.itemId]}`))" />
 							<h2>{{ $t(`tooltip.item.maxQuantity`) }} {{ item.maxQuantity }}</h2>
@@ -56,7 +58,7 @@
 							v-if="item.canBeUsedNow"
 							:data-tutorial-item-use="item.name"
 							v-tippy="{
-								content: formatContent($t('tooltip.item.use')),
+								content: formatContent($t(isClanEgg(item) ? 'tooltip.item.open' : 'tooltip.item.use')),
 								theme: 'small'
 							}"
 							@click="useItem(item)"
@@ -158,6 +160,9 @@ export default defineComponent({
 				params: { name: 'flying' }
 			});
 		},
+		isClanEgg(item: ItemFiche): boolean {
+			return item.effect?.category === ItemEffect.EGG && !!item.effect.rank;
+		},
 		isFull(item: ItemFiche): boolean {
 			return (item.quantity ?? 0) >= (item.maxQuantity ?? 0);
 		},
@@ -249,9 +254,14 @@ export default defineComponent({
 							message = this.$t(`toast.${effect.category}`);
 							break;
 						case ItemEffect.EGG:
-							message = this.$t(`toast.egg`, {
-								value: this.$t(`race.name.${effect.value}`)
-							});
+							message = effect.rank
+								? this.$t(`toast.eggRanked`, {
+										value: this.$t(`race.name.${effect.value}`),
+										rank: effect.rank
+									})
+								: this.$t(`toast.egg`, {
+										value: this.$t(`race.name.${effect.value}`)
+									});
 							break;
 						default:
 							message =
@@ -375,15 +385,18 @@ export default defineComponent({
 	width: 95%;
 	table {
 		width: 100%;
+		table-layout: fixed;
 		margin-top: 10px;
 		margin-bottom: 5px;
 		tr {
 			th {
 				background-color: #ddb084;
 				color: #874b2e;
-				font-size: 10pt;
+				font-size: 0.75rem;
+				line-height: 1.2;
 				font-variant: small-caps;
-				padding-left: 5px;
+				padding-inline: 4px;
+				overflow-wrap: anywhere;
 				border-bottom: 1px solid #874b2e;
 			}
 			&.even {
@@ -395,8 +408,27 @@ export default defineComponent({
 		}
 		td {
 			vertical-align: middle;
-			height: 34.5px;
+			padding-block: 2px;
 		}
+	}
+}
+.item-name {
+	display: flex;
+	align-items: center;
+	gap: 5px;
+	img {
+		display: block;
+		flex: none;
+		max-width: 28px;
+		max-height: 28px;
+		object-fit: contain;
+		border: 1px solid #ae6733;
+	}
+	p {
+		min-width: 0;
+		margin: 0;
+		overflow-wrap: anywhere;
+		line-height: 1.2;
 	}
 }
 .wrapperMenu {
@@ -440,23 +472,11 @@ export default defineComponent({
 }
 .name {
 	color: white;
-	min-width: 163px;
-	font-size: 10pt !important;
-	line-height: 11pt;
+	font-size: 0.75rem;
+	line-height: 1.2;
 	font-variant: small-caps;
 	cursor: help;
 	vertical-align: middle;
-	img {
-		display: inline-block;
-		margin-right: 5px;
-		border: 1px solid #ae6733;
-		vertical-align: middle;
-	}
-	p {
-		display: inline-block;
-		margin: 1px;
-		vertical-align: middle;
-	}
 }
 .type {
 	font-weight: bold;
@@ -468,7 +488,6 @@ export default defineComponent({
 	cursor: help;
 }
 .act {
-	padding-left: 5px;
 	text-align: center;
 	vertical-align: middle;
 	a {
@@ -484,6 +503,17 @@ export default defineComponent({
 	img {
 		display: block;
 	}
+}
+th.qty {
+	width: 3rem;
+}
+th.act {
+	width: 3.5rem;
+}
+td.act {
+	padding-inline: 2px;
+	line-height: 0;
+	white-space: nowrap;
 }
 .qty {
 	color: white;

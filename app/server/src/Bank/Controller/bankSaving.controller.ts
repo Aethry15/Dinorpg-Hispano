@@ -1,17 +1,13 @@
 import {
-	BANK_SAVING_MAX_DEPOSIT,
-	BANK_SAVING_PLANS,
 	getBankSavingInterestGold,
 	getBankSavingInterestRateFromBps,
-	getBankSavingPlan,
 	getBankSavingTotalGold
 } from '@dinorpg/core/models/bank/constants.js';
 import { ExpectedError } from '@dinorpg/core/models/utils/expectedError.js';
 
 import { MoneyType } from '../../../../prisma/index.js';
 import { prisma } from '../../prisma.js';
-
-const DAY_IN_MS = 24 * 60 * 60 * 1000;
+import { withUserGameplayTransaction } from '../../utils/database/userGameplayLock.js';
 
 type BankSavingData = {
 	id: string;
@@ -22,10 +18,6 @@ type BankSavingData = {
 	claimedAt: Date | null;
 	createdAt: Date;
 };
-
-function addDays(date: Date, days: number) {
-	return new Date(date.getTime() + days * DAY_IN_MS);
-}
 
 function formatBankSaving(saving: BankSavingData, now = new Date()) {
 	const interestGold = getBankSavingInterestGold(saving.amount, saving.interestRateBps);
@@ -60,91 +52,13 @@ export async function getBankSavings(userId: string) {
 		]
 	});
 	return {
-		plans: BANK_SAVING_PLANS.map(plan => ({
-			durationDays: plan.durationDays,
-			interestRateBps: plan.interestRateBps,
-			interestRate: getBankSavingInterestRateFromBps(plan.interestRateBps)
-		})),
 		savings: savings.map(saving => formatBankSaving(saving, now))
 	};
 }
 
-export async function createBankSaving(userId: string, amount: number, durationDays: number) {
-	if (!Number.isInteger(amount) || amount <= 0) {
-		throw new ExpectedError('wrongQuantity');
-	}
-	if (amount > BANK_SAVING_MAX_DEPOSIT) {
-		throw new ExpectedError('bankSavingMaxDepositExceeded');
-	}
-	const plan = getBankSavingPlan(durationDays);
-	if (!plan) {
-		throw new ExpectedError('wrongBankSavingDuration');
-	}
-	const now = new Date();
-	const unlockAt = addDays(now, plan.durationDays);
-	return prisma.$transaction(async tx => {
-		const activeSaving = await tx.bankSaving.findFirst({
-			where: {
-				userId,
-				durationDays: plan.durationDays,
-				claimedAt: null
-			},
-			select: {
-				id: true
-			}
-		});
-		if (activeSaving) {
-			throw new ExpectedError('bankSavingPlanAlreadyActive');
-		}
-		const removedGold = await tx.userWallet.updateMany({
-			where: {
-				userId,
-				type: MoneyType.GOLD,
-				amount: {
-					gte: amount
-				}
-			},
-			data: {
-				amount: {
-					decrement: amount
-				}
-			}
-		});
-		if (removedGold.count !== 1) {
-			throw new ExpectedError('notEnoughGold');
-		}
-		const saving = await tx.bankSaving.create({
-			data: {
-				userId,
-				amount,
-				durationDays: plan.durationDays,
-				interestRateBps: plan.interestRateBps,
-				unlockAt
-			}
-		});
-		const goldWallet = await tx.userWallet.findUnique({
-			where: {
-				userId_type: {
-					userId,
-					type: MoneyType.GOLD
-				}
-			},
-			select: {
-				amount: true
-			}
-		});
-		return {
-			saving: formatBankSaving(saving, now),
-			wallets: {
-				gold: goldWallet?.amount ?? 0
-			}
-		};
-	});
-}
-
 export async function claimBankSaving(userId: string, savingId: string) {
 	const now = new Date();
-	return prisma.$transaction(async tx => {
+	return withUserGameplayTransaction(userId, async tx => {
 		const saving = await tx.bankSaving.findFirst({
 			where: {
 				id: savingId,

@@ -6,7 +6,7 @@ export const ACCESS_TOKEN_MAX_AGE_SECONDS = 60 * 60 * 24 * 7;
 export const authCookieBaseOptions: CookieSerializeOptions = {
 	path: '/',
 	httpOnly: true,
-	secure: process.env.NODE_ENV === 'production',
+	secure: process.env.NODE_ENV === 'production' || process.env.DINOLEGADO_PUBLIC_BETA === '1',
 	sameSite: 'lax'
 };
 

@@ -60,6 +60,19 @@ describe('Original MT message box (native msgbox sprites)', () => {
 		expect(wrapper.emitted('confirm')).toHaveLength(2);
 	});
 
+	it('exposes the localized action and preserves the original narrative as a full description', () => {
+		const text = 'Historischer Absatz\n'.repeat(40) + 'Letzter Satz.';
+		const wrapper = mount(MtDungeonMessageBox, {
+			props: { ...props, text, title: 'Fund', confirmLabel: 'Weiter', variant: 'story' }
+		});
+		const dialog = wrapper.get('[role="dialog"]');
+		const body = wrapper.get('.mt-msgbox__text');
+		expect(dialog.attributes('aria-label')).toBe('Fund');
+		expect(dialog.attributes('aria-describedby')).toBe(body.attributes('id'));
+		expect(body.element.textContent).toBe(text);
+		expect(wrapper.get('button').attributes('aria-label')).toBe('Weiter');
+	});
+
 	it('does not settle a scenario while the request is busy', async () => {
 		const wrapper = mount(MtDungeonMessageBox, {
 			props: { ...props, variant: 'story', busy: true }

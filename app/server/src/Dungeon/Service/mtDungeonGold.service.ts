@@ -19,6 +19,7 @@ import {
 
 import { Prisma } from '../../../../prisma/index.js';
 import { prisma } from '../../prisma.js';
+import { assertMtDungeonAvailable } from '../mtDungeonSuspension.js';
 import type { MtSessionIdentity } from './mtDungeonSession.service.js';
 
 const MAX_WALLET_GOLD = 2147483647;
@@ -57,8 +58,10 @@ export async function settleMtDungeonGoldArrival(
 	identity: MtSessionIdentity,
 	expectedRevision: number,
 	pendingSession: MtDungeonSession,
-	cfg: MtSessionConfiguration
+	cfg: MtSessionConfiguration,
+	commandCount = 1
 ): Promise<MtDungeonGoldSettlement> {
+	assertMtDungeonAvailable(pendingSession.mapId);
 	const event = pendingSession.pending;
 	if (
 		!isValidMtDungeonSession(pendingSession, cfg) ||
@@ -66,7 +69,10 @@ export async function settleMtDungeonGoldArrival(
 		event.kind !== 'gold' ||
 		!pendingSession.locked ||
 		!Number.isSafeInteger(expectedRevision) ||
-		pendingSession.revision !== expectedRevision + 1 ||
+		!Number.isInteger(commandCount) ||
+		commandCount < 1 ||
+		commandCount > 10 ||
+		pendingSession.revision !== expectedRevision + commandCount ||
 		event.to.l !== event.from.l ||
 		Math.abs(event.to.x - event.from.x) + Math.abs(event.to.y - event.from.y) !== 1 ||
 		event.itemValue === null

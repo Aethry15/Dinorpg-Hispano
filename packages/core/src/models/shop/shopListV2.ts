@@ -376,7 +376,7 @@ export const shopListV2: Readonly<Record<string, ShopFiche>> = {
 			},
 			{
 				id: itemList[Item.DANGER_DETECTOR].itemId,
-				price: 2000,
+				price: itemList[Item.DANGER_DETECTOR].price,
 				type: ItemShopType.ITEM
 			},
 			{

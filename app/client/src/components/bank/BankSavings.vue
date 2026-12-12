@@ -10,39 +10,7 @@
 				<span>{{ $t('common.goldCoins') }}</span>
 				<strong v-html="formatContent(`${beautifulNumber(uStore.gold)} :gold:`)" />
 			</div>
-			<div class="savingForm">
-				<label for="bankSavingAmount">{{ $t('bank.savings.amount') }}</label>
-				<DZInput
-					id="bankSavingAmount"
-					v-model="amount"
-					type="number"
-					min="1"
-					:max="maxSavingAmount"
-					:disabled="saving || maxSavingAmount <= 0"
-					@input="normalizeAmount"
-				/>
-				<p
-					class="maxDeposit"
-					v-html="
-						formatContent(
-							$t('bank.savings.maxDeposit', {
-								gold: beautifulNumber(BANK_SAVING_MAX_DEPOSIT)
-							})
-						)
-					"
-				/>
-				<label for="bankSavingDuration">{{ $t('bank.savings.duration') }}</label>
-				<DZSelect
-					id="bankSavingDuration"
-					v-model="selectedDurationDays"
-					:options="durationOptions"
-					:disabled="saving"
-				/>
-				<p class="preview" v-html="formatContent(previewLabel)" />
-				<DZButton :disabled="!canSave" @click="createSaving">
-					{{ saving ? $t('common.loading') : $t('bank.savings.save') }}
-				</DZButton>
-			</div>
+			<p>{{ $t('bankR6.savingsClosed') }}</p>
 			<div class="activeSavings">
 				<h4>{{ $t('bank.savings.activeTitle') }}</h4>
 				<p v-if="savings.length === 0" class="empty">
@@ -83,12 +51,7 @@
 </template>
 
 <script lang="ts">
-import type { BankSavingPlanResponse, BankSavingResponse } from '@dinorpg/core/models/bank/bank.js';
-import {
-	BANK_SAVING_MAX_DEPOSIT,
-	getBankSavingInterestGold,
-	getBankSavingTotalGold
-} from '@dinorpg/core/models/bank/constants.js';
+import type { BankSavingResponse } from '@dinorpg/core/models/bank/bank.js';
 import { defineComponent } from 'vue';
 
 import { BankService } from '../../services/bank.service';
@@ -97,78 +60,27 @@ import { beautifulNumber } from '../../utils/beautifulNumber';
 import { formatText } from '../../utils/formatText';
 import { getImgURL } from '../../utils/getImgURL';
 import DZButton from '../utils/DZButton.vue';
-import DZInput from '../utils/DZInput.vue';
-import DZSelect from '../utils/DZSelect.vue';
 import { errorHandler } from '../../utils/errorHandler.ts';
 
 export default defineComponent({
 	name: 'BankSavings',
 	components: {
-		DZButton,
-		DZInput,
-		DZSelect
+		DZButton
 	},
 	setup() {
 		const uStore = userStore();
 		return {
-			uStore,
-			BANK_SAVING_MAX_DEPOSIT
+			uStore
 		};
 	},
 	data() {
 		return {
-			plans: [] as BankSavingPlanResponse[],
 			savings: [] as BankSavingResponse[],
-			amount: 1 as number | string,
-			selectedDurationDays: 7 as number,
 			dataLoaded: false,
-			saving: false,
 			claimingId: null as string | null
 		};
 	},
 	computed: {
-		normalizedAmount(): number {
-			const amount = Number(this.amount);
-			if (!Number.isFinite(amount)) {
-				return 0;
-			}
-			return Math.floor(amount);
-		},
-		selectedPlan(): BankSavingPlanResponse | undefined {
-			return this.plans.find(plan => plan.durationDays === Number(this.selectedDurationDays));
-		},
-		durationOptions() {
-			return this.plans.map(plan => ({
-				value: plan.durationDays,
-				label: this.$t('bank.savings.durationOption', {
-					days: plan.durationDays,
-					percent: Math.round(plan.interestRate * 100)
-				})
-			}));
-		},
-		canSave(): boolean {
-			return (
-				!!this.selectedPlan &&
-				!this.saving &&
-				this.normalizedAmount > 0 &&
-				this.normalizedAmount <= this.maxSavingAmount
-			);
-		},
-		previewLabel(): string {
-			if (!this.selectedPlan || this.normalizedAmount <= 0) {
-				return this.$t('bank.savings.previewEmpty');
-			}
-			const interestGold = getBankSavingInterestGold(this.normalizedAmount, this.selectedPlan.interestRateBps);
-			const totalGold = getBankSavingTotalGold(this.normalizedAmount, this.selectedPlan.interestRateBps);
-			return this.$t('bank.savings.preview', {
-				gold: beautifulNumber(this.normalizedAmount),
-				interest: beautifulNumber(interestGold),
-				total: beautifulNumber(totalGold)
-			});
-		},
-		maxSavingAmount(): number {
-			return Math.min(this.uStore.gold, BANK_SAVING_MAX_DEPOSIT);
-		},
 		activeSavings(): BankSavingResponse[] {
 			return this.savings.filter(saving => !saving.claimedAt);
 		}
@@ -181,11 +93,7 @@ export default defineComponent({
 			try {
 				this.dataLoaded = false;
 				const result = await BankService.getSavings();
-				this.plans = result.plans;
 				this.savings = result.savings;
-				if (!this.plans.some(plan => plan.durationDays === Number(this.selectedDurationDays))) {
-					this.selectedDurationDays = this.plans[0]?.durationDays ?? 7;
-				}
 			} catch {
 				this.$toast.open({
 					message: this.$t('toast.bank.savings.loadError'),
@@ -193,53 +101,6 @@ export default defineComponent({
 				});
 			} finally {
 				this.dataLoaded = true;
-			}
-		},
-		normalizeAmount() {
-			let amount = Number(this.amount);
-			if (!Number.isFinite(amount)) {
-				amount = 1;
-			}
-			amount = Math.floor(amount);
-			if (this.maxSavingAmount <= 0) {
-				this.amount = 0;
-				return;
-			}
-			if (amount < 1) {
-				this.amount = 1;
-				return;
-			}
-			if (amount > this.maxSavingAmount) {
-				this.amount = this.maxSavingAmount;
-				return;
-			}
-			this.amount = amount;
-		},
-		async createSaving() {
-			this.normalizeAmount();
-			if (!this.canSave) {
-				return;
-			}
-			this.saving = true;
-			try {
-				const result = await BankService.createSaving(this.normalizedAmount, Number(this.selectedDurationDays));
-				this.uStore.setGold(result.wallets.gold);
-				this.savings = [result.saving, ...this.savings];
-				this.$toast.open({
-					message: formatText(
-						this.$t('toast.bank.savings.success', {
-							gold: beautifulNumber(result.saving.amount),
-							days: result.saving.durationDays,
-							total: beautifulNumber(result.saving.totalGold)
-						})
-					),
-					type: 'success'
-				});
-				this.amount = result.wallets.gold > 0 ? 1 : 0;
-			} catch (err) {
-				errorHandler.handle(err, this.$toast);
-			} finally {
-				this.saving = false;
 			}
 		},
 		async claimSaving(id: string) {

@@ -16,6 +16,7 @@
 		<span
 			:class="{
 				'user-component': true,
+				'user-component--full-name': fullName,
 				me: me,
 				friend: friend
 			}"
@@ -32,7 +33,7 @@
 					theme: 'small'
 				}"
 			/>
-			<span>{{ truncateUsername(user.name) }}</span>
+			<span>{{ fullName ? user.name : truncateUsername(user.name) }}</span>
 		</span>
 		<UserCard v-if="seeUser" :userId="user.id" />
 	</div>
@@ -62,6 +63,10 @@ export default defineComponent({
 			default: false
 		},
 		leader: {
+			type: Boolean,
+			default: false
+		},
+		fullName: {
 			type: Boolean,
 			default: false
 		}
@@ -114,6 +119,10 @@ export default defineComponent({
 	img {
 		margin-right: 4px;
 	}
+}
+.user-component--full-name {
+	line-height: 1.1;
+	overflow-wrap: anywhere;
 }
 .me {
 	background-color: #7a261b;

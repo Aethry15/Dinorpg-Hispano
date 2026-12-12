@@ -6,7 +6,7 @@ import { getMonsterKeyById, monsterByKey } from '@dinorpg/core/models/monster/mo
 import { MonsterHuntReward } from '@dinorpg/core/models/monsterHunt/monsterHunt.js';
 import { NotificationType } from '@dinorpg/core/models/notif/notifType.js';
 
-import { MoneyType, MonsterHuntStatus } from '../../../../prisma/index.js';
+import { MoneyType, MonsterHuntStatus, type Prisma } from '../../../../prisma/index.js';
 import { newNotif } from '../../Notification/Service/notification.service.js';
 import { prisma } from '../../prisma.js';
 
@@ -75,8 +75,11 @@ function parseRewardTier(value: unknown): MonsterHuntReward[] {
  * Having ACTIVE status alone is intentionally not enough: the current
  * timestamp must also be inside the edition's start/end window.
  */
-export async function getActiveMonsterHunt(now = new Date()): Promise<ActiveMonsterHunt | null> {
-	const hunt = await prisma.monsterHunt.findFirst({
+export async function getActiveMonsterHunt(
+	now = new Date(),
+	db: Pick<Prisma.TransactionClient, 'monsterHunt'> = prisma
+): Promise<ActiveMonsterHunt | null> {
+	const hunt = await db.monsterHunt.findFirst({
 		where: {
 			status: MonsterHuntStatus.ACTIVE,
 			startAt: {
@@ -136,8 +139,13 @@ export async function getActiveMonsterHunt(now = new Date()): Promise<ActiveMons
  * a fight. The participant will be created when Monster Hunt progression
  * is actually earned.
  */
-export async function getMonsterHuntDailyKills(huntId: string, userId: string, now = new Date()): Promise<number> {
-	const participant = await prisma.monsterHuntParticipant.findUnique({
+export async function getMonsterHuntDailyKills(
+	huntId: string,
+	userId: string,
+	now = new Date(),
+	db: Pick<Prisma.TransactionClient, 'monsterHuntParticipant'> = prisma
+): Promise<number> {
+	const participant = await db.monsterHuntParticipant.findUnique({
 		where: {
 			huntId_userId: {
 				huntId,
@@ -330,7 +338,8 @@ export async function rewardMonsterHuntFight(
 	userId: string,
 	defeatedMonsters: MonsterFiche[],
 	random = Math.random,
-	now = new Date()
+	now = new Date(),
+	transaction?: Prisma.TransactionClient
 ): Promise<{
 	loot: MonsterHuntLootResult[];
 	rewards: MonsterHuntRewardResult[];
@@ -341,7 +350,7 @@ export async function rewardMonsterHuntFight(
 			rewards: []
 		};
 	}
-	const hunt = await getActiveMonsterHunt(now);
+	const hunt = await getActiveMonsterHunt(now, transaction);
 	if (!hunt) {
 		return {
 			loot: [],
@@ -365,7 +374,7 @@ export async function rewardMonsterHuntFight(
 		};
 	}
 	const dayStart = getUtcDayStart(now);
-	const result = await prisma.$transaction(async tx => {
+	const settle = async (tx: Prisma.TransactionClient) => {
 		const participant = await tx.monsterHuntParticipant.upsert({
 			where: {
 				huntId_userId: {
@@ -520,12 +529,9 @@ export async function rewardMonsterHuntFight(
 			loot: lootResults,
 			rewards: claimedRewards
 		};
-	});
-	/*
-	 * La notification est créée après la transaction.
-	 * Une erreur de notification ne remet donc pas en cause
-	 * l'attribution réelle des récompenses.
-	 */
+	};
+	const result = transaction ? await settle(transaction) : await prisma.$transaction(settle);
+	// Legacy callers keep post-commit notifications. Direct fights persist the notification in their own transaction.
 	if (result.rewards.length > 0) {
 		const notificationRewards = result.rewards.flatMap(tier =>
 			tier.rewards.map(reward => {
@@ -557,7 +563,7 @@ export async function rewardMonsterHuntFight(
 				}
 			})
 		);
-		await newNotif(userId, NotificationType.NEW_REWARD, JSON.stringify(notificationRewards));
+		await newNotif(userId, NotificationType.NEW_REWARD, JSON.stringify(notificationRewards), transaction);
 	}
 	return result;
 }

@@ -17,7 +17,9 @@ import { FighterRecap } from '@dinorpg/core/models/fight/fightResult.js';
 import { ExpectedError } from '@dinorpg/core/models/utils/expectedError.js';
 import type { FastifyReply, FastifyRequest } from 'fastify';
 
+import { DinozState } from '../../../../prisma/index.js';
 import { prisma } from '../../prisma.js';
+import { withUserGameplayTransaction } from '../../utils/database/userGameplayLock.js';
 import TournamentManager from '../../utils/tournamentManager.js';
 import { getPlayerDinozInformationForTeam } from '../Controller/dojoChallenge.controller.js';
 import { createMyTeamSchema, dojoTournamentRequestSchema } from '../Schema/dojo.schema.js';
@@ -117,23 +119,45 @@ export async function createTournamentTeam(req: FastifyRequest, reply: FastifyRe
 		});
 	}
 
-	await prisma.tournamentTeam.create({
-		data: {
-			dinoz: {
-				connect: teamIds.map(id => ({ id: id }))
-			},
-			Tournament: {
-				connect: { id: latestTournament.id }
-			},
-			dojo: {
-				connect: { id: playerDinoz.dojo.id }
-			},
-			dojoId: playerDinoz.dojo.id,
-			teamCount: teamIds.length
-		},
-		include: {
-			dinoz: true
+	await withUserGameplayTransaction(userId, async tx => {
+		const currentTournament = await TournamentManager.getCurrentTournamentState(tx);
+		if (
+			!currentTournament ||
+			currentTournament.phase !== TournamentPhase.QUALIFICATION ||
+			currentTournament.id !== latestTournament.id
+		) {
+			throw new ExpectedError('dojo.tournament.qualificationOver');
 		}
+		const currentDojo = await tx.dojo.findFirst({ where: { id: playerDinoz.dojo!.id, userId }, select: { id: true } });
+		if (!currentDojo) throw new ExpectedError('dojo.tournament.dojoNotFound');
+		const ownedAndAvailable = await tx.dinoz.findMany({
+			where: {
+				id: { in: teamIds },
+				userId,
+				OR: [
+					{ state: null },
+					{ state: { notIn: [DinozState.frozen, DinozState.sacrificed, DinozState.selling, DinozState.unfreezing] } }
+				]
+			},
+			select: { id: true }
+		});
+		if (ownedAndAvailable.length !== new Set(teamIds).size) {
+			throw new ExpectedError('dojo.tournament.dinozNotFound');
+		}
+		const existingTeam = await tx.dojo.findUnique({
+			where: { id: currentDojo.id },
+			select: { tournamentTeamId: true }
+		});
+		if (existingTeam?.tournamentTeamId) throw new ExpectedError('dojo.tournament.teamAlreadyRegistered');
+		await tx.tournamentTeam.create({
+			data: {
+				dinoz: { connect: teamIds.map(id => ({ id })) },
+				Tournament: { connect: { id: latestTournament.id } },
+				dojo: { connect: { id: currentDojo.id } },
+				dojoId: currentDojo.id,
+				teamCount: teamIds.length
+			}
+		});
 	});
 }
 

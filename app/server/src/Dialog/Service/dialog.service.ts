@@ -1,12 +1,22 @@
+import { JOVEBOZE_ISLAND_DIALOG_ID } from '@dinorpg/core/models/dialogs/data/joveboze.dialog.js';
+import { isMbeginJourneyDialog } from '@dinorpg/core/models/dialogs/data/mbeginJourney.dialog.js';
+import { MBEGIN_OFFER_DIALOG_ID } from '@dinorpg/core/models/dialogs/data/mbeginOffer.dialog.js';
+import { isMonislGuardDialog, MONISL_VEGETOX_GUARD } from '@dinorpg/core/models/dialogs/data/monislGuards.dialog.js';
+import { isMonislPeaceDialog } from '@dinorpg/core/models/dialogs/data/monislPeace.dialog.js';
+import { isMonislResearchDialog } from '@dinorpg/core/models/dialogs/data/monislResearch.dialog.js';
+import { isMonislWarDialog } from '@dinorpg/core/models/dialogs/data/monislWar.dialog.js';
 import { DialogPhaseResponse, DialogResponseLink } from '@dinorpg/core/models/dialogs/dialogResponse.js';
 import { RuntimeDialog, RuntimeDialogLink, RuntimeDialogPhase } from '@dinorpg/core/models/dialogs/dialogRuntime.js';
 import { dinozStatusIdByKey } from '@dinorpg/core/models/dinoz/statusKeyMap.js';
 import { ExpectedError } from '@dinorpg/core/models/utils/expectedError.js';
 
 import { DinozState, Prisma } from '../../../../prisma/index.js';
+import { assertNoActiveMtDungeon } from '../../Dungeon/mtDungeonMembership.js';
 import { advanceDinozMissionOnTalk } from '../../Mission/Controller/mission.progress.js';
 import { prisma } from '../../prisma.js';
+import { applyMbeginActionTx, canOfferMbeginTx } from '../../Scenario/Service/mbeginProgress.service.js';
 import { checkDialogCondition } from '../../utils/conditions/checkDialogCondition.js';
+import { lockUserGameplayTransaction } from '../../utils/database/userGameplayLock.js';
 import { buildDialogContext, getScenarioProgress } from '../Controller/dialog.context.js';
 import { applyDialogPhaseEffects } from '../Controller/dialog.effects.js';
 import { getDialogById, getDialogs } from '../Controller/dialog.registry.js';
@@ -14,6 +24,17 @@ import {
 	findDialogFightPhaseByReturnPhase,
 	getDialogFightLockStatusKey
 } from '../Controller/dialogReturnPhase.controller.js';
+import { canShowMbeginJourney, interactWithMbeginJourney } from './mbeginJourneyDialog.service.js';
+import { assertMbeginOfferLinkProof, createMbeginOfferLinkProof } from './mbeginOfferProof.js';
+import {
+	assertVegetoxLinkProof,
+	canUseMonislGuard,
+	createVegetoxLinkProof,
+	grantMonislGuardFlag
+} from './monislGuards.service.js';
+import { canShowMonislPeaceDialog, interactWithMonislPeaceDialog } from './monislPeaceDialog.service.js';
+import { canShowMonislResearch, interactWithMonislResearch } from './monislResearchDialog.service.js';
+import { canShowMonislWarDialog, interactWithMonislWarDialog } from './monislWarDialog.service.js';
 
 type DialogTransaction = Prisma.TransactionClient;
 
@@ -30,6 +51,7 @@ type SelectDialogLinkParams = {
 	dialogId: string;
 	phaseId: string;
 	linkId: string;
+	sequenceProof?: string;
 	now?: Date;
 };
 
@@ -85,7 +107,11 @@ function resolveVisibleLinks(
 		visibleLinks.push({
 			id: link.id,
 			text: link.text,
-			confirm: link.confirm
+			confirm: link.confirm,
+			...(dialog.id === MONISL_VEGETOX_GUARD && { sequenceProof: createVegetoxLinkProof(context, phase.id, link.id) }),
+			...(dialog.id === MBEGIN_OFFER_DIALOG_ID && {
+				sequenceProof: createMbeginOfferLinkProof(context, phase.id, link.id)
+			})
 		});
 	}
 	return visibleLinks;
@@ -97,6 +123,9 @@ async function lockDialogInteraction(
 	dinozId: number,
 	dialogId: string
 ): Promise<void> {
+	// Only startDialog/selectDialogLink call this. Listing and resuming read-only phases stay available.
+	await lockUserGameplayTransaction(tx, userId);
+	await assertNoActiveMtDungeon(userId, [dinozId], tx);
 	const lockKey = `${userId}:${dinozId}:${dialogId}`;
 	await tx.$executeRaw`
 		SELECT pg_advisory_xact_lock(
@@ -126,7 +155,16 @@ export async function enterDialogPhase(
 		applySpecials: options.applySpecials,
 		applyEffects: options.applyEffects
 	});
-	if (options.advanceTalkMission !== false) {
+	const isGuard = isMonislGuardDialog(dialog.id);
+	if (isGuard && options.applyEffects !== false) {
+		await grantMonislGuardFlag(tx, beforeContext, phase.id);
+	}
+	if (
+		options.advanceTalkMission !== false &&
+		dialog.id !== JOVEBOZE_ISLAND_DIALOG_ID &&
+		dialog.id !== MBEGIN_OFFER_DIALOG_ID &&
+		!isGuard
+	) {
 		await advanceDinozMissionOnTalk(tx, {
 			dinozId,
 			npcKey: dialog.id
@@ -171,7 +209,11 @@ export async function assertDialogAvailability(
 		dialog,
 		now
 	});
-	if (dialog.cond && !checkDialogCondition(dialog.cond, context)) {
+	if (
+		(dialog.cond && !checkDialogCondition(dialog.cond, context)) ||
+		(isMonislGuardDialog(dialog.id) && !(await canUseMonislGuard(tx, context))) ||
+		(dialog.id === MBEGIN_OFFER_DIALOG_ID && !(await canOfferMbeginTx(tx, userId, dinozId, context.now)))
+	) {
 		throw new ExpectedError('dialogNotAvailable');
 	}
 }
@@ -215,7 +257,15 @@ export async function listAvailableDialogs(params: {
 				continue;
 			}
 			const context = withDialogContext(baseContext, dialog);
-			const isNormallyAvailable = !dialog.cond || checkDialogCondition(dialog.cond, context);
+			const isNormallyAvailable =
+				(!dialog.cond || checkDialogCondition(dialog.cond, context)) &&
+				(!isMonislGuardDialog(dialog.id) || (await canUseMonislGuard(tx, context))) &&
+				(!isMbeginJourneyDialog(dialog.id) || (await canShowMbeginJourney(tx, dialog, context))) &&
+				(!isMonislResearchDialog(dialog.id) || (await canShowMonislResearch(tx, context))) &&
+				(!isMonislWarDialog(dialog.id) || (await canShowMonislWarDialog(tx, context))) &&
+				(!isMonislPeaceDialog(dialog.id) || (await canShowMonislPeaceDialog(tx, context))) &&
+				(dialog.id !== MBEGIN_OFFER_DIALOG_ID ||
+					(await canOfferMbeginTx(tx, params.userId, params.dinozId, context.now)));
 			if (isNormallyAvailable) {
 				availableDialogs.push({
 					id: dialog.id,
@@ -255,6 +305,10 @@ export async function startDialog(params: OpenDialogParams): Promise<DialogPhase
 	return prisma.$transaction(async tx => {
 		const dialog = getDialogById(params.dialogId);
 		await lockDialogInteraction(tx, params.userId, params.dinozId, dialog.id);
+		if (isMbeginJourneyDialog(dialog.id)) return interactWithMbeginJourney(tx, dialog, params);
+		if (isMonislResearchDialog(dialog.id)) return interactWithMonislResearch(tx, dialog, params);
+		if (isMonislWarDialog(dialog.id)) return interactWithMonislWarDialog(tx, dialog, params);
+		if (isMonislPeaceDialog(dialog.id)) return interactWithMonislPeaceDialog(tx, dialog, params);
 		await assertDialogAvailability(tx, dialog, params.userId, params.dinozId, params.now);
 		const phase = getDialogPhase(dialog, dialog.first);
 		return enterDialogPhase(tx, dialog, phase, params.userId, params.dinozId, { now: params.now });
@@ -265,6 +319,16 @@ export async function selectDialogLink(params: SelectDialogLinkParams): Promise<
 	return prisma.$transaction(async tx => {
 		const dialog = getDialogById(params.dialogId);
 		await lockDialogInteraction(tx, params.userId, params.dinozId, dialog.id);
+		if (isMbeginJourneyDialog(dialog.id)) return interactWithMbeginJourney(tx, dialog, params);
+		if (isMonislResearchDialog(dialog.id)) return interactWithMonislResearch(tx, dialog, params);
+		if (isMonislWarDialog(dialog.id)) return interactWithMonislWarDialog(tx, dialog, params);
+		if (isMonislPeaceDialog(dialog.id)) return interactWithMonislPeaceDialog(tx, dialog, params);
+		if (
+			(isMonislGuardDialog(dialog.id) || dialog.id === MBEGIN_OFFER_DIALOG_ID) &&
+			!dialog.phases[params.phaseId]?.next?.includes(params.linkId)
+		) {
+			throw new ExpectedError('dialogNotAvailable');
+		}
 		const currentPhase = getDialogPhase(dialog, params.phaseId);
 		const currentContext = await buildDialogContext(tx, {
 			userId: params.userId,
@@ -292,6 +356,16 @@ export async function selectDialogLink(params: SelectDialogLinkParams): Promise<
 		ensurePhaseContainsLink(currentPhase, selectedLink.id, dialog.id);
 		if (selectedLink.cond && !checkDialogCondition(selectedLink.cond, currentContext)) {
 			throw new Error(`Link "${selectedLink.id}" is not currently available in dialog "${dialog.id}"`);
+		}
+		if (dialog.id === MONISL_VEGETOX_GUARD) {
+			assertVegetoxLinkProof(currentContext, currentPhase.id, selectedLink.id, params.sequenceProof);
+		}
+		if (dialog.id === MBEGIN_OFFER_DIALOG_ID) {
+			assertMbeginOfferLinkProof(currentContext, currentPhase.id, selectedLink.id, params.sequenceProof);
+			if (currentPhase.id === 'mission' && selectedLink.id === 'accept') {
+				const result = await applyMbeginActionTx(tx, params.userId, params.dinozId, 'start', currentContext.now);
+				if (result.kind !== 'applied') throw new ExpectedError('dialogNotAvailable');
+			}
 		}
 		const targetPhase = getDialogPhase(dialog, selectedLink.target);
 		return enterDialogPhase(tx, dialog, targetPhase, params.userId, params.dinozId, { now: params.now });
@@ -511,6 +585,20 @@ export async function resumeDialogPhase(params: {
 }): Promise<DialogPhaseResponse> {
 	return prisma.$transaction(async tx => {
 		const dialog = getDialogById(params.dialogId);
+		if (
+			isMonislGuardDialog(dialog.id) ||
+			dialog.id === MBEGIN_OFFER_DIALOG_ID ||
+			isMbeginJourneyDialog(dialog.id) ||
+			isMonislResearchDialog(dialog.id) ||
+			isMonislWarDialog(dialog.id) ||
+			isMonislPeaceDialog(dialog.id)
+		) {
+			throw new ExpectedError('dialogNotAvailable');
+		}
+		// This dialogue has no resumable combat or persisted phase cursor.
+		if (dialog.id === JOVEBOZE_ISLAND_DIALOG_ID && params.phaseId !== dialog.first) {
+			throw new ExpectedError('dialogNotAvailable');
+		}
 		const phase = getDialogPhase(dialog, params.phaseId);
 		const context = await buildDialogContext(tx, {
 			userId: params.userId,

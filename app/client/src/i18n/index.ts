@@ -100,5 +100,6 @@ export const loadLanguage = async (locale: string): Promise<string> => {
 
 function setI18nLanguage(locale: string): string {
 	i18n.global.locale = locale;
+	if (typeof document !== 'undefined') document.documentElement.lang = locale.toLowerCase();
 	return locale;
 }

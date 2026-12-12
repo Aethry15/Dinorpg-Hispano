@@ -16,9 +16,13 @@ import type { StateSessionStore } from '@dinorpg/core/models/store/stateSessionS
 import { defineStore } from 'pinia';
 //import { LiveStatsType } from '@drpg/core/models/store/LiveStats';
 
+type FightReceiptBinding = { userId: string; hash: string };
+type FightSessionState = StateSessionStore & { fightReceiptBinding?: FightReceiptBinding };
+
 export const sessionStore = defineStore('sessionStore', {
-	state: (): StateSessionStore => ({
+	state: (): FightSessionState => ({
 		fight: undefined,
+		fightReceiptBinding: undefined,
 		fromFight: false,
 		tabDinoz: 1,
 		tabAccount: 1
@@ -29,14 +33,20 @@ export const sessionStore = defineStore('sessionStore', {
 		}*/
 	}),
 	getters: {
-		getFightResult: (state: StateSessionStore) => state.fight,
+		getFightResult: (state: FightSessionState) => state.fight,
+		getUnboundFightResult: (state: FightSessionState) => (state.fightReceiptBinding ? undefined : state.fight),
 		getTabDinoz: (state: StateSessionStore) => state.tabDinoz,
 		getTabAccount: (state: StateSessionStore) => state.tabAccount
 		//getLiveStats: (state: StateSessionStore) => state.liveStats
 	},
 	actions: {
-		setFightResult(fight: FightResult | undefined): void {
-			this.fight = fight;
+		setFightResult(fight: FightResult | undefined, receiptBinding?: FightReceiptBinding): void {
+			this.$patch({ fight, fightReceiptBinding: fight ? receiptBinding : undefined });
+		},
+		peekFightReceipt(userId: string | null, hash: string): FightResult | undefined {
+			if (userId && this.fightReceiptBinding?.userId === userId && this.fightReceiptBinding.hash === hash)
+				return this.fight;
+			return undefined;
 		},
 		setTabDinoz(tab: number): void {
 			this.tabDinoz = tab;

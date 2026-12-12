@@ -6,11 +6,17 @@ import { NotificationType } from '@dinorpg/core/models/notif/notifType.js';
 import { ExpectedError } from '@dinorpg/core/models/utils/expectedError.js';
 import type { FastifyReply, FastifyRequest } from 'fastify';
 
+import type { Prisma } from '../../../../prisma/index.js';
+import { canReadDevourerReplay } from '../../Devourer/devourerReplayAccess.js';
+import { DEVOURER_PLACES, lockDevourerTerritoryTx } from '../../Devourer/devourerSettlement.js';
+import { assertNoActiveMtDungeon } from '../../Dungeon/mtDungeonMembership.js';
 import { calculateFightBetweenPlayers } from '../../Fight/Service/fight.service.js';
 import { dischargeDinozScale } from '../../Inventory/Controller/dischargeDinozScale.controller.js';
 import { removeItemFromDinoz } from '../../Inventory/Controller/removeItemFromDinoz.controller.js';
 import { newNotif } from '../../Notification/Service/notification.service.js';
 import { prisma } from '../../prisma.js';
+import { useStoredAction } from '../Controller/updateDinoz.controller.js';
+import { lockUserGameplayTransaction, withUserGameplayTransaction } from '../../utils/database/userGameplayLock.js';
 import { isAlive } from '../../utils/dinoz/dinozFiche.mapper.js';
 import { STANDARD_PVP_RULES } from '../../utils/fight/fight.mapper.js';
 
@@ -18,12 +24,41 @@ type DevourerParams = {
 	id: string;
 };
 
-const DEVOURER_PLACES = [PlaceEnum.DEVOREUSE_DE_L_EST, PlaceEnum.DEVOREUSE_DU_NORD, PlaceEnum.DEVOREUSE_DE_L_OUEST];
-
 export async function devourerAttackHandler(req: FastifyRequest<{ Params: DevourerParams }>, reply: FastifyReply) {
 	const dinozId = Number(req.params.id);
 	const userId = req.user.id;
-	const user = await prisma.user.findUnique({ where: { id: userId } });
+	for (let attempt = 0; attempt < 3; attempt++) {
+		const location = await prisma.dinoz.findFirst({
+			where: { id: dinozId, userId },
+			select: { placeId: true }
+		});
+		if (!location) throw new ExpectedError('dinozNotFound', { params: { dinozId } });
+		if (!DEVOURER_PLACES.includes(location.placeId)) throw new ExpectedError('Not on a Devourer place');
+		const placeId = location.placeId;
+		const expectedControl = await prisma.devourerControl.findUnique({ where: { placeId }, select: { userId: true } });
+		const result = await prisma.$transaction(
+			async tx => {
+				const accounts = [...new Set(expectedControl ? [userId, expectedControl.userId] : [userId])].sort();
+				for (const account of accounts) await lockUserGameplayTransaction(tx, account);
+				await lockDevourerTerritoryTx(tx, placeId);
+				const control = await tx.devourerControl.findUnique({ where: { placeId }, select: { userId: true } });
+				if (control?.userId !== expectedControl?.userId) return null;
+				return performDevourerAttack(tx, userId, dinozId, placeId);
+			},
+			{ maxWait: 5_000, timeout: 30_000 }
+		);
+		if (result) return reply.send(result);
+	}
+	throw new ExpectedError('Devourer control changed. Retry the attack.', { statusCode: 409 });
+}
+
+async function performDevourerAttack(
+	tx: Prisma.TransactionClient,
+	userId: string,
+	dinozId: number,
+	placeId: PlaceEnum
+) {
+	const user = await tx.user.findUnique({ where: { id: userId } });
 	if (!user) {
 		throw new ExpectedError('userNotFound', {
 			params: {
@@ -31,7 +66,7 @@ export async function devourerAttackHandler(req: FastifyRequest<{ Params: Devour
 			}
 		});
 	}
-	const team = await prisma.dinoz.findMany({
+	const team = await tx.dinoz.findMany({
 		where: { userId, OR: [{ id: dinozId }, { leaderId: dinozId }] },
 		include: { items: true, skills: { where: { state: { equals: true } } }, status: true, catches: true, user: true }
 	});
@@ -43,21 +78,21 @@ export async function devourerAttackHandler(req: FastifyRequest<{ Params: Devour
 			}
 		});
 	}
+	await assertNoActiveMtDungeon(userId, [dinozId], tx);
 	if (leader.leaderId) throw new ExpectedError('Only leaders can attack');
-	if (!DEVOURER_PLACES.includes(leader.placeId)) throw new ExpectedError('Not on a Devourer place');
+	if (leader.placeId !== placeId) throw new ExpectedError('Not on a Devourer place');
 	// Verify everyone is alive and available
 	for (const d of team) {
 		if (!isAlive(d)) throw new ExpectedError('Dead dinoz in team');
 		if (d.state !== null) throw new ExpectedError('Dinoz is busy');
 		if (d.placeId !== leader.placeId) throw new ExpectedError('Dinoz not on same place');
 	}
-	const placeId = leader.placeId;
 	// Verify team has action
 	for (const d of team) {
 		if (!d.fight) throw new ExpectedError('Dinoz does not have an action available');
 	}
 	// Fetch current control
-	const currentControl = await prisma.devourerControl.findUnique({
+	const currentControl = await tx.devourerControl.findUnique({
 		where: { placeId },
 		include: {
 			dinozs: {
@@ -76,44 +111,37 @@ export async function devourerAttackHandler(req: FastifyRequest<{ Params: Devour
 			throw new ExpectedError('No more attacks left');
 		}
 		// Remove an attack point
-		await prisma.user.update({ where: { id: userId }, data: { devourerAttacksLeft: { decrement: 1 } } });
+		await tx.user.update({ where: { id: userId }, data: { devourerAttacksLeft: { decrement: 1 } } });
 	}
 	// Consume fight action
 	for (const d of team) {
-		await prisma.dinoz.update({
+		await tx.dinoz.update({
 			where: { id: d.id },
 			data: { fight: false }
 		});
 	}
 	if (!currentControl || currentControl.dinozs.length === 0) {
 		// Take control directly
-		if (currentControl) {
-			await prisma.devourerControl.delete({ where: { placeId } });
-		}
-		await prisma.devourerControl.create({
-			data: {
-				placeId,
-				userId,
-				dinozs: { connect: team.map(d => ({ id: d.id })) }
-			}
+		await tx.devourerControl.upsert({
+			where: { placeId },
+			create: { placeId, userId, dinozs: { connect: team.map(d => ({ id: d.id })) } },
+			update: { userId, dinozs: { set: team.map(d => ({ id: d.id })) } }
 		});
-		return reply.send({ success: true, fight: null, victory: true });
+		return { success: true, fight: null, victory: true };
 	}
 	// Opponent exists, trigger Hardcore PvP fight!
 	if (currentControl.userId !== userId) {
-		await newNotif(currentControl.userId, NotificationType.DEVOURER_ATTACKED, JSON.stringify({ placeId }));
+		await newNotif(currentControl.userId, NotificationType.DEVOURER_ATTACKED, JSON.stringify({ placeId }), tx);
 	}
 	const attackers = team;
 	const defenders = currentControl.dinozs.filter(d => d.life > 0);
 	if (defenders.length === 0) {
-		await prisma.$transaction([
-			prisma.devourerControl.update({
-				where: { placeId },
-				data: { userId, dinozs: { set: team.map(d => ({ id: d.id })) } }
-			}),
-			prisma.user.update({ where: { id: user.id }, data: { devourerAttacksLeft: { decrement: 1 } } })
-		]);
-		return reply.send({ success: true, fight: null, victory: true });
+		await tx.devourerControl.update({
+			where: { placeId },
+			data: { userId, dinozs: { set: team.map(d => ({ id: d.id })) } }
+		});
+		await tx.user.update({ where: { id: user.id }, data: { devourerAttacksLeft: { decrement: 1 } } });
+		return { success: true, fight: null, victory: true };
 	}
 	const fightResult = calculateFightBetweenPlayers(
 		STANDARD_PVP_RULES,
@@ -125,58 +153,38 @@ export async function devourerAttackHandler(req: FastifyRequest<{ Params: Devour
 	);
 	const victory = fightResult.outcome === FightOutcome.AttackerWin;
 	// Apply Hardcore HP loss
-	await prisma.$transaction(async tx => {
-		// Attackers HP loss
-		for (const fighter of fightResult.attackers) {
-			if (fighter.hpLost > 0) {
-				await tx.dinoz.update({
-					where: { id: fighter.dinozId },
-					data: { life: { decrement: fighter.hpLost } }
-				});
-			}
-		}
-		// Defenders HP loss
-		for (const fighter of fightResult.defenders) {
-			if (fighter.hpLost > 0) {
-				await tx.dinoz.update({
-					where: { id: fighter.dinozId },
-					data: { life: { decrement: fighter.hpLost } }
-				});
-			}
-		}
-		if (victory) {
-			// Attacker wins, take control
-			await tx.devourerControl.delete({ where: { placeId } });
-			await tx.devourerControl.create({
-				data: {
-					placeId,
-					userId,
-					dinozs: { connect: team.map(d => ({ id: d.id })) }
-				}
+	// Attackers HP loss
+	for (const fighter of fightResult.attackers) {
+		if (fighter.hpLost > 0) {
+			await tx.dinoz.update({
+				where: { id: fighter.dinozId },
+				data: { life: { decrement: fighter.hpLost } }
 			});
-		} else {
-			// Tie or timeout: Check if all defenders died
-			const anyDefenderAlive = fightResult.defenders.some(f => {
-				const dinoz = defenders.find(d => d.id === f.dinozId);
-				return dinoz && dinoz.life - f.hpLost > 0;
-			});
-
-			if (!anyDefenderAlive) {
-				await tx.devourerControl.delete({ where: { placeId } });
-			}
 		}
-	});
-
+	}
+	// Defenders HP loss
+	for (const fighter of fightResult.defenders) {
+		if (fighter.hpLost > 0) {
+			await tx.dinoz.update({
+				where: { id: fighter.dinozId },
+				data: { life: { decrement: fighter.hpLost } }
+			});
+		}
+	}
+	await useStoredAction(
+		team.map(d => d.id),
+		tx
+	);
 	// Consume used items
 	for (const fighter of [...fightResult.attackers, ...fightResult.defenders]) {
 		for (const itemUsed of fighter.itemsUsed) {
 			const itemRef = itemList[itemUsed];
 			// Remove only classic items
 			if (itemRef.itemType === ItemType.CLASSIC) {
-				await removeItemFromDinoz(fighter.dinozId, itemUsed);
+				await removeItemFromDinoz(fighter.dinozId, itemUsed, tx);
 			}
 			if (itemUsed === Item.SCALE && fighter.dinozId) {
-				await dischargeDinozScale(fighter.dinozId);
+				await dischargeDinozScale(fighter.dinozId, tx);
 			}
 		}
 	}
@@ -196,7 +204,7 @@ export async function devourerAttackHandler(req: FastifyRequest<{ Params: Devour
 	};
 
 	// Save fight to archive
-	await prisma.fightArchive.create({
+	await tx.fightArchive.create({
 		data: {
 			fighters: JSON.stringify(
 				fightResult.fighters.map(f => ({
@@ -225,80 +233,82 @@ export async function devourerAttackHandler(req: FastifyRequest<{ Params: Devour
 		}
 	});
 
-	return reply.send({ success: true, fight: clientFightResult, victory });
+	// The ownership write is the last decision under the territory lock.
+	if (victory) {
+		await tx.devourerControl.update({
+			where: { placeId },
+			data: { userId, dinozs: { set: team.map(d => ({ id: d.id })) } }
+		});
+	} else if (
+		!fightResult.defenders.some(f => {
+			const dinoz = defenders.find(d => d.id === f.dinozId);
+			return dinoz && dinoz.life - f.hpLost > 0;
+		})
+	) {
+		await tx.devourerControl.delete({ where: { placeId } });
+	}
+
+	return { success: true, fight: clientFightResult, victory };
 }
 
 export async function devourerDefendStopHandler(req: FastifyRequest<{ Params: DevourerParams }>, reply: FastifyReply) {
 	const dinozId = Number(req.params.id);
 	const userId = req.user.id;
-	const dinoz = await prisma.dinoz.findUnique({ where: { id: dinozId } });
-	if (!dinoz || dinoz.userId !== userId) {
-		throw new ExpectedError('dinozNotFound', {
-			params: {
-				dinozId
-			}
-		});
-	}
-	if (dinoz.leaderId) throw new ExpectedError('Only leaders can stop defend');
-	const placeId = dinoz.placeId;
-	if (!DEVOURER_PLACES.includes(placeId)) throw new ExpectedError('Not on a Devourer place');
-	const currentControl = await prisma.devourerControl.findUnique({ where: { placeId } });
-	if (!currentControl || currentControl.userId !== userId) {
-		throw new ExpectedError('You do not control this devourer');
-	}
-	await prisma.devourerControl.delete({ where: { placeId } });
+	await withUserGameplayTransaction(userId, async tx => {
+		const dinoz = await tx.dinoz.findUnique({ where: { id: dinozId } });
+		if (!dinoz || dinoz.userId !== userId) {
+			throw new ExpectedError('dinozNotFound', {
+				params: {
+					dinozId
+				}
+			});
+		}
+		if (dinoz.leaderId) throw new ExpectedError('Only leaders can stop defend');
+		const placeId = dinoz.placeId;
+		if (!DEVOURER_PLACES.includes(placeId)) throw new ExpectedError('Not on a Devourer place');
+		await lockDevourerTerritoryTx(tx, placeId);
+		const currentControl = await tx.devourerControl.findUnique({ where: { placeId } });
+		if (!currentControl || currentControl.userId !== userId) {
+			throw new ExpectedError('You do not control this devourer');
+		}
+		await tx.devourerControl.delete({ where: { placeId } });
+	});
 	return reply.send({ success: true });
 }
 
-export async function devourerGetDefendersHandler(
+export async function devourerGetTerritoryHandler(
 	req: FastifyRequest<{ Params: { placeId: string } }>,
 	reply: FastifyReply
 ) {
 	const placeId = Number(req.params.placeId);
 	if (!DEVOURER_PLACES.includes(placeId)) throw new ExpectedError('Not on a Devourer place');
+	const viewerId = req.user.id;
 
-	const currentControl = await prisma.devourerControl.findUnique({
-		where: { placeId },
-		include: {
-			user: {
-				select: { id: true, name: true, clan: { select: { name: true } } }
-			},
-			dinozs: {
+	const [currentControl, user] = await prisma.$transaction(
+		[
+			prisma.devourerControl.findUnique({
+				where: { placeId },
 				select: {
-					id: true,
-					name: true,
-					level: true,
-					raceId: true,
-					display: true,
-					life: true
+					userId: true,
+					user: { select: { name: true } },
+					dinozs: {
+						where: { userId: viewerId, life: { gt: 0 } },
+						select: { id: true, name: true, level: true, display: true }
+					}
 				}
-			}
-		}
-	});
+			}),
+			prisma.user.findUnique({
+				where: { id: viewerId },
+				select: { devourerAttacksLeft: true }
+			})
+		],
+		{ isolationLevel: 'RepeatableRead' }
+	);
 
-	const user = await prisma.user.findUnique({
-		where: { id: req.user.id },
-		select: { devourerAttacksLeft: true }
-	});
-
-	if (!currentControl) return reply.send({ defenders: null, attacksLeft: user?.devourerAttacksLeft || 0 });
-
-	return reply.send({
-		defenders: {
-			userId: currentControl.user.id,
-			username: currentControl.user.name,
-			clanName: currentControl.user.clan?.name || null,
-			dinozs: currentControl.dinozs
-				.filter(d => d.life > 0)
-				.map(d => ({
-					id: d.id,
-					name: d.name,
-					level: d.level,
-					type: d.raceId,
-					apparence: d.display
-				}))
-		},
-		attacksLeft: user?.devourerAttacksLeft || 0
+	return reply.header('Cache-Control', 'private, no-store').send({
+		ownerName: currentControl?.user.name ?? null,
+		attacksLeft: user?.devourerAttacksLeft ?? 0,
+		...(currentControl?.userId === viewerId ? { myDefenders: currentControl.dinozs } : {})
 	});
 }
 
@@ -317,6 +327,9 @@ export async function devourerGetHistoryHandler(
 		where: { devourerPlaceId: placeId },
 		select: {
 			id: true,
+			userId: true,
+			leftUserId: true,
+			rightUserId: true,
 			createdDate: true,
 			result: true,
 			leftUser: { select: { id: true, name: true } },
@@ -325,8 +338,14 @@ export async function devourerGetHistoryHandler(
 		orderBy: { createdDate: 'desc' }
 	});
 
-	return reply.send({
-		fights: archive,
+	return reply.header('Cache-Control', 'private, no-store').send({
+		fights: archive.map(fight => ({
+			createdDate: fight.createdDate,
+			result: fight.result,
+			leftUser: fight.leftUser,
+			rightUser: fight.rightUser,
+			...(canReadDevourerReplay(req.user, fight) ? { id: fight.id } : {})
+		})),
 		total
 	});
 }

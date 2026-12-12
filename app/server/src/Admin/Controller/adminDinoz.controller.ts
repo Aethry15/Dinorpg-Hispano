@@ -1,12 +1,17 @@
 import type { AdminDinozDetails, AdminDinozMissionEntry } from '@dinorpg/core/models/admin/adminDinoz.js';
 import { UpdateAdminDinozMissionPayload } from '@dinorpg/core/models/admin/adminDinozPayloads.js';
+import { DinozStatusId } from '@dinorpg/core/models/dinoz/statusList.js';
 import { missionList } from '@dinorpg/core/models/missions/data/index.js';
 import { MissionDefinition } from '@dinorpg/core/models/missions/mission.js';
 import { ExpectedError } from '@dinorpg/core/models/utils/expectedError.js';
 
-import { DinozState, Prisma } from '../../../../prisma/index.js';
+import { DinozState, OfferStatus, Prisma } from '../../../../prisma/index.js';
+import { addStatusToDinoz } from '../../Dinoz/Controller/dinozStatus.controller.js';
+import { assertNoDemyomCurseTx } from '../../Dinoz/demyomCurseRestriction.js';
+import { assertNoActiveMtDungeon } from '../../Dungeon/mtDungeonMembership.js';
 import { addSkillToDinozWithEffects } from '../../Level/Service/learnSkill.service.js';
 import { prisma } from '../../prisma.js';
+import { withUserGameplayLock, withUserGameplayTransaction } from '../../utils/database/userGameplayLock.js';
 
 const missionDefinitionByKey = new Map<string, MissionDefinition>(missionList.map(mission => [mission.key, mission]));
 
@@ -62,8 +67,8 @@ function toAdminMissionEntry(
 	};
 }
 
-async function getOwnedDinozOrThrow(userId: string, dinozId: number) {
-	const dinoz = await prisma.dinoz.findFirst({
+async function getOwnedDinozOrThrow(userId: string, dinozId: number, db: Pick<typeof prisma, 'dinoz'> = prisma) {
+	const dinoz = await db.dinoz.findFirst({
 		where: {
 			id: dinozId,
 			userId
@@ -223,10 +228,57 @@ export async function updateAdminDinozStats(
 	if (data.life > data.maxLife) {
 		throw new ExpectedError('lifeCannotExceedMaxLife');
 	}
-	await prisma.dinoz.update({
-		where: { id: dinozId },
-		data
+	await withUserGameplayTransaction(userId, async tx => {
+		await getOwnedDinozStateTx(tx, userId, dinozId);
+		await assertNoActiveMtDungeon(userId, [dinozId], tx);
+		const updated = await tx.dinoz.updateMany({ where: { id: dinozId, userId }, data });
+		assertSingleUpdate(updated.count, dinozId);
 	});
+}
+
+/**
+ * Decision 336B: a Dinoz committed to the market stays immobilized, also against administrators.
+ * The commitment is the selling state or, for historical inconsistencies, any pending offer of
+ * the Dinoz (ONGOING, or ENDED and not yet settled, including offers past their end date still
+ * awaiting expiration). A CLAIMED offer is settled and does not count. Only market operations
+ * release the commitment. Called inside the owner's gameplay lock (the lock publication,
+ * claims and cancellations hold), on data read with the same transaction.
+ */
+async function assertNoMarketCommitmentTx(tx: Prisma.TransactionClient, dinozId: number, state: DinozState | null) {
+	if (state === DinozState.selling) {
+		throw new ExpectedError('invalidDinozState');
+	}
+	const pendingOffer = await tx.offer.findFirst({
+		where: { dinozId, status: { in: [OfferStatus.ONGOING, OfferStatus.ENDED] } },
+		select: { id: true }
+	});
+	if (pendingOffer) {
+		throw new ExpectedError('invalidDinozState');
+	}
+}
+
+/** Re-reads the Dinoz inside the transaction; the owner may have changed since the pre-check. */
+async function getOwnedDinozStateTx(tx: Prisma.TransactionClient, userId: string, dinozId: number) {
+	const dinoz = await tx.dinoz.findFirst({ where: { id: dinozId, userId }, select: { state: true } });
+	if (!dinoz) {
+		throw new ExpectedError('dinozNotFound', {
+			params: {
+				dinozId
+			}
+		});
+	}
+	return dinoz;
+}
+
+/** Rejects writes that raced with another writer after the locked re-read (conditional update). */
+function assertSingleUpdate(count: number, dinozId: number) {
+	if (count !== 1) {
+		throw new ExpectedError('dinozNotFound', {
+			params: {
+				dinozId
+			}
+		});
+	}
 }
 
 export async function updateAdminDinozState(
@@ -238,79 +290,81 @@ export async function updateAdminDinozState(
 	}
 ) {
 	await getOwnedDinozOrThrow(userId, dinozId);
-	await prisma.dinoz.update({
-		where: { id: dinozId },
-		data: {
-			state: data.state,
-			stateTimer: data.stateTimer ? new Date(data.stateTimer) : null
-		}
+	// 336B: the selling state can neither be removed, replaced nor created by hand.
+	if (data.state === DinozState.selling) {
+		throw new ExpectedError('invalidDinozState');
+	}
+	await withUserGameplayTransaction(userId, async tx => {
+		const current = await getOwnedDinozStateTx(tx, userId, dinozId);
+		await assertNoMarketCommitmentTx(tx, dinozId, current.state);
+		await assertNoActiveMtDungeon(userId, [dinozId], tx);
+		const updated = await tx.dinoz.updateMany({
+			where: { id: dinozId, userId, state: current.state },
+			data: {
+				state: data.state,
+				stateTimer: data.stateTimer ? new Date(data.stateTimer) : null
+			}
+		});
+		assertSingleUpdate(updated.count, dinozId);
 	});
 }
 
+/**
+ * Decision 334B: the teleport runs under the owner's gameplay lock, the lock gold purchases hold
+ * while they revalidate shop presence (327B) and market operations hold for that account.
+ * Decision 336B: a Dinoz committed to the market cannot be teleported. Ownership, state and
+ * pending offers are re-read inside the transaction and the write is conditional, so a rejected
+ * request changes nothing. Permissions and accepted places are unchanged.
+ */
 export async function teleportAdminDinoz(userId: string, dinozId: number, placeId: number) {
 	await getOwnedDinozOrThrow(userId, dinozId);
-	await prisma.dinoz.update({
-		where: { id: dinozId },
-		data: { placeId }
+	await withUserGameplayTransaction(userId, async tx => {
+		const current = await getOwnedDinozStateTx(tx, userId, dinozId);
+		await assertNoMarketCommitmentTx(tx, dinozId, current.state);
+		await assertNoActiveMtDungeon(userId, [dinozId], tx);
+		const moved = await tx.dinoz.updateMany({
+			where: { id: dinozId, userId, state: current.state },
+			data: { placeId }
+		});
+		assertSingleUpdate(moved.count, dinozId);
 	});
 }
 
 export async function updateAdminDinozLeader(userId: string, dinozId: number, leaderId: number | null) {
-	const dinoz = await getOwnedDinozOrThrow(userId, dinozId);
-	if (leaderId === dinozId) {
-		throw new ExpectedError('cannotFollowSelf');
-	}
-	if (leaderId !== null) {
-		const leader = await prisma.dinoz.findFirst({
-			where: {
-				id: leaderId,
-				userId
-			},
-			select: {
-				id: true,
-				placeId: true
+	await getOwnedDinozOrThrow(userId, dinozId);
+	if (leaderId === dinozId) throw new ExpectedError('cannotFollowSelf');
+	await withUserGameplayTransaction(userId, async tx => {
+		const dinoz = await tx.dinoz.findFirst({ where: { id: dinozId, userId }, select: { placeId: true } });
+		if (!dinoz) throw new ExpectedError('dinozNotFound', { params: { dinozId } });
+		if (leaderId !== null) {
+			const leader = await tx.dinoz.findFirst({ where: { id: leaderId, userId }, select: { placeId: true } });
+			if (!leader) throw new ExpectedError('invalidLeader');
+			if (leader.placeId !== dinoz.placeId) {
+				throw new ExpectedError('Le leader doit être sur le même lieu que le Dinoz.');
 			}
-		});
-		if (!leader) {
-			throw new ExpectedError('invalidLeader');
 		}
-		if (leader.placeId !== dinoz.placeId) {
-			throw new ExpectedError('Le leader doit être sur le même lieu que le Dinoz.');
-		}
-	}
-	await prisma.dinoz.update({
-		where: { id: dinozId },
-		data: { leaderId }
+		await assertNoActiveMtDungeon(userId, leaderId === null ? [dinozId] : [dinozId, leaderId], tx);
+		const updated = await tx.dinoz.updateMany({ where: { id: dinozId, userId }, data: { leaderId } });
+		assertSingleUpdate(updated.count, dinozId);
 	});
 }
 
 export async function addAdminDinozStatus(userId: string, dinozId: number, statusId: number) {
-	await getOwnedDinozOrThrow(userId, dinozId);
-	const existing = await prisma.dinozStatus.findFirst({
-		where: {
-			dinozId,
-			statusId
-		},
-		select: { id: true }
-	});
-	if (existing) {
-		return;
-	}
-	await prisma.dinozStatus.create({
-		data: {
-			dinozId,
-			statusId
-		}
+	await withUserGameplayTransaction(userId, async tx => {
+		await getOwnedDinozOrThrow(userId, dinozId, tx);
+		if (statusId === DinozStatusId.CUSCOUZ_MALEDICTION)
+			throw new ExpectedError('demyomRecoveryRequired', { statusCode: 409 });
+		await addStatusToDinoz(dinozId, statusId, tx);
 	});
 }
 
 export async function removeAdminDinozStatus(userId: string, dinozId: number, statusId: number) {
-	await getOwnedDinozOrThrow(userId, dinozId);
-	await prisma.dinozStatus.deleteMany({
-		where: {
-			dinozId,
-			statusId
+	await withUserGameplayTransaction(userId, async tx => {
+		await getOwnedDinozOrThrow(userId, dinozId, tx);
+		if (statusId === DinozStatusId.CUSCOUZ_MALEDICTION) {
+			await assertNoDemyomCurseTx(tx, userId, 'removeStatus', dinozId);
 		}
+		await tx.dinozStatus.deleteMany({ where: { dinozId, statusId } });
 	});
 }
 
@@ -323,13 +377,15 @@ export async function addAdminDinozSkill(
 	}
 ) {
 	await getOwnedDinozOrThrow(userId, dinozId);
-	await addSkillToDinozWithEffects({
-		dinozId,
-		userId,
-		skillId: data.skillId,
-		state: data.state ?? true,
-		computeUnlockables: true
-	});
+	await withUserGameplayLock(userId, () =>
+		addSkillToDinozWithEffects({
+			dinozId,
+			userId,
+			skillId: data.skillId,
+			state: data.state ?? true,
+			computeUnlockables: true
+		})
+	);
 }
 
 export async function updateAdminDinozSkillState(

@@ -1,0 +1,23 @@
+DinoLegado — recursos del candidato de integración OPS-FINAL-R1
+
+Los cinco iconos de controles y curación son dibujos vectoriales originales del proyecto, rasterizados para los tamaños de los controles existentes. El archivo ICONOS-ORIGINALES.sha256 los identifica.
+
+Motion Twin — gráficos de mazmorra y retrato de Filou de DinoRPG. Véanse motion-twin-dungeon.json, motion-twin-derivados.json, sus fuentes, las transformaciones indicadas y motion-twin-dungeon-license.txt. CC BY-NC-SA 4.0. https://creativecommons.org/licenses/by-nc-sa/4.0/
+
+Tipografías del candidato: Liberation Sans Bold 2.1.5 (OFL-Liberation.txt), Anton (OFL-Anton.txt) y DejaVu Sans regular/negrita 2.37 (LICENSE-DejaVu.txt). Se conservan sus binarios sin modificaciones.
+https://github.com/liberationfonts/liberation-fonts/releases/tag/2.1.5
+https://github.com/google/fonts/tree/main/ofl/anton
+https://github.com/dejavu-fonts/dejavu-fonts/releases/tag/version_2_37
+
+Animaciones de DinoRPG
+
+Motion Twin es el creador original de DinoRPG y de sus recursos gráficos históricos. La conversión de las animaciones a JavaScript y PixiJS procede de DinoRPG-Animations, de Gerardufoin y los colaboradores de Eternal Twin. Se conservan los créditos y avisos de sus autores.
+https://motiontwin.com/faq
+https://github.com/eternaltwin/DinoRPG-Animations/tree/ba7d6974de9e7796159778cb552f65350176a433
+https://github.com/eternaltwin/DinoRPG-Animations/graphs/contributors
+
+La versión incorporada es @eternaltwin/dinorpg_animations 1.0.10. Su archivo de licencia declara CC BY-NC-SA 4.0. La cobertura de los SWF históricos incorporados se evalúa a partir de la declaración de Motion Twin y de la procedencia de cada conjunto gráfico.
+https://github.com/eternaltwin/DinoRPG-Animations/blob/ba7d6974de9e7796159778cb552f65350176a433/LICENSE.txt
+https://creativecommons.org/licenses/by-nc-sa/4.0/
+
+DinoLegado adapta las referencias tipográficas del módulo references.js en Vite. Retira cuatro tipografías históricas y utiliza las alternativas indicadas arriba. También añade paletas para los huevos de rango del Campeonato de Clanes. DinoLegado es un proyecto independiente, gratuito y no comercial. Carece de afiliación y respaldo oficial de Motion Twin o Eternal Twin.

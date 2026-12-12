@@ -10,7 +10,7 @@ It is not possible to have a tie score during the final phase: if this were to h
 
 ## ...Battle :
 
-A Battle is launched when two clans face each other. A battle lasts for _3 days_, and at the end, the Clan with the highest **score** wins.
+A Battle is launched when two clans face each other. A battle lasts for _48 hours_, and at the end, the Clan with the highest **score** wins.
 
 A Battle takes place at a specific location. You will need to move your Dinoz to this location for them to participate. A player can have up to _3 Dinoz_ in a Battle, and in any case, a Clan cannot have more than _45 Dinoz_ in a Battle.
 
@@ -32,13 +32,13 @@ Good organization among Clan members is therefore necessary to win the victory.
 
 As you can see on the Battle display, each Clan has **a score line**, blue for the Clan on the left and red for the Clan on the right.
 
-Every _15 minutes_, each Clan scores as many points as the advancement of its score line. Thus, in the example above, the Clan on the left (blue line) will score 2 points and the Clan on the right (red line) 4 points.
+Every _10 minutes_, each Clan scores as many points as the advancement of its score line. Thus, in the example above, the Clan on the left (blue line) will score 2 points and the Clan on the right (red line) 4 points.
 
 The score line is positioned as follows: it indicates the position of the first Dinoz of the Clan that has not been surpassed by a Dinoz of the opposing Clan.
 
 **Warning!** An opposing Dinoz can thus make a breakthrough that will push back your score line, preventing you from scoring points in the next calculation.
 
-Reminder: a Battle lasts for _3 days_, and at the end, the Clan with the highest **score** wins.
+Reminder: a Battle lasts for _48 hours_, and at the end, the Clan with the highest **score** wins.
 
 ## ...Fights :
 

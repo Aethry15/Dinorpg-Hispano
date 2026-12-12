@@ -579,6 +579,25 @@
 	flex: 0 0 auto;
 	vertical-align: middle;
 }
+.forum-post-author__name:has(.forum-game-administrator) {
+	flex-wrap: wrap;
+}
+.forum-game-administrator {
+	display: inline-flex;
+	align-items: center;
+	gap: 3px;
+	padding: 1px 4px;
+	border: 1px solid #bd8533;
+	border-radius: 3px;
+	background: #f8ddaa;
+	color: #623711;
+	font-size: 10px;
+	line-height: 1.2;
+}
+.forum-game-administrator img {
+	flex: 0 0 auto;
+	object-fit: contain;
+}
 .forum-staff-badge--moderator {
 	display: inline-block;
 	width: 14px;

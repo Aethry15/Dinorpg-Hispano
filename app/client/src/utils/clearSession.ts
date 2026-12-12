@@ -1,6 +1,7 @@
 import { clanStore } from '../store/clanStore';
 import { dinozStore } from '../store/dinozStore';
 import { dojoStore } from '../store/dojoStore';
+import { useTutorialStore } from '../store/tutorialStore';
 import { userStore } from '../store/userStore';
 
 const PERSISTED_STORE_KEYS = ['userStore', 'dinozStore', 'dojoStore', 'clanStore'];
@@ -14,6 +15,7 @@ export function clearClientSession() {
 	dStore.clearDinoz();
 	doStore.$reset();
 	cStore.$reset();
+	useTutorialStore().$reset();
 	for (const key of PERSISTED_STORE_KEYS) {
 		window.sessionStorage.removeItem(key);
 		window.localStorage.removeItem(key);

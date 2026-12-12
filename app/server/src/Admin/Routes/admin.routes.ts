@@ -2,6 +2,12 @@ import type { FastifyInstance } from 'fastify';
 import z from 'zod';
 
 import {
+	inspectMtDungeonFightRecovery,
+	MtDungeonFightRecoveryError,
+	releaseUncertainMtDungeonFight
+} from '../../Dungeon/Service/mtDungeonFightRecovery.service.js';
+import { listMtDungeonIntegrity } from '../../Dungeon/Service/mtDungeonIntegrity.service.js';
+import {
 	getAdminGameLogDailyStatsHandler,
 	getAdminGameLogHourlyStatsHandler,
 	getAdminGameLogsHandler,
@@ -10,6 +16,10 @@ import {
 import { getAllSecrets, getSpecificSecret } from '../../jobs/controller/getSpecificSecret.js';
 import { setSpecificSecret } from '../../jobs/controller/setSpecificSecret.js';
 import { getMaintenanceMode, setMaintenanceMode } from '../../Maintenance/Controller/maintenance.controller.js';
+import {
+	scheduleMarketExpirationAfterCommit,
+	scheduleNextMarketOfferExpiration
+} from '../../Market/Service/expireMarketOffers.service.js';
 import { newsIdParamsSchema } from '../../News/Schema/news.schema.js';
 import { prisma } from '../../prisma.js';
 import { updateRoadmapBodySchema } from '../../Roadmap/Schema/roadmap.schema.js';
@@ -27,6 +37,9 @@ import {
 	updateAdminSecretBodySchema,
 	updateMaintenanceBodySchema
 } from '../Schema/admin.schema.js';
+import { createClanBattleSchema } from '../../Clan/Schema/clanBattle.schema.js';
+import { createClanBattle } from '../../Clan/Service/clanBattle.service.js';
+import gameConfig from '../../config/game.config.js';
 import {
 	clearAdminClanPageHandler,
 	deleteAdminClanHandler,
@@ -39,6 +52,7 @@ import {
 	updateAdminClanNameHandler,
 	updateAdminClanTreasureHandler
 } from '../Service/adminClanHandler.service.js';
+import { cancelFundedCursedOffer, restoreDemyomCurse } from '../Service/adminDemyomRecovery.service.js';
 import {
 	addAdminDinozSkillHandler,
 	addAdminDinozStatusHandler,
@@ -112,6 +126,129 @@ import {
 import { protectSuperAdminTarget } from '../Service/protectSuperAdminTarget.service.js';
 
 export async function adminRoutes(app: FastifyInstance) {
+	app.addHook('onRequest', async (_req, reply) => {
+		reply.header('Cache-Control', 'private, no-store');
+	});
+
+	const recoveryReason = z.string().trim().min(1).max(500);
+	const curseRecoveryBody = z
+		.object({
+			userId: z.uuid(),
+			dinozId: z.number().int().positive(),
+			victoryAttemptId: z.uuid(),
+			reason: recoveryReason
+		})
+		.strict();
+	const offerRecoveryBody = z
+		.object({
+			offerId: z.number().int().positive(),
+			bidId: z.number().int().positive(),
+			reason: recoveryReason
+		})
+		.strict();
+	const recoveryOptions = { preHandler: [app.authenticate, app.admin], schema: { tags: ['Admin'] } };
+	app.post('/monisl/demyom/restore-curse', recoveryOptions, async (req, reply) => {
+		const body = curseRecoveryBody.safeParse(req.body);
+		if (!body.success) return reply.code(400).send({ code: 'invalid-recovery-request' });
+		try {
+			return reply.send(await restoreDemyomCurse(req.user.id, body.data));
+		} catch (error) {
+			if (error instanceof MtDungeonFightRecoveryError && error.code === 'forbidden')
+				return reply.code(403).send({ code: error.code });
+			throw error;
+		}
+	});
+	app.post('/monisl/demyom/cancel-funded-offer', recoveryOptions, async (req, reply) => {
+		const body = offerRecoveryBody.safeParse(req.body);
+		if (!body.success) return reply.code(400).send({ code: 'invalid-recovery-request' });
+		try {
+			const result = await cancelFundedCursedOffer(req.user.id, body.data);
+			if (result.outcome === 'applied')
+				await scheduleMarketExpirationAfterCommit(
+					scheduleNextMarketOfferExpiration,
+					req.log,
+					'demyom_recovery_cancelled'
+				);
+			return reply.send(result);
+		} catch (error) {
+			if (error instanceof MtDungeonFightRecoveryError && error.code === 'forbidden')
+				return reply.code(403).send({ code: error.code });
+			throw error;
+		}
+	});
+
+	const integrityQuery = z
+		.object({
+			scope: z.enum(['runs', 'receipts', 'recovery', 'economy']).default('runs'),
+			userId: z.uuid().optional(),
+			dungeonId: z.enum(['mbegin', 'mquetz', 'mcuzco']).optional(),
+			after: z.uuid().optional(),
+			limit: z.coerce.number().int().min(1).max(50).default(25)
+		})
+		.strict()
+		.refine(query => query.scope === 'economy' || (!query.userId && !query.dungeonId));
+	app.get(
+		'/mt-dungeon/integrity',
+		{
+			preHandler: [app.authenticate, app.admin],
+			schema: { tags: ['Admin'] }
+		},
+		async (req, reply) => {
+			const query = integrityQuery.safeParse(req.query);
+			if (!query.success) return reply.code(400).send({ code: 'invalid-integrity-query' });
+			try {
+				return reply.send(await listMtDungeonIntegrity(req.user.id, query.data));
+			} catch (error) {
+				if (error instanceof MtDungeonFightRecoveryError && error.code === 'forbidden')
+					return reply.code(403).send({ code: error.code });
+				throw error;
+			}
+		}
+	);
+	const recoveryParams = z.object({ runId: z.string().uuid() });
+	const recoveryBody = z
+		.object({
+			attemptId: z.string().uuid(),
+			fingerprint: z.string().regex(/^[0-9a-f]{64}$/),
+			reason: z.string().trim().min(1).max(500)
+		})
+		.strict();
+	app.get(
+		'/mt-fight-recovery/:runId',
+		{
+			preHandler: [app.authenticate, app.admin],
+			schema: { tags: ['Admin'] }
+		},
+		async (req, reply) => {
+			const params = recoveryParams.safeParse(req.params);
+			if (!params.success) return reply.code(400).send({ code: 'invalid-recovery-request' });
+			try {
+				return reply.send(await inspectMtDungeonFightRecovery(req.user.id, params.data.runId));
+			} catch (error) {
+				if (!(error instanceof MtDungeonFightRecoveryError)) throw error;
+				return reply.code(error.code === 'forbidden' ? 403 : 404).send({ code: error.code });
+			}
+		}
+	);
+	app.post(
+		'/mt-fight-recovery/:runId/release',
+		{
+			preHandler: [app.authenticate, app.admin],
+			schema: { tags: ['Admin'] }
+		},
+		async (req, reply) => {
+			const params = recoveryParams.safeParse(req.params);
+			const body = recoveryBody.safeParse(req.body);
+			if (!params.success || !body.success) return reply.code(400).send({ code: 'invalid-recovery-request' });
+			try {
+				return reply.send(await releaseUncertainMtDungeonFight(req.user.id, { ...params.data, ...body.data }));
+			} catch (error) {
+				if (!(error instanceof MtDungeonFightRecoveryError)) throw error;
+				const status = error.code === 'forbidden' ? 403 : error.code === 'not-found' ? 404 : 409;
+				return reply.code(status).send({ code: error.code });
+			}
+		}
+	);
 	// User
 	app.get(
 		'/user/:id',
@@ -265,6 +402,13 @@ export async function adminRoutes(app: FastifyInstance) {
 		makeAdminDinozMissionReplayableHandler
 	);
 	// Clan
+	if (gameConfig.world.clanChampionshipEnabled) {
+		app.post(
+			'/clan-battle',
+			{ preHandler: [app.authenticate, app.admin], schema: { tags: ['Admin'], body: createClanBattleSchema } },
+			createClanBattle
+		);
+	}
 	app.get(
 		'/clan/search',
 		{ preHandler: [app.authenticate, app.moderator], schema: { tags: ['Admin'] } },

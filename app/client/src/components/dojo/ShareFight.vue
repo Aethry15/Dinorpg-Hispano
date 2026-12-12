@@ -122,7 +122,7 @@ export default defineComponent({
 		user-select: none;
 
 		.background {
-			background-image: url('../../assets/battle/forcebrut.webp');
+			background-image: url('../../assets/place/forcebrut.webp');
 			background-repeat: no-repeat;
 			background-size: cover;
 		}

@@ -17,24 +17,21 @@
 		v-if="dungeonExitMessage"
 		variant="notice"
 		:text="dungeonExitMessage"
-		:confirm-label="'Continuer'"
+		:confirm-label="$t('dungeon.continue')"
 		@confirm="dungeonExitMessage = null"
 	/>
-	<template v-if="nameChoosen === false">
+	<template v-if="isReady && nameChoosen === false">
 		<DinozName :dinozData="dinozData" @setNameChoosen="setNameChoosen" />
 	</template>
-	<Suspense
-		><DinozDisplay
-			v-if="nameChoosen === true"
-			v-show="isReady"
-			:dinozData="dinozData"
-			:key="dinozData.display" /><template #fallback> <Loading /> </template
-	></Suspense>
+	<Suspense>
+		<DinozDisplay v-if="isReady && nameChoosen === true" :dinozData="dinozData" :key="dinozData.display" />
+		<template #fallback><Loading /></template>
+	</Suspense>
 	<!-- STEP_20O_MT_DUNGEON: entry action now lives in DinozActions -->
-	<div class="dinozPanels" v-if="nameChoosen === true">
-		<DinozActions v-show="isReady" :dinoz="dinozData" :refreshDinoz="refreshDinoz" />
-		<TabPanels v-if="isReady" :key="dinozData.id" :dinozData="dinozData" />
-		<div class="mobile-only mobile-dinoz-details" v-if="isReady && isMobileDetailsDown">
+	<div class="dinozPanels" v-if="isReady && nameChoosen === true">
+		<DinozActions :dinoz="dinozData" :refreshDinoz="refreshDinoz" />
+		<TabPanels :key="dinozData.id" :dinozData="dinozData" />
+		<div class="mobile-only mobile-dinoz-details" v-if="isMobileDetailsDown">
 			<DinozStatus :dinozStatus="dinozData.status" />
 			<DinozElements :dinozData="dinozData" />
 		</div>
@@ -158,7 +155,6 @@ export default defineComponent({
 				silent: false,
 				keepReady: false
 			});
-			this.nameChoosen = this.dinozData.name !== '?';
 		}
 	},
 	// Get dinoz data
@@ -186,7 +182,6 @@ export default defineComponent({
 		} catch (err) {
 			errorHandler.handle(err, this.$toast);
 		}
-		this.nameChoosen = this.dinozData.name !== '?';
 	},
 	unmounted() {
 		eventBus.off('equipItem');

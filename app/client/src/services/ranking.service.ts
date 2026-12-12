@@ -16,8 +16,8 @@ export const RankingService = {
 	getRanking(sort: string, page: number): Promise<RankingEntry[]> {
 		return api.get<RankingEntry[]>(`/ranking/list/${sort}/${page}`);
 	},
-	getClanRanking(sort: string, page: number): Promise<ClanRankingEntry[]> {
-		return api.get<ClanRankingEntry[]>(`/ranking/clan/${sort}/${page}`);
+	getClanRanking(sort: string, page: number, silent = false): Promise<ClanRankingEntry[]> {
+		return api.get<ClanRankingEntry[]>(`/ranking/clan/${sort}/${page}`, { silent });
 	},
 	getPositionRanking(userId: string): Promise<RankingPositionResponse> {
 		return api.get<RankingPositionResponse>(`/ranking/position/${encodeURIComponent(userId)}`);
@@ -28,18 +28,24 @@ export const RankingService = {
 	getEventPlayersRanking(
 		eventId: string,
 		page: number,
-		edition?: number
+		edition?: number,
+		silent = false
 	): Promise<EventRankingResponse<EventPlayerRankingEntry>> {
 		const query = edition ? `?edition=${edition}` : '';
-		return api.get<EventRankingResponse<EventPlayerRankingEntry>>(`/ranking/event/players/${eventId}/${page}${query}`);
+		return api.get<EventRankingResponse<EventPlayerRankingEntry>>(`/ranking/event/players/${eventId}/${page}${query}`, {
+			silent
+		});
 	},
 	getEventClansRanking(
 		eventId: string,
 		page: number,
-		edition?: number
+		edition?: number,
+		silent = false
 	): Promise<EventRankingResponse<EventClanRankingEntry>> {
 		const query = edition ? `?edition=${edition}` : '';
-		return api.get<EventRankingResponse<EventClanRankingEntry>>(`/ranking/event/clans/${eventId}/${page}${query}`);
+		return api.get<EventRankingResponse<EventClanRankingEntry>>(`/ranking/event/clans/${eventId}/${page}${query}`, {
+			silent
+		});
 	},
 	getEventRankingEditions(eventId: string): Promise<{
 		eventId: string;

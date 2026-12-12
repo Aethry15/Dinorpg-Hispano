@@ -56,10 +56,12 @@ export default defineComponent({
 .disclaimer {
 	display: flex;
 	align-items: center;
-	margin: 10px;
-	padding: 5px;
+	gap: 5px;
+	margin: 6px;
+	padding: 5px 7px;
 	color: #fce3bc;
 	font-size: 10pt;
+	line-height: 1.3;
 	background-color: #bc683c;
 	background-position: 5px 8px;
 	background-repeat: no-repeat;
@@ -67,7 +69,11 @@ export default defineComponent({
 		border-radius: 8px;
 	}
 	.icon {
-		margin-right: 5px;
+		flex: none;
+	}
+	.content {
+		min-width: 0;
+		overflow-wrap: anywhere;
 	}
 }
 </style>

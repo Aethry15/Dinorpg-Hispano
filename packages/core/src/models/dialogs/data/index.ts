@@ -33,7 +33,7 @@ import {
 	introWaikikiDialog
 } from './intro.dialog.js';
 import { jeromeKDinovilleDialog, jeromeKSteppesDialog } from './jeromeTrader.dialog.js';
-import { jovebozeDialog } from './joveboze.dialog.js';
+import { jovebozeDialog, jovebozeIslandDialog } from './joveboze.dialog.js';
 import { madameXDialog } from './madameX.dialog.js';
 import {
 	magnetiteCitadelGuardAssaultDialog,
@@ -47,7 +47,18 @@ import {
 	rockyKingMagnetiteSehdDialog,
 	sGardeMagnetFirstDialog
 } from './magnet.dialog.js';
+import { mbeginCousinDialog, mbeginPortDialog } from './mbeginJourney.dialog.js';
+import { mbeginOfferDialog } from './mbeginOffer.dialog.js';
 import { merguezSellerDialog } from './merguezSeller.dialog.js';
+import { monislFrutoxGuardDialog, monislVegetoxGuardDialog } from './monislGuards.dialog.js';
+import { monislPeaceDialogs } from './monislPeace.dialog.js';
+import {
+	monislHindyAfterCuzcusDialog,
+	monislHindyCuzcusDialog,
+	monislHindyDialog,
+	monislMayincaDialog
+} from './monislResearch.dialog.js';
+import { monislWarDialogs } from './monislWar.dialog.js';
 import { padamoineDialog } from './padamoine.dialog.js';
 import { papyJoeDialog } from './papy.dialog.js';
 import { professorEugeneDialog } from './prof.dialog.js';
@@ -81,6 +92,12 @@ import { yakuziTotemEggsDialog, yakuziTotemRewardDialog, yakuziTotemWaitDialog }
 import { maitrZenitDialog } from './zenit.dialog.js';
 
 export const dialogDefinitions = [
+	monislHindyDialog,
+	monislHindyCuzcusDialog,
+	monislHindyAfterCuzcusDialog,
+	...monislWarDialogs,
+	...monislPeaceDialogs,
+	monislMayincaDialog,
 	// Intro
 	introFallsBaoDialog,
 	introFallsTaurusDialog,
@@ -101,6 +118,12 @@ export const dialogDefinitions = [
 	// Dinoville
 	professorEugeneDialog,
 	jovebozeDialog,
+	jovebozeIslandDialog,
+	monislFrutoxGuardDialog,
+	monislVegetoxGuardDialog,
+	mbeginOfferDialog,
+	mbeginPortDialog,
+	mbeginCousinDialog,
 	padamoineDialog,
 	strangeRockyDialog,
 	papyJoeDialog,

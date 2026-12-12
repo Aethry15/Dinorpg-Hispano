@@ -1,25 +1,13 @@
 export interface BankExchangeRateResponse {
-	rateBps: number;
-	rate: number;
-	goldPerTreasureTicket: number;
+	buyGold: number;
+	redeemGold: number;
 }
 
 export interface BankConversionResponse {
-	quantity: number;
-	rate: number;
-	rateBps: number;
-	goldPerTreasureTicket: number;
-	goldAdded: number;
 	wallets: {
 		gold: number;
 		treasureTicket: number;
 	};
-}
-
-export interface BankSavingPlanResponse {
-	durationDays: number;
-	interestRateBps: number;
-	interestRate: number;
 }
 
 export interface BankSavingResponse {
@@ -37,15 +25,7 @@ export interface BankSavingResponse {
 }
 
 export interface BankSavingsResponse {
-	plans: BankSavingPlanResponse[];
 	savings: BankSavingResponse[];
-}
-
-export interface CreateBankSavingResponse {
-	saving: BankSavingResponse;
-	wallets: {
-		gold: number;
-	};
 }
 
 export interface ClaimBankSavingResponse {

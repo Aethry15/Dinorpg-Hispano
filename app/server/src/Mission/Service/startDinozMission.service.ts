@@ -1,7 +1,8 @@
 import { ExpectedError } from '@dinorpg/core/models/utils/expectedError.js';
 import type { FastifyReply, FastifyRequest } from 'fastify';
 
-import { prisma } from '../../prisma.js';
+import { assertNoActiveMtDungeon } from '../../Dungeon/mtDungeonMembership.js';
+import { withUserGameplayTransaction } from '../../utils/database/userGameplayLock.js';
 import { startDinozMissionService } from '../Controller/startDinozMission.controller.js';
 
 type Params = {
@@ -27,13 +28,10 @@ export async function startDinozMissionHandler(req: FastifyRequest<{ Params: Par
 			return reply.code(400).send({ message: 'Invalid mission key' });
 		}
 
-		const result = await prisma.$transaction(tx =>
-			startDinozMissionService(tx, {
-				userId,
-				dinozId,
-				missionKey
-			})
-		);
+		const result = await withUserGameplayTransaction(userId, async tx => {
+			await assertNoActiveMtDungeon(userId, [dinozId], tx);
+			return startDinozMissionService(tx, { userId, dinozId, missionKey });
+		});
 
 		req.log.info(
 			{
@@ -48,7 +46,7 @@ export async function startDinozMissionHandler(req: FastifyRequest<{ Params: Par
 		);
 		return reply.send(result);
 	} catch (error) {
-		if (error instanceof ExpectedError) {
+		if (error instanceof ExpectedError && error.code !== 'dungeonActionBlocked') {
 			return reply.code(403).send({ message: error.message });
 		}
 

@@ -11,7 +11,16 @@
  *
  * SPDX-License-Identifier: AGPL-3.0-or-later
  */
-import { DinozStatusId } from '@dinorpg/core/models/dinoz/statusList.js';
+import {
+	CLAN_EGG_LIFE_STEAL_ALLIES,
+	CLAN_EGG_LIFE_STEAL_SELF,
+	CLAN_EGG_SHIELD_HEAL,
+	CLAN_EGG_SHIELD_KORGONS,
+	CLAN_EGG_SHIELD_THRESHOLD,
+	clanEggImmobilizeTurns,
+	clanEggReviveHp,
+	isClanEggGuarded
+} from '@dinorpg/core/models/clan/clanEgg.js';
 import { ElementType } from '@dinorpg/core/models/enums/ElementType.js';
 import { SkillType } from '@dinorpg/core/models/enums/SkillType.js';
 import { DetailedFighter } from '@dinorpg/core/models/fight/detailedFighter.js';
@@ -36,7 +45,8 @@ import {
 import { AuraFxType, LifeEffect, NotificationList } from '@dinorpg/core/models/fight/transpiler.js';
 import { ItemFiche } from '@dinorpg/core/models/items/itemFiche.js';
 import { Item } from '@dinorpg/core/models/items/itemList.js';
-import { bossList } from '@dinorpg/core/models/monster/bossList.js';
+import { Boss, bossList } from '@dinorpg/core/models/monster/bossList.js';
+import { isAuthorizedCaptureSpecies } from '@dinorpg/core/models/monster/captureCatalog.js';
 import { MonsterFiche } from '@dinorpg/core/models/monster/monsterFiche.js';
 import { monsterList } from '@dinorpg/core/models/monster/monsterList.js';
 import { BaseSpecialStats, SpecialStat } from '@dinorpg/core/models/skills/getSpecialStats.js';
@@ -99,7 +109,10 @@ export const getAllies = (fightData: DetailedFight, fighter: DetailedFighter, li
 
 	// Remove dead and escaped fighters and other team
 	// TODO: try to use list of dead fighters instead
-	allies = fightData.fighters.filter(f => f.hp > 0 && !f.escaped && f.attacker === fighter.attacker);
+	// The korgons of a rank SS Dinoz (Clan Championship) only take hits for it: nothing else counts them
+	allies = fightData.fighters.filter(
+		f => f.hp > 0 && !f.escaped && f.attacker === fighter.attacker && f.clanShieldOf === undefined
+	);
 
 	if (limitTypes?.length) {
 		allies = allies.filter(f => limitTypes.includes(f.type));
@@ -116,7 +129,9 @@ export const getOpponents = (fightData: DetailedFight, fighter: DetailedFighter,
 
 	// Remove dead and escaped fighters and same team
 	// TODO: try to use list of dead fighters instead
-	opponents = fightData.fighters.filter(f => f.hp > 0 && !f.escaped && f.attacker !== fighter.attacker);
+	opponents = fightData.fighters.filter(
+		f => f.hp > 0 && !f.escaped && f.attacker !== fighter.attacker && f.clanShieldOf === undefined
+	);
 
 	if (limitTypes?.length) {
 		opponents = opponents.filter(f => limitTypes.includes(f.type));
@@ -124,6 +139,16 @@ export const getOpponents = (fightData: DetailedFight, fighter: DetailedFighter,
 
 	return opponents;
 };
+
+// Clan Championship: the statuses a guarded rank B Dinoz cannot receive (lost turns, poison, slowness).
+const CLAN_GUARDED_STATUSES = [
+	FightStatus.ASLEEP,
+	FightStatus.PETRIFIED,
+	FightStatus.STUNNED,
+	FightStatus.POISONED,
+	FightStatus.SLOWED,
+	FightStatus.AIR_SLOWED
+];
 
 const chooseRandomOpponentForAssault = (
 	attacker: DetailedFighter,
@@ -371,7 +396,7 @@ export const setMaxEnergy = (fighter: DetailedFighter, newMax: number) => {
 	}
 };
 
-const randomlyGetEvent = (fightData: DetailedFight, fighter: DetailedFighter) => {
+export const randomlyGetEvent = (fightData: DetailedFight, fighter: DetailedFighter) => {
 	// No event if NO_EVENT
 	if (hasStatus(fighter, FightStatus.NO_EVENT)) return null;
 
@@ -463,11 +488,39 @@ const randomlyGetEvent = (fightData: DetailedFight, fighter: DetailedFighter) =>
 	return null;
 };
 
-const randomlyGetSkill = (fightData: DetailedFight, fighter: DetailedFighter) => {
+export function captureSuccessPercentage(level: number, target: Pick<DetailedFighter, 'level' | 'hp' | 'maxHp'>) {
+	const difference = level - target.level;
+	if (difference <= 0 || target.hp <= 0 || target.maxHp <= 0) return 0;
+	return Math.min(75, 5 + 2 * difference + 50 * (1 - Math.min(1, target.hp / target.maxHp)));
+}
+
+function captureOpponents(fightData: DetailedFight, fighter: DetailedFighter): DetailedFighter[] {
+	return getOpponents(fightData, fighter, [FighterType.MONSTER]).filter(
+		opponent =>
+			!opponent.catcher &&
+			!fightData.monislOutpostGuardIds?.has(opponent.id) &&
+			isAuthorizedCaptureSpecies(opponent.monsterId) &&
+			captureSuccessPercentage(fighter.level, opponent) > 0
+	);
+}
+
+function canActivateCapture(fightData: DetailedFight, fighter: DetailedFighter): boolean {
+	if (fighter.type !== FighterType.DINOZ || !fightData.rules.canUseCapture) return false;
+	// Consider the whole roster, including bosses that have died or escaped.
+	fightData.captureBlockedByBoss ||= fightData.fighters.some(member => member.type === FighterType.BOSS);
+	return !fightData.captureBlockedByBoss && captureOpponents(fightData, fighter).length > 0;
+}
+
+export const randomlyGetSkill = (fightData: DetailedFight, fighter: DetailedFighter) => {
 	// No skill if NO_SKILL
 	if (hasStatus(fighter, FightStatus.NO_SKILL)) return null;
 
-	const skills = fighter.skills.filter(skill => skill.probability && skill.type !== SkillType.E);
+	const skills = fighter.skills.filter(
+		skill =>
+			skill.probability &&
+			skill.type !== SkillType.E &&
+			(skill.id !== Skill.CATCH || canActivateCapture(fightData, fighter))
+	);
 
 	if (!skills.length) return null;
 
@@ -1030,6 +1083,8 @@ const createMonster = (fightData: DetailedFight, fighter: DetailedFighter, monst
 	// Adjust time to current time + random start time
 	monster.time = fighter.time + randomBetweenMaxExcludedSeeded(fightData.rng, 0, TIME_BASE) * TIME_FACTOR;
 
+	// A summoned boss can retain the reinforcement type for the rest of the engine.
+	if (monsterData.boss) fightData.captureBlockedByBoss = true;
 	// Add monster to fighters
 	fightData.fighters.push(monster);
 
@@ -1043,6 +1098,54 @@ const createMonster = (fightData: DetailedFight, fighter: DetailedFighter, monst
 	updateStat(fightData, fighter, 'reinforcements', 1);
 
 	return monster;
+};
+
+/** Clan Championship: the korgons still shielding this Dinoz (rank SS). */
+const clanShieldKorgons = (fightData: DetailedFight, fighter: DetailedFighter) =>
+	fightData.fighters.filter(f => f.clanShieldOf === fighter.id && f.hp > 0 && !f.escaped);
+
+/** Clan Championship: once per war, a rank SS Dinoz that falls to half its life calls its korgons. */
+const checkClanShield = (fightData: DetailedFight, fighter: DetailedFighter) => {
+	const perks = fighter.clanPerks;
+	if (!perks?.canShield || perks.shielded) return;
+	if (fighter.hp <= 0 || fighter.hp > fighter.maxHp * CLAN_EGG_SHIELD_THRESHOLD) return;
+
+	perks.canShield = false;
+	perks.shielded = true;
+	fightData.steps.push({ action: 'aura', fid: fighter.id, type: AuraFxType.Line, color: '0x9B6BFF' });
+	for (let i = 0; i < CLAN_EGG_SHIELD_KORGONS; i++) {
+		const korgon = createMonster(fightData, fighter, monsterList.KORGON_REINFORCEMENT);
+		korgon.clanShieldOf = fighter.id;
+		// The korgons never act: they only take hits for their Dinoz
+		korgon.time = Number.MAX_SAFE_INTEGER;
+	}
+};
+
+/** Clan Championship: rank C steals part of the damage dealt, for itself and its teammates. */
+const clanLifeSteal = (fightData: DetailedFight, attacker: DetailedFighter, damage: number) => {
+	fightData.steps.push({ action: 'aura', fid: attacker.id, type: AuraFxType.Line, color: '0xD0243C' });
+	heal(fightData, attacker, Math.max(1, Math.round(damage * CLAN_EGG_LIFE_STEAL_SELF)), undefined, LifeEffect.Heal);
+
+	const teammates = getAllies(fightData, attacker, [FighterType.DINOZ]).filter(ally => ally.id !== attacker.id);
+	const share = Math.round((damage * CLAN_EGG_LIFE_STEAL_ALLIES) / Math.max(1, teammates.length));
+	if (share > 0) teammates.forEach(ally => heal(fightData, ally, share, undefined, LifeEffect.Heal));
+};
+
+/** Clan Championship: rank S immobilizes a random opposing Dinoz. */
+const clanImmobilize = (fightData: DetailedFight, attacker: DetailedFighter) => {
+	const targets = getOpponents(fightData, attacker, [FighterType.DINOZ]).filter(f => !f.clanImmobilized);
+	if (targets.length === 0) return;
+
+	const target = targets[randomBetweenMaxExcludedSeeded(fightData.rng, 0, targets.length)];
+	const turns = clanEggImmobilizeTurns(target.clanPerks);
+	if (turns === 0) {
+		// The guard of rank B holds
+		fightData.steps.push({ action: 'aura', fid: target.id, type: AuraFxType.Line, color: '0x66CCFF' });
+		return;
+	}
+
+	target.clanImmobilized = turns;
+	fightData.steps.push({ action: 'addStatus', fighter: stepFighter(target), status: FightStatus.STUNNED });
 };
 
 const checkReinforcementBan = (fightData: DetailedFight, invocation: DetailedFighter) => {
@@ -1196,7 +1299,7 @@ const cancelEnvironment = (fightData: DetailedFight) => {
 };
 
 // Skill conditions must be checked prior to calling this method
-const activateEvent = (fightData: DetailedFight, event: SkillDetails | ItemFiche): boolean => {
+export const activateEvent = (fightData: DetailedFight, event: SkillDetails | ItemFiche): boolean => {
 	// Get current fighter
 	const fighter = fightData.fighters[0];
 
@@ -1484,10 +1587,10 @@ const activateEvent = (fightData: DetailedFight, event: SkillDetails | ItemFiche
 
 				addSkillFx(fightData, fighter.id, event.id, [opponent.id]);
 
-				// Reduce max energy by 30%
+				// Reduce max energy by 30% (not while a rank B Dinoz is guarded)
 				const newMaxEnergy = Math.round(opponent.maxEnergy * 0.7);
 
-				setMaxEnergy(opponent, newMaxEnergy);
+				if (!isClanEggGuarded(opponent.clanPerks)) setMaxEnergy(opponent, newMaxEnergy);
 
 				// Add reduce energy step
 				fightData.steps.push({
@@ -1649,7 +1752,7 @@ const activateEvent = (fightData: DetailedFight, event: SkillDetails | ItemFiche
 				});
 
 				// Get dead allies
-				const deadAllies = fightData.fighters.filter(f => f.attacker === fighter.attacker && f.hp <= 0);
+				const deadAllies = fightData.fighters.filter(f => f.attacker === fighter.attacker && f.hp <= 0 && !f.catcher);
 
 				// Revive all dead allies
 				deadAllies.forEach(ally => {
@@ -1677,6 +1780,14 @@ const activateEvent = (fightData: DetailedFight, event: SkillDetails | ItemFiche
 					// Add status
 					addStatus(fightData, ally, FightStatus.INTANGIBLE, FightStatusLength.MEDIUM);
 				}
+				break;
+			}
+			case Skill.M_MOUKTIZ_SUMMON: {
+				// MT: _mosqui -> m.effect(_SFAura(f.id, 0x608000, 0)); m.addMonster(minim2, f.side)
+				// Reuses the generic monster creation (unique id, same side, 'arrive' step, banishment check).
+				// No artificial cap: the generic engine limits (energy, fight duration) still apply.
+				addSkillFx(fightData, fighter.id, event.id);
+				createMonster(fightData, fighter, monsterList.MINIMOUK_2);
 				break;
 			}
 			case Skill.M_FASTER: {
@@ -1788,7 +1899,7 @@ const activateEvent = (fightData: DetailedFight, event: SkillDetails | ItemFiche
 					{ hp: 2, odds: 5 },
 					{ hp: 3, odds: 3 }
 				];
-				const item = weightedRandom(data);
+				const item = weightedRandom(data, fightData.rng);
 				heal(fightData, fighter, 1 + item.hp, undefined, LifeEffect.Normal, true);
 				break;
 			}
@@ -2064,7 +2175,7 @@ export const hasStatus = (fighter: DetailedFighter, status: FightStatus) => figh
  * @returns bool true if the fighter has an incapacitating status, false if it does not
  */
 export const isIncapacitated = (fighter: DetailedFighter) =>
-	fighter.status.some(s => IncapacitatingStatus.includes(s.type));
+	fighter.status.some(s => IncapacitatingStatus.includes(s.type)) || (fighter.clanImmobilized ?? 0) > 0;
 
 /**
  * Add a status to the fighter. The method checks if the fighter already has the status and also for immunities from skills and objects.
@@ -2095,6 +2206,12 @@ export const addStatus = (
 			skill: Skill.SELF_CONTROL
 		});
 
+		return false;
+	}
+
+	// Clan Championship: a guarded rank B Dinoz cannot lose turns, be poisoned or slowed
+	if (CLAN_GUARDED_STATUSES.includes(status) && isClanEggGuarded(fighter.clanPerks)) {
+		fightData.steps.push({ action: 'aura', fid: fighter.id, type: AuraFxType.Line, color: '0x66CCFF' });
 		return false;
 	}
 
@@ -2256,9 +2373,10 @@ export const hasSkill = (fighter: DetailedFighter, skill: Skill) => fighter.skil
 export const hasItem = (fighter: DetailedFighter, item: Item) => fighter.items.some(i => i.itemId === item);
 
 // Skill conditions must be checked prior to calling this method
-const activateSkill = (fightData: DetailedFight, skill: SkillDetails): boolean => {
+export const activateSkill = (fightData: DetailedFight, skill: SkillDetails): boolean => {
 	// Get current fighter
 	const fighter = fightData.fighters[0];
+	if (skill.id === Skill.CATCH && (!skill.probability || !canActivateCapture(fightData, fighter))) return false;
 
 	const activate_step: SkillActivateStep = {
 		action: 'skillActivate',
@@ -2697,6 +2815,7 @@ const activateSkill = (fightData: DetailedFight, skill: SkillDetails): boolean =
 			const opponents = getOpponents(fightData, fighter);
 
 			opponents.forEach(opponent => {
+				if (isClanEggGuarded(opponent.clanPerks)) return;
 				// Reduce max energy by 20%
 				const newMaxEnergy = Math.round(opponent.maxEnergy * 0.8);
 
@@ -2803,10 +2922,7 @@ const activateSkill = (fightData: DetailedFight, skill: SkillDetails): boolean =
 			break;
 		// Other
 		case Skill.CATCH: {
-			// TODO check the monster can be caught
-			// TODO can only save up to 3 monsters
-			// Get monster opponents
-			const opponents = getOpponents(fightData, fighter, [FighterType.MONSTER]);
+			const opponents = captureOpponents(fightData, fighter);
 
 			// Use condition checked prior and defined in skill details so there is at least one monster guaranteed.
 			// Check and throw an error.
@@ -2817,19 +2933,16 @@ const activateSkill = (fightData: DetailedFight, skill: SkillDetails): boolean =
 			// Get random opponent
 			const monster = opponents[randomBetweenSeeded(fightData.rng, 0, opponents.length - 1)];
 
-			// Attack opponent
-			const hit = launchAssault(fightData, fighter, true, undefined, [[0 as ElementType, 0]], monster);
-
-			// Only continue if not already caught and hit and not dead
-			if (!monster.catcher && hit && monster.hp > 0) {
+			if (fightData.rng() * 100 < captureSuccessPercentage(fighter.level, monster)) {
 				// Change team
 				monster.attacker = !monster.attacker;
 				monster.catcher = fighter.id;
+				monster.captureHealingLimit = monster.hp;
 
 				// Add hypnotize step
 				fightData.steps.push({
 					action: 'hypnotize',
-					fighter: stepFighter(monster),
+					fighter: stepFighter(fighter),
 					target: stepFighter(monster)
 				});
 			}
@@ -3130,6 +3243,7 @@ const activateSkill = (fightData: DetailedFight, skill: SkillDetails): boolean =
 			fighter.invocations -= 1;
 
 			getOpponents(fightData, fighter).forEach(opponent => {
+				if (isClanEggGuarded(opponent.clanPerks)) return;
 				// Set energy to 0
 				opponent.energy = 0;
 
@@ -3547,11 +3661,22 @@ const activateSkill = (fightData: DetailedFight, skill: SkillDetails): boolean =
 			break;
 		}
 		case Skill.M_ALL_FOR_ONE: {
-			// TODO corner case missing, check MT code
-			// Get all allies from the same race
-			const sameRace = getAllies(fightData, fighter, [FighterType.MONSTER]).filter(
-				ally => ally.name === fighter.name && ally.time < Infinity
-			);
+			// Minimouk invocations keep REINFORCEMENT provenance but still join their species' group attack.
+			// Keep this compatibility local so other users retain the existing MONSTER-only filter.
+			const minimoukNames = ['minimo', 'minim2'];
+			const isMinimouk = minimoukNames.includes(fighter.name);
+			const sameRace = getAllies(fightData, fighter).filter(ally => {
+				if (ally.time >= Infinity) return false;
+
+				if (isMinimouk) {
+					return (
+						(ally.type === FighterType.MONSTER || ally.type === FighterType.REINFORCEMENT) &&
+						minimoukNames.includes(ally.name)
+					);
+				}
+
+				return ally.type === FighterType.MONSTER && ally.name === fighter.name;
+			});
 
 			// Get random opponent
 			const opponent = getRandomOpponent(fightData, fighter);
@@ -3611,7 +3736,7 @@ const activateSkill = (fightData: DetailedFight, skill: SkillDetails): boolean =
 	// Consume energy
 	setEnergy(fighter, fighter.energy - skill.energy);
 
-	if (fighter.type !== FighterType.BOSS) {
+	if (fighter.type !== FighterType.BOSS && skill.id !== Skill.CATCH) {
 		// Get opponents with SHARIGNAN
 		const opponentsWithSharingan = getOpponents(fightData, fighter).filter(opponent =>
 			opponent.skills.some(skill => skill.id === Skill.SHARIGNAN)
@@ -3708,7 +3833,6 @@ const loseHpwithResilience = (fightData: DetailedFight, fighter: DetailedFighter
 
 // Have the figher lose the given number of damage
 const loseHp = (fightData: DetailedFight, fighter: DetailedFighter, damage: number, fx: LifeEffect) => {
-	// TODO: check for danger detector item
 	let hp_lost = damage;
 	const initial_hp = fighter.hp;
 
@@ -3725,6 +3849,18 @@ const loseHp = (fightData: DetailedFight, fighter: DetailedFighter, damage: numb
 		);
 	}
 
+	// Historical onLost hook: direct attacks use a separate damage path.
+	const detector =
+		damage > 25 && fightData.rules.canUseEquipment && !fightData.rules.canUsePermanentEquipmentOnly
+			? fighter.items.findIndex(item => item.itemId === Item.DANGER_DETECTOR)
+			: -1;
+	if (detector !== -1) {
+		fighter.items.splice(detector, 1);
+		fighter.itemsUsed.push(Item.DANGER_DETECTOR);
+		fightData.steps.push({ action: 'itemUse', fighter: stepFighter(fighter), itemId: Item.DANGER_DETECTOR });
+		return 0;
+	}
+
 	fighter.hp -= damage;
 
 	fightData.steps.push({
@@ -3738,6 +3874,8 @@ const loseHp = (fightData: DetailedFight, fighter: DetailedFighter, damage: numb
 	if (fighter.hp < 0) {
 		fighter.hp = 0;
 	}
+
+	checkClanShield(fightData, fighter);
 
 	updateStat(fightData, fighter, 'hpLost', hp_lost);
 
@@ -3770,6 +3908,9 @@ const poison = (
 	duration = FightStatusLength.INFINITE
 ) => {
 	if (!fightData.rules.poisonEnabled) return;
+
+	// Clan Championship: no poison while a rank B Dinoz is guarded
+	if (isClanEggGuarded(fighter.clanPerks)) return;
 
 	// No poison if fighter is already poisoned
 	if (hasStatus(fighter, FightStatus.POISONED)) return;
@@ -3879,6 +4020,7 @@ export const heal = (
 	fx?: LifeEffect,
 	isItem?: boolean
 ) => {
+	if (fighter.catcher && fighter.hp <= 0 && fightData.deads.includes(fighter.id)) return;
 	// No heal if BEER
 	if (hasStatus(fighter, FightStatus.BEER)) {
 		fightData.steps.push({
@@ -3892,7 +4034,8 @@ export const heal = (
 
 	const hpBeforeHeal = fighter.hp;
 
-	let healBonus = 1;
+	// Clan Championship: rank E heals more
+	let healBonus = 1 + (fighter.clanPerks?.healBonus ?? 0);
 
 	// Apply cook bonus only to item healing
 	if (isItem) {
@@ -3918,8 +4061,9 @@ export const heal = (
 
 	fighter.hp += Math.round(hp * healBonus);
 
-	if (fighter.hp > fighter.startingHp) {
-		fighter.hp = fighter.startingHp;
+	const healingLimit = fighter.captureHealingLimit ?? fighter.startingHp;
+	if (fighter.hp > healingLimit) {
+		fighter.hp = healingLimit;
 	}
 
 	const healAmount = fighter.hp - hpBeforeHeal;
@@ -4007,11 +4151,13 @@ const attackTarget = (
 	target: DetailedFighter,
 	isAssault?: boolean,
 	power?: [ElementType, number][],
-	skill?: Skill
+	skill?: Skill,
+	// Clan Championship: an extra blow of a rank D splash, which cannot combo, be countered or splash again
+	clanSplash?: boolean
 ) => {
 	// Unless specified, the attack is considered not an assault and cannot combo by default
 	isAssault = isAssault ?? false;
-	let canMultihit = isAssault ?? false;
+	let canMultihit = (isAssault ?? false) && !clanSplash;
 
 	// Abort if fighter is dead
 	if (attacker.hp <= 0) {
@@ -4094,6 +4240,11 @@ const attackTarget = (
 			skill ? skillList[skill].type === SkillType.I : false
 		);
 
+		// Clan Championship: rank F takes 2 less damage from each hit
+		if (damage > 0 && target.clanPerks?.armor) {
+			damage = Math.max(1, damage - target.clanPerks.armor);
+		}
+
 		// Check for assault dodge
 		if (isAssault && !isIncapacitated(target) && !attacker.cancelAssaultDodge && evasionTest(fightData, target)) {
 			isDodged = true;
@@ -4159,6 +4310,11 @@ const attackTarget = (
 				: 0;
 		if (febrezHeal > 0) damage = 0;
 
+		// Clan Championship: a korgon of a rank SS Dinoz takes the hit in its place
+		const shieldKorgon = damage > 0 ? clanShieldKorgons(fightData, target)[0] : undefined;
+		const shieldedDamage = shieldKorgon ? damage : 0;
+		if (shieldKorgon) damage = 0;
+
 		if (!Number.isFinite(damage) || !Number.isFinite(target.hp)) {
 			throw new Error(
 				`Invalid attack damage: ${JSON.stringify({
@@ -4193,14 +4349,21 @@ const attackTarget = (
 		fightData.steps.push({
 			action: 'hit',
 			fighter: stepFighter(attacker),
-			target: stepFighter(target),
-			damage: evasion ? null : damage, // If the attack was evaded, mark the damage as null so it plays the dodge
+			target: stepFighter(shieldKorgon ?? target),
+			// If the attack was evaded, mark the damage as null so it plays the dodge
+			damage: evasion ? null : shieldKorgon ? shieldedDamage : damage,
 			critical: isCritical,
 			elements: elements,
 			skill
 		});
 
 		if (febrezHeal > 0) heal(fightData, target, febrezHeal);
+
+		if (shieldKorgon) {
+			shieldKorgon.hp = 0;
+			heal(fightData, target, Math.max(1, Math.round(shieldedDamage * CLAN_EGG_SHIELD_HEAL)), undefined, LifeEffect.Heal);
+		}
+		checkClanShield(fightData, target);
 
 		// Break intangible if conditions met
 		if (break_intangible) {
@@ -4223,6 +4386,25 @@ const attackTarget = (
 			isAssault,
 			skill ? skillList[skill].type === SkillType.I : false
 		);
+		if (skill !== Skill.M_VEGETOX_DEFENDER && target.hp > 0 && hasSkill(target, Skill.M_VEGETOX_DEFENDER)) {
+			// The original callback receives the incoming elemental vector even on an absorbed attack.
+			if (power.some(([element, amount]) => element === ElementType.LIGHTNING && amount > 0)) {
+				const opponent = chooseRandomOpponent(getOpponents(fightData, target), fightData.rng);
+				if (opponent) attackAllOpponents(fightData, target, power, Skill.M_VEGETOX_DEFENDER, [opponent]);
+			}
+			if (power.some(([element, amount]) => element === ElementType.FIRE && amount > 0))
+				addStatus(fightData, target, FightStatus.TORCHED, FightStatusLength.SHORT);
+		}
+
+		// Clan Championship: ranks C and A act on each hit that lands
+		if (attacker.clanPerks && damage > 0 && !evasion && attacker.hp > 0) {
+			if (attacker.clanPerks.lifeStealChance && fightData.rng() < attacker.clanPerks.lifeStealChance) {
+				clanLifeSteal(fightData, attacker, damage);
+			}
+			if (attacker.clanPerks.immobilizeChance && fightData.rng() < attacker.clanPerks.immobilizeChance) {
+				clanImmobilize(fightData, attacker);
+			}
+		}
 
 		// The attacker can attempt a multihit with the following conditions:
 		// - attack can multihit
@@ -4247,7 +4429,7 @@ const attackTarget = (
 	}
 
 	// Consume the energy at the end
-	setEnergy(attacker, attacker.energy - totalEnergyCost);
+	if (skill !== Skill.M_VEGETOX_DEFENDER && !clanSplash) setEnergy(attacker, attacker.energy - totalEnergyCost);
 
 	// Update stats
 	elements.forEach(e => {
@@ -4268,6 +4450,22 @@ const attackTarget = (
 		}
 	}
 
+	// Clan Championship: the basic attack of a rank D Dinoz may also hit every other opponent
+	if (
+		isAssault &&
+		!clanSplash &&
+		attacker.clanPerks?.splashChance &&
+		attacker.hp > 0 &&
+		fightData.rng() < attacker.clanPerks.splashChance
+	) {
+		fightData.steps.push({ action: 'aura', fid: attacker.id, type: AuraFxType.Line, color: '0xFF7A1A' });
+		getOpponents(fightData, attacker)
+			.filter(opponent => opponent.id !== target.id)
+			.forEach(opponent => {
+				if (attacker.hp > 0) attackTarget(fightData, attacker, opponent, true, undefined, undefined, true);
+			});
+	}
+
 	// The target can attempt a counter with the following conditions:
 	// - the attack was in close combat
 	// - target is still alive
@@ -4275,6 +4473,7 @@ const attackTarget = (
 	// - the target has enough energy
 	if (
 		isAssault &&
+		!clanSplash &&
 		target.hp > 0 &&
 		!isIncapacitated(target) &&
 		target.energy >= BASE_ENERGY_COST &&
@@ -4488,7 +4687,12 @@ const checkAfterAttackEffects = (
 	}
 
 	// 30% chance to steal all energy from target if fighter has Skill.QI_GONG and landed a hit with an assault
-	if (isCloseCombat && damage > 0 && attacker.skills.some(skill => skill.id === Skill.QI_GONG)) {
+	if (
+		isCloseCombat &&
+		damage > 0 &&
+		attacker.skills.some(skill => skill.id === Skill.QI_GONG) &&
+		!isClanEggGuarded(target.clanPerks)
+	) {
 		// 30% Chance to deplete energy
 		if (fightData.rng() < 0.3) {
 			// TODO announce the skill
@@ -4550,10 +4754,14 @@ const checkAfterDefenseEffects = (
 		});
 		if (target.costume.item) {
 			const costumeIndex = target.items.findIndex(item => item.itemId === target.costume?.item);
-			target.items.splice(costumeIndex, 1);
-			target.itemsUsed.push(target.costume.item);
+			if (costumeIndex !== -1) {
+				target.items.splice(costumeIndex, 1);
+				target.itemsUsed.push(target.costume.item);
+			}
 		}
-		target.costume = undefined;
+		target.costume = target.hasCuscozMalediction ? { skin: monsterList.FRUTOX_DEFENDER, breakable: false } : undefined;
+		if (target.costume && target.hp > 0)
+			fightData.steps.push({ action: 'setCostume', fighter: stepFighter(target), costume: target.costume.skin.name });
 	}
 
 	// Statuses: sleep, flames Torche (competence ou briqué), intangible, ...
@@ -4793,6 +5001,28 @@ export const checkDeaths = (fightData: DetailedFight) => {
 			// Only process if fighter is dead and hasn't died yet
 			if (fighter.hp <= 0 && fightData.deads.filter(fid => fid === fighter.id).length === 0) {
 				hasUnprocessedDeaths = true;
+				if (fightData.monislOutpostGuardIds?.has(fighter.id)) {
+					fightData.monislOutpostExpelled = true;
+					// A scripted cancellation of death, independent of curative effects.
+					const restored = 1 - fighter.hp;
+					fighter.hp = 1;
+					fightData.steps.push(
+						{ action: 'skillAnnounce', fid: fighter.id, skill: Skill.M_VEGETOX_DEFENDER },
+						{ action: 'aura', fid: fighter.id, type: AuraFxType.Line, color: '0x008080' },
+						{ action: 'heal', fighter: stepFighter(fighter), hp: restored, fx: LifeEffect.Heal }
+					);
+					continue;
+				}
+				if (
+					fightData.grotoxPalaceEncounter &&
+					!fighter.attacker &&
+					fighter.type === FighterType.BOSS &&
+					fighter.monsterId === Boss.GROTOX
+				) {
+					fightData.grotoxDefeated = true;
+					heal(fightData, fighter, 1, undefined, LifeEffect.Heal);
+					continue;
+				}
 				let canceledDeath = false;
 
 				// 1. SURVIE (Survival)
@@ -4847,6 +5077,16 @@ export const checkDeaths = (fightData: DetailedFight) => {
 					// TODO add init up notification for resurrected fighter
 				}
 
+				// 2b. Clan Championship: a rank S Dinoz comes back once per war
+				if (!canceledDeath && fighter.clanPerks?.canRevive) {
+					fighter.clanPerks.canRevive = false;
+					fighter.clanPerks.revived = true;
+					canceledDeath = true;
+
+					fightData.steps.push({ action: 'aura', fid: fighter.id, type: AuraFxType.Line, color: '0xFFD24A' });
+					heal(fightData, fighter, clanEggReviveHp(fighter.maxHp), undefined, LifeEffect.Heal);
+				}
+
 				if (canceledDeath) {
 					continue;
 				}
@@ -4888,33 +5128,11 @@ export const checkDeaths = (fightData: DetailedFight) => {
 					continue;
 				}
 
-				// 5. DEMYOM
-				if (fighter.skills.some(skill => skill.id === Skill.M_DEMYOM_ATTACK)) {
-					const opponentDinoz = getOpponents(fightData, fighter, [FighterType.DINOZ]);
-
-					// Curse dinoz
-					if (opponentDinoz.length) {
-						opponentDinoz.forEach(opponent => {
-							// Add curse step
-							fightData.steps.push({
-								action: 'cursed',
-								fighter: stepFighter(opponent)
-							});
-
-							opponent.permanentStatusGained.push(DinozStatusId.CUSCOUZ_MALEDICTION);
-
-							// Add costume step
-							fightData.steps.push({
-								action: 'setCostume',
-								fighter: stepFighter(opponent),
-								costume: monsterList.FRUTOX_DEFENDER.name
-							});
-						});
-					} else {
-						// Heal boss
-						heal(fightData, fighter, 50, undefined, LifeEffect.Heal);
-					}
-				}
+				// Clan Championship: the korgons shielding a fallen Dinoz go away with it
+				clanShieldKorgons(fightData, fighter).forEach(korgon => {
+					fightData.steps.push({ action: 'leave', fighter: stepFighter(korgon) });
+					korgon.escaped = true;
+				});
 
 				// Remove catches from combat
 				getAllies(fightData, fighter)
@@ -4974,6 +5192,16 @@ export const checkDeaths = (fightData: DetailedFight) => {
 		}
 	}
 
+	if (fightData.grotoxDefeated || fightData.monislOutpostExpelled) {
+		for (const fighter of fightData.fighters) {
+			if (!fighter.attacker || fighter.hp <= 0 || fighter.escaped) continue;
+			fighter.escaped = true;
+			fightData.steps.push({ action: 'leave', fighter: stepFighter(fighter) });
+		}
+		fightData.outcome = fightData.grotoxDefeated ? FightOutcome.AttackerWin : FightOutcome.DefenderWin;
+		return;
+	}
+
 	let attackersAlive = 0;
 	let defendersAlive = 0;
 
@@ -5009,6 +5237,9 @@ const endTurnChecks = (fightData: DetailedFight, attacker: DetailedFighter) => {
 
 	// Add the new time to the attacker
 	attacker.time += time;
+
+	// Clan Championship: count the turns played, for the guard of rank B
+	if (attacker.clanPerks) attacker.clanPerks.turnsPlayed++;
 
 	// Change fighter element
 	if (!hasStatus(attacker, FightStatus.LOCKED)) {
@@ -5223,6 +5454,22 @@ export const playFighterTurn = (fightData: DetailedFight) => {
 	// 5th - Update last fighter ID
 	fightData.lastFighterId = attacker.id;
 
+	// Clan Championship: a fighter immobilized by a rank S Dinoz loses its turn
+	if (attacker.clanImmobilized) {
+		attacker.clanImmobilized--;
+		fightData.steps.push({
+			action: 'newTurn',
+			fighter: stepFighter(attacker),
+			delta: deltaTime
+		});
+		if (attacker.clanImmobilized <= 0) {
+			attacker.clanImmobilized = undefined;
+			fightData.steps.push({ action: 'removeStatus', fighter: stepFighter(attacker), status: FightStatus.STUNNED });
+		}
+		endTurnChecks(fightData, attacker);
+		return;
+	}
+
 	// 6th - Pass turn if the fighter does not meet a minimum of energy
 	if (attacker.energy < MINIMUM_ENERGY_TO_ACT) {
 		fightData.steps.push({
@@ -5252,6 +5499,8 @@ export const playFighterTurn = (fightData: DetailedFight) => {
 
 	// Skill activation
 	// Unless specified, pick a random skill by default.
+	// CATCH is always rolled at its starting probability, even if a skill queued it.
+	if (attacker.nextSkill?.id === Skill.CATCH) attacker.nextSkill = undefined;
 	const possibleSkill = attacker.nextSkill ?? randomlyGetSkill(fightData, attacker);
 	if (possibleSkill) {
 		// End turn if skill activated

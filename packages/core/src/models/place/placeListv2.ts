@@ -134,7 +134,7 @@ export const placeListv2 = definePlaces({
 			{ target: PlaceEnum.FOUTAINE_DE_JOUVENCE },
 			{ target: PlaceEnum.GO_TO_ATLANTEINES_ISLAND, condition: 'fx(bouee)' },
 			{ target: PlaceEnum.CIMETIERE, condition: '(life(10-)|fx(skull))' },
-			{ target: PlaceEnum.GO_TO_MONSTER_ISLAND, condition: 'fx(monisl)' }
+			{ target: PlaceEnum.GO_TO_MONSTER_ISLAND, condition: 'active(monisl)+fx(monisl)' }
 		],
 		gathers: [GatherType.FISH, GatherType.ANNIV],
 		ground: GroundEnum.DIRT,

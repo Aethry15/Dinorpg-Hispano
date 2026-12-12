@@ -98,9 +98,9 @@ export async function applySkillEffect(
 	return { transeNocturneElements };
 }
 
-export async function computeUSkillsForUser(userId: string) {
+export async function computeUSkillsForUser(userId: string, db: Pick<typeof prisma, 'user' | 'dinoz'> = prisma) {
 	// Get player with its U skills
-	const user = await getUserUniqueSkills(userId);
+	const user = await getUserUniqueSkills(userId, db);
 	if (!user) {
 		throw new ExpectedError('userNotFound', {
 			params: {
@@ -109,9 +109,9 @@ export async function computeUSkillsForUser(userId: string) {
 		});
 	}
 	// Get player dinoz list
-	const dinozList = await getAllDinozFromAccount(userId);
+	const dinozList = await getAllDinozFromAccount(userId, db);
 	const skills = dinozList.flatMap(dinoz => dinoz.skills).map(skill => skill.skillId);
 	// Compute player U skills using dinoz skills
 	computeUSkillEffects(user, skills);
-	await setUser(userId, user);
+	await setUser(userId, user, db);
 }

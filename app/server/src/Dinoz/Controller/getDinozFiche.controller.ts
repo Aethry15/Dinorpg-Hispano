@@ -1,10 +1,14 @@
+import { Prisma } from '../../../../prisma/index.js';
 import { prisma } from '../../prisma.js';
 
-export async function getDinozFicheRequest(dinozId: number, userId: string) {
-	const user = await prisma.user.findUnique({
+type FicheClient = Pick<Prisma.TransactionClient, 'user'>;
+
+export async function getDinozFicheRequest(dinozId: number, userId: string, client: FicheClient = prisma) {
+	const user = await client.user.findUnique({
 		where: { id: userId },
 		select: {
 			id: true,
+			monislDungeonCompletions: { select: { dungeonId: true } },
 			wallets: {
 				where: { type: 'GOLD' },
 				select: { amount: true }
@@ -23,6 +27,7 @@ export async function getDinozFicheRequest(dinozId: number, userId: string) {
 				select: {
 					id: true,
 					display: true,
+					clanEggRank: true,
 					life: true,
 					maxLife: true,
 					experience: true,
@@ -45,6 +50,7 @@ export async function getDinozFicheRequest(dinozId: number, userId: string) {
 					canRename: true,
 					items: { select: { itemId: true, equippedAt: true } },
 					status: { select: { statusId: true } },
+					catches: { select: { id: true, monsterId: true, hp: true }, orderBy: { id: 'asc' } },
 					missions: true,
 					skills: { select: { skillId: true, state: true } },
 					followers: { select: { id: true, fight: true, remaining: true, gather: true, name: true } },

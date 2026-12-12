@@ -11,6 +11,7 @@
  *
  * SPDX-License-Identifier: AGPL-3.0-or-later
  */
+import type { ClanEggWarUse } from '@dinorpg/core/models/clan/clanEgg.js';
 import { PlaceEnum } from '@dinorpg/core/models/enums/PlaceEnum.js';
 import { DetailedFighter } from '@dinorpg/core/models/fight/detailedFighter.js';
 
@@ -35,6 +36,10 @@ export type DinozToGetFighter = Pick<
 	skills: Pick<DinozSkills, 'skillId'>[];
 	status: Pick<DinozStatus, 'statusId'>[];
 	catches: Pick<DinozCatch, 'id' | 'hp' | 'monsterId'>[];
+	/** Clan Championship: rank of the egg the Dinoz hatched from (F to SSS), if any. */
+	clanEggRank?: string | null;
+	/** Clan Championship: the once-per-war gains it already spent in this war. */
+	clanWarUse?: ClanEggWarUse;
 };
 
 export interface FightRules {
@@ -45,6 +50,8 @@ export interface FightRules {
 	canUseEquipment: boolean;
 	// Permanent means non-consumable.
 	canUsePermanentEquipmentOnly: boolean;
+	/** Clan Championship fight: the Dinoz gain what the rank of their egg gives. */
+	clanChampionship?: boolean;
 }
 
 export const MONSTER_FIGHT_RULES: FightRules = {
@@ -74,11 +81,22 @@ export const STANDARD_PVP_RULES: FightRules = {
 	canUsePermanentEquipmentOnly: false
 };
 
+export const CLAN_BATTLE_RULES: FightRules = {
+	...STANDARD_PVP_RULES,
+	clanChampionship: true
+};
+
+export type ScriptedEncounter =
+	'kabuki_yakuzi_forges' | 'kabuki_yakuzi_gorges' | 'kabuki_igor_corail' | 'monisl_grotox';
+
 export interface FightConfiguration {
 	/** Historical MT story encounter; intentionally opt-in. */
-	scriptedEncounter?: 'kabuki_yakuzi_forges' | 'kabuki_yakuzi_gorges' | 'kabuki_igor_corail';
+	scriptedEncounter?: ScriptedEncounter;
+	monislOutpostGuardIds?: ReadonlySet<number>;
 	// Seed
 	seed: string;
+	/** Keep this seed in server calculation and omit it from diagnostics. */
+	privateFightSeed?: true;
 	// (Optional) Timeout, forces the fight to end after some time has elapsed
 	timeout?: number;
 	// (Optional) Whether the timeout bar is visually displayed (defaults to true)

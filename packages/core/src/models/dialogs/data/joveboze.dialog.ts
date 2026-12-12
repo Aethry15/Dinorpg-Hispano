@@ -102,3 +102,54 @@ export const jovebozeDialog: DialogDefinition = {
 		}
 	}
 };
+
+export const JOVEBOZE_ISLAND_DIALOG_ID = 'joveboze_monisl';
+export const MONISL_HOTPAN_PAID_VAR = 'monisl_hotpan_paid';
+export const jovebozeIslandCondition = parseCondition('active(monisl)+fx(rasca)+pos(port)');
+
+export const jovebozeIslandDialog: DialogDefinition = {
+	id: JOVEBOZE_ISLAND_DIALOG_ID,
+	name: jovebozeDialog.name,
+	place: jovebozeDialog.place,
+	pnj: jovebozeDialog.pnj,
+	cond: jovebozeIslandCondition,
+	phases: {
+		begin: {
+			id: 'begin',
+			text: 'npc.joveboze.island.begin',
+			effects: [{ type: 'jovebozeIslandAccess', action: 'check' }],
+			next: ['askBread', 'requestAccess']
+		},
+		askBread: {
+			id: 'askBread',
+			text: 'npc.joveboze.island.askBread',
+			effects: [{ type: 'jovebozeIslandAccess', action: 'request' }],
+			next: ['giveBread']
+		},
+		access: {
+			id: 'access',
+			text: 'npc.joveboze.island.access',
+			effects: [{ type: 'jovebozeIslandAccess', action: 'grant' }]
+		}
+	},
+	links: {
+		askBread: {
+			id: 'askBread',
+			text: 'npc.joveboze.island.ask',
+			cond: parseCondition(`!fx(monisl)+!uvar(${MONISL_HOTPAN_PAID_VAR})`)
+		},
+		giveBread: {
+			id: 'giveBread',
+			text: 'npc.joveboze.island.deliver',
+			target: 'access',
+			cond: parseCondition(`hasobject(hotpan)|uvar(${MONISL_HOTPAN_PAID_VAR})`),
+			confirm: true
+		},
+		requestAccess: {
+			id: 'requestAccess',
+			text: 'npc.joveboze.island.requestAccess',
+			target: 'access',
+			cond: parseCondition(`uvar(${MONISL_HOTPAN_PAID_VAR})`)
+		}
+	}
+};
