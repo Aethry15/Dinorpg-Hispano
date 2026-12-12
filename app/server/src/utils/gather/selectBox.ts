@@ -8,7 +8,7 @@ import weightedRandom from '../fight/weightedRandom.js';
  * @param completion {number} completion of the player
  * @returns Box type
  */
-export function selectBox(completion: number) {
+export function selectBox(completion: number, now = new Date()) {
 	// DinoRPG Hispano: las cajas raras y épicas aparecen con menos % de completado
 	let boxOdds = [];
 	if (completion < 10) {
@@ -51,6 +51,15 @@ export function selectBox(completion: number) {
 		boxOdds = [
 			{ type: Item.BOX_EPIC, odds: 7 },
 			{ type: Item.BOX_LEGENDARY, odds: 3 }
+		];
+	}
+
+	// Mejores recompensas en tickets
+	const isFridayRewardHour = now.getDay() === 5 && now.getHours() >= 5 && now.getHours() < 8;
+	if (isFridayRewardHour && completion >= 35) {
+		boxOdds = [
+			{ type: Item.BOX_EPIC, odds: 2 },
+			{ type: Item.BOX_LEGENDARY, odds: 8 }
 		];
 	}
 
